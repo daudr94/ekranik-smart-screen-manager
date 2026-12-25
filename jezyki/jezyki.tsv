@@ -470,7 +470,6 @@ To wzór, który zawsze tu jest. Pokaz przejdzie po kolei przez wszystkie motywy
  lub 	 or 	 或 
 Działają w tle	Running in the background	在后台运行
 Gotowe. Zaloguj się ponownie do Windows	Done. Sign out of Windows and back in	完成。请注销并重新登录 Windows
-Gotowy. Dodaj do motywu element z odczytem „Klatki na sekundę”. Pomiar rusza sam, gdy grasz.	Ready. Add an item with the “Frames per second” reading to a theme. Measuring starts by itself when you play.	已就绪。在主题中添加“每秒帧数”读数的元素即可，玩游戏时会自动开始测量。
 Gra jest uruchomiona	A game is running	游戏正在运行
 Gram w grę	Playing a game	正在玩游戏
 Gry na tym komputerze	Games on this PC	此电脑上的游戏
@@ -498,5 +497,9 @@ Zawsze traktuj jako grę	Always treat as a game	始终视为游戏
 Zaznaczone: 	Selected: 	已选：
 działa	running	运行中
 Gry	Games	游戏
-Klatki na sekundę (FPS)	Frames per second (FPS)	每秒帧数 (FPS)
 Najwolniejszy 1% klatek (1% low)	Slowest 1% of frames (1% low)	最慢的 1% 帧 (1% low)
+FPS ze wszystkimi klatkami	FPS with all frames	FPS（全部帧）
+FPS bez wygenerowanych klatek	FPS without generated frames	FPS（不含生成帧）
+Generowanie klatek (np. ×2)	Frame generation (e.g. ×2)	帧生成（例如 ×2）
+Gotowy. Dodaj do motywu odczyt z grupy Gry. Pomiar rusza sam, gdy grasz.	Ready. Add a reading from the Games group to a theme. Measuring starts by itself when you play.	已就绪。在主题中添加“游戏”组中的读数即可，玩游戏时会自动开始测量。
+Przy generowaniu klatek (DLSS, FSR, XeSS, AFMF) osobny odczyt pokazuje FPS samej gry. Gdy gra nie zdradza, które klatki są prawdziwe, widać w nim kreskę.	With frame generation (DLSS, FSR, XeSS, AFMF), a separate reading shows the game's own FPS. When the game doesn't reveal which frames are real, it shows a dash.	使用帧生成（DLSS、FSR、XeSS、AFMF）时，单独的读数显示游戏自身的 FPS。如果游戏不标明哪些帧是真实的，则显示短横线。

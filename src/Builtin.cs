@@ -116,7 +116,7 @@ namespace Ekranik
             }
             i.Add(Plate(14, 218, 452, 8, main, 0, 2));
             string[] m = { "FPS", "RAM", "VRAM" }, s = { "fps.now", "ram.load", "gpu.vram" };
-            for (int k = 0; k < 3; k++) { int x = 14 + k * 153; i.Add(Plate(x, 236, 146, 70, NC, 12)); i.Add(T(x + 14, 242, 120, 22, m[k], NF, 16, ND)); var v = V(x + 14, 266, 122, 34, s[k], NB, 30, NI, 0, k > 0 ? 92 : 0, bad); v.Unit = k > 0; i.Add(v); }
+            for (int k = 0; k < 3; k++) { int x = 14 + k * 153; i.Add(Plate(x, 236, 146, 70, NC, 12)); i.Add(T(x + 14, 242, 120, 22, m[k], NF, 16, ND)); var v = V(x + 14, 266, 122, 34, s[k], NB, 30, NI, 0, k > 0 ? 92 : 0, bad); v.Unit = k > 0; i.Add(v); if (k == 0) i.Add(V(x + 80, 242, 54, 22, "fps.gen", NB, 18, sec, 2)); }
             return t;
         }
 

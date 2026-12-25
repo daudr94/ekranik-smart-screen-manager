@@ -14,7 +14,7 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Ekranik")]
 [assembly: AssemblyCompany("Ekranik")]
 [assembly: AssemblyDescription("App for the Turing Smart Screen 3.5\"")]
-[assembly: AssemblyVersion("1.25.0.0")]
+[assembly: AssemblyVersion("1.26.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2", FrameworkDisplayName = ".NET Framework 4.7.2")]
 
 namespace Ekranik
@@ -1047,7 +1047,7 @@ namespace Ekranik
             }
 
             Head(L.T("Licznik FPS"));
-            if (Admin.CanTrace) Note(L.T("Gotowy. Dodaj do motywu element z odczytem „Klatki na sekundę”. Pomiar rusza sam, gdy grasz."));
+            if (Admin.CanTrace) Note(L.T("Gotowy. Dodaj do motywu odczyt z grupy Gry. Pomiar rusza sam, gdy grasz."));
             else
             {
                 Note(L.T("Windows pozwala mierzyć klatki tylko wybranym kontom. Jeden przycisk doda Twoje, a Windows zapyta o zgodę. Zadziała po ponownym zalogowaniu do Windows."));
@@ -1058,6 +1058,7 @@ namespace Ekranik
                 }) { Primary = true }; Put(fb, U(32)); y += U(38);
             }
             Note(L.T("Klatki liczy dołączony program PresentMon firmy Intel. Czyta zdarzenia Windows i nie zmienia nic w grze. Niektóre gry z ochroną przed oszustwami mogą go zablokować, wtedy zobaczysz kreskę."));
+            Note(L.T("Przy generowaniu klatek (DLSS, FSR, XeSS, AFMF) osobny odczyt pokazuje FPS samej gry. Gdy gra nie zdradza, które klatki są prawdziwe, widać w nim kreskę."));
 
             if (LiveData.SensorsOff) { Note(L.T("Odczyty karty graficznej są wyłączone, bo przy poprzednim uruchomieniu nie dokończyły się poprawnie.")); Put(new Btn(L.T("Spróbuj ponownie po restarcie programu"), () => { LiveData.SensorsRetry(); LiveData.SensorsOff = false; Rebuild(); }), U(32)); y += U(38); }
 

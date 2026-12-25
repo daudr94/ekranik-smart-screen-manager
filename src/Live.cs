@@ -93,7 +93,7 @@ namespace Ekranik
                 if (id == "music.time") return musicLen > 0 ? Ms(Pos()) + " / " + Ms(musicLen) : "";
                 string s; if (strs.TryGetValue(id, out s) && s != null) return id.StartsWith("weather.") ? L.T(s) : s;
             }
-            return id == "music.title" ? L.T("Nic nie gra") : id == "music.artist" ? "" : "–";
+            if (id == "fps.gen") return ""; return id == "music.title" ? L.T("Nic nie gra") : id == "music.artist" ? "" : "–";
         }
         public override double[] History(string id)
         {
@@ -108,6 +108,7 @@ namespace Ekranik
         public readonly Alerts Alerts = new Alerts();
         public override Alert AlertFor(string app) { return Alerts.Get(app); }
         public void Put(string id, double v) { Set(id, v); }
+        public void Put(string id, string v) { lock (gate) strs[id] = v; }
         public bool Wants(string prefix) { return Needs(prefix); }
         void Set(string id, double v) { lock (gate) nums[id] = v; }
 

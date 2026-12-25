@@ -173,12 +173,12 @@ namespace Ekranik
     {
         // na pełnym ekranie, ale to nie gry
         public const string Usual = "chrome, msedge, firefox, zen, opera, brave, vivaldi, waterfox, librewolf, vlc, mpc-hc, mpc-hc64, mpc-be64, mpv, potplayermini64, wmplayer, microsoft.media.player, netflix, plex, kodi, powerpnt, acrobat, acrord32, mstsc, explorer, lockapp, searchhost, startmenuexperiencehost, shellexperiencehost, applicationframehost, code, devenv, photoshop, obs64, discord, slack, spotify, photos, ekranik";
-        readonly LiveData data; volatile bool stop; readonly AutoResetEvent wake = new AutoResetEvent(false); string latched; int slow; HashSet<string> running = new HashSet<string>(), paths = new HashSet<string>(); Dictionary<int, string> known = new Dictionary<int, string>(); uint gamePid; public readonly Fps Meter = new Fps();
+        readonly LiveData data; volatile bool stop; readonly AutoResetEvent wake = new AutoResetEvent(false); string latched; int slow; HashSet<string> running = new HashSet<string>(), paths = new HashSet<string>(); Dictionary<int, string> known = new Dictionary<int, string>(); uint gamePid; string gameDir; public readonly Fps Meter = new Fps();
         public volatile bool On, WantRunning, WantGames, WantFps; public volatile string Games = "", NotGames = ""; public volatile Facts Last; public Action<Facts> Seen;
         public Watch(LiveData d) { data = d; new Thread(Loop) { IsBackground = true, Name = "warunki", Priority = ThreadPriority.BelowNormal }.Start(); }
         public void Dispose() { stop = true; wake.Set(); Meter.Dispose(); }
         public void Wake() { wake.Set(); }
-        void Loop() { while (!stop) { try { if (On) { var f = Read(); Last = f; var s = Seen; if (s != null) s(f); } else if (Meter.Active) Meter.Target(0); } catch (Exception e) { Log.Add(e); } wake.WaitOne(On ? 1000 : 5000); } }
+        void Loop() { while (!stop) { try { if (On) { var f = Read(); Last = f; var s = Seen; if (s != null) s(f); } else if (Meter.Active) Meter.Target(0, null); } catch (Exception e) { Log.Add(e); } wake.WaitOne(On ? 1000 : 5000); } }
 
         Facts Read()
         {
@@ -196,9 +196,9 @@ namespace Ekranik
             }
             var lib = WantGames || WantFps ? Library.Refresh().Select(x => x.Key).ToList() : new List<string>(); var yes = Rule.Keys(Games); var no = Rule.Keys(NotGames);
             f.Game = IsGame(f, exclusive, ref latched, yes, no, lib);
-            if (f.Game) gamePid = f.Pid; else if (gamePid != 0 && !Alive(gamePid, test != null, f)) gamePid = 0; // po Alt+Tab gra dalej działa
+            if (f.Game) { gamePid = f.Pid; gameDir = GameDir(f.FrontPath, lib); } else if (gamePid != 0 && !Alive(gamePid, test != null, f)) gamePid = 0; // po Alt+Tab gra dalej działa
             f.GamePid = gamePid; f.GameRuns = f.Game || gamePid != 0 || WantRunning && (yes.Any(f.Has) || f.Paths.Any(p => !Library.Hit(no, p, Facts.Exe(p)) && Library.Hit(lib, p, "")));
-            Meter.Target(WantFps ? gamePid : 0); if (WantFps) { double a, b; Meter.Read(out a, out b); data.Put("fps.now", a); data.Put("fps.low", b); }
+            Meter.Target(WantFps ? gamePid : 0, gameDir); if (WantFps) { var m = Meter.Read(); data.Put("fps.now", m.All); data.Put("fps.real", m.Real); data.Put("fps.low", m.Low); data.Put("fps.gen", m.Gen); }
             return f;
         }
         /// Nazwy i ścieżki wszystkich procesów. Ścieżka procesu się nie zmienia, więc pytamy o nią raz.
@@ -207,6 +207,12 @@ namespace Ekranik
             var r = new HashSet<string>(); var ps = new HashSet<string>(); var now = new Dictionary<int, string>();
             foreach (var p in Process.GetProcesses()) { string n = p.ProcessName.ToLowerInvariant(), x; r.Add(n); if (!known.TryGetValue(p.Id, out x) || Facts.Exe(x) != n) x = PathOf((uint)p.Id); now[p.Id] = x; if (x != "") ps.Add(x); p.Dispose(); }
             known = now; running = r; paths = ps;
+        }
+        static string GameDir(string path, List<string> lib)
+        {
+            string k = lib.FirstOrDefault(x => x.EndsWith("\\") && Library.Hit(x, path, "")); if (k != null) return k; int i = path.LastIndexOf('\\'); if (i < 3) return null; string d = path.Substring(0, i);
+            foreach (var end in new[] { "\\binaries\\win64", "\\binaries\\wingdk" }) if (d.EndsWith(end)) { d = Path.GetDirectoryName(d.Substring(0, d.Length - end.Length)) ?? d; break; } // Unreal: biblioteki leżą dwa poziomy wyżej
+            return d;
         }
         static bool Alive(uint pid, bool test, Facts f) { if (test) return f.GameRuns; try { using (var p = Process.GetProcessById((int)pid)) return !p.HasExited; } catch (System.ComponentModel.Win32Exception) { return true; } catch { return false; } }
         static readonly HashSet<string> usual = Facts.List(Usual);

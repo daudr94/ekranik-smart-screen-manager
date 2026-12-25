@@ -1,9 +1,9 @@
 {
-  "wersja": "1.25.0.0",
-  "plik": "Ekranik-1.25.0.0.exe",
-  "sha256": "9d6e702b24edb53d3d2ed6a4b553d3c7f85a1b9f621e4b5df90118ea6294069c",
-  "rozmiar": 12845568,
-  "zmiany": "Lepsze wykrywanie gier: Ekranik sam zna gry ze Steama, Epic Games, GOG, Ubisoft i Xbox, także w oknie. Jeden warunek obejmuje teraz wiele programów, a na liście z polami wyboru są też te, które nie działają. Nowy odczyt: FPS i 1% low.",
-  "zmiany_en": "Better game detection: Ekranik already knows your games from Steam, Epic Games, GOG, Ubisoft and Xbox, windowed ones too. One condition can now cover many apps, picked from a list with checkboxes that includes apps that aren't running. New readings: FPS and 1% low.",
-  "zmiany_zh": "更好的游戏识别：Ekranik 会自动识别 Steam、Epic Games、GOG、Ubisoft 和 Xbox 的游戏，包括窗口化游戏。一个条件现在可以包含多个程序，可在复选列表中选择，未运行的程序也会列出。新增读数：FPS 和 1% low。"
+  "wersja": "1.26.0.0",
+  "plik": "Ekranik-1.26.0.0.exe",
+  "sha256": "bcd5552b6175df5bc15ef54e1c977297289520f09dd8356faacf48091b34481a",
+  "rozmiar": 12851200,
+  "zmiany": "FPS rozróżnia generowanie klatek (DLSS, FSR, XeSS, AFMF): osobno wszystkie klatki, osobno te narysowane przez grę, do tego mnożnik, np. ×2. Poprawiony licznik przy AFMF i 1% low przy generowaniu klatek.",
+  "zmiany_en": "FPS now recognizes frame generation (DLSS, FSR, XeSS, AFMF): all frames, frames rendered by the game, and the multiplier, e.g. ×2. Fixed the counter with AFMF and 1% low with frame generation.",
+  "zmiany_zh": "FPS 现在可识别帧生成（DLSS、FSR、XeSS、AFMF）：全部帧、游戏自身渲染的帧以及倍数（如 ×2）。修正了 AFMF 下的计数和帧生成时的 1% low。"
 }

@@ -14,7 +14,7 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Ekranik")]
 [assembly: AssemblyCompany("Ekranik")]
 [assembly: AssemblyDescription("Program do ekranu Turing Smart Screen 3.5\"")]
-[assembly: AssemblyVersion("1.15.0.0")]
+[assembly: AssemblyVersion("1.16.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2", FrameworkDisplayName = ".NET Framework 4.7.2")]
 
 namespace Ekranik
@@ -525,9 +525,9 @@ namespace Ekranik
         }
         void Apply(Theme o)
         {
-            int i = canvas.Sel == null ? -1 : T.Items.IndexOf(canvas.Sel); var c = o.Copy();
+            var at = canvas.Sels.Select(x => T.Items.IndexOf(x)).ToList(); var c = o.Copy();
             T.Name = c.Name; T.Portrait = c.Portrait; T.Back = c.Back; T.Back2 = c.Back2; T.BackImage = c.BackImage; T.Dim = c.Dim; T.Items = c.Items;
-            canvas.Sel = i >= 0 && i < T.Items.Count ? T.Items[i] : null; lastEdit = null; Changed(); BuildProps(); Arrange();
+            canvas.Sels.Clear(); canvas.Sels.AddRange(at.Where(i => i >= 0 && i < T.Items.Count).Select(i => T.Items[i])); lastEdit = null; Changed(); BuildProps(); Arrange();
         }
         void Undo() { if (back.Count == 0) return; fwd.Push(T.Copy()); Apply(back.Pop()); Sync(); }
         void Redo() { if (fwd.Count == 0) return; back.Push(T.Copy()); Apply(fwd.Pop()); Sync(); }
@@ -541,12 +541,29 @@ namespace Ekranik
         }
         void Sync() { undo.Enabled = back.Count > 0; redo.Enabled = fwd.Count > 0; restore.Visible = T.BuiltIn && (T.Modified || dirty); }
 
-        void Delete() { if (canvas.Sel == null) return; Snapshot(null); T.Items.Remove(canvas.Sel); canvas.Sel = null; Changed(); BuildProps(); }
-        void Clone() { if (canvas.Sel == null) return; Snapshot(null); var c = canvas.Sel.Copy(); c.X += 12; c.Y += 12; T.Items.Add(c); canvas.Sel = c; Changed(); BuildProps(); }
-        void Order(bool front) { var s = canvas.Sel; if (s == null) return; Snapshot(null); T.Items.Remove(s); if (front) T.Items.Add(s); else T.Items.Insert(0, s); Changed(); }
-        void ElementMenu(Element e, Point p)
+        List<Element> Picks { get { return T.Items.Where(canvas.Sels.Contains).ToList(); } } // w kolejności warstw
+        int NewGroup() { return T.Items.Count == 0 ? 1 : T.Items.Max(x => x.Group) + 1; }
+        /// Grupa z jednym elementem przestaje być grupą.
+        void Tidy() { foreach (var g in T.Items.Where(x => x.Group != 0).GroupBy(x => x.Group).ToList()) if (g.Count() < 2) foreach (var x in g) x.Group = 0; }
+        bool CanGroup { get { var s = canvas.Sels; return s.Count > 1 && !(s[0].Group != 0 && s.All(x => x.Group == s[0].Group)); } }
+        bool CanUngroup { get { return canvas.Sels.Any(x => x.Group != 0); } }
+        void Join() { if (!CanGroup) return; Snapshot(null); int g = NewGroup(); foreach (var x in canvas.Sels) x.Group = g; Tidy(); Changed(); BuildProps(); }
+        void Split() { if (!CanUngroup) return; Snapshot(null); foreach (var x in canvas.Sels) x.Group = 0; Tidy(); Changed(); BuildProps(); }
+        void Delete() { var p = Picks; if (p.Count == 0) return; Snapshot(null); T.Items.RemoveAll(p.Contains); Tidy(); canvas.Sel = null; Changed(); BuildProps(); }
+        void Clone()
         {
-            if (e == null) return; var m = new DarkMenu(); m.Item("Powiel", Clone); m.Item("Na wierzch", () => Order(true)); m.Item("Pod spód", () => Order(false)); m.Items.Add(new ToolStripSeparator()); m.Item("Usuń", Delete); m.Show(canvas, p);
+            var p = Picks; if (p.Count == 0) return; Snapshot(null); var c = p.Select(x => x.Copy()).ToList(); int n = NewGroup();
+            // kopia grupy jest osobną grupą
+            foreach (var g in c.Where(x => x.Group != 0).GroupBy(x => x.Group).ToList()) { int id = g.Count() > 1 ? n++ : 0; foreach (var x in g.ToList()) x.Group = id; }
+            foreach (var x in c) { x.X += 12; x.Y += 12; } T.Items.AddRange(c); canvas.Sels.Clear(); canvas.Sels.AddRange(c); Changed(); BuildProps();
+        }
+        void Order(bool front) { var p = Picks; if (p.Count == 0) return; Snapshot(null); T.Items.RemoveAll(p.Contains); T.Items.InsertRange(front ? T.Items.Count : 0, p); Changed(); }
+        void SelectAll() { canvas.Sels.Clear(); canvas.Sels.AddRange(T.Items); BuildProps(); canvas.Invalidate(); }
+        void Solo(Element x) { canvas.Sels.Clear(); canvas.Sels.Add(x); BuildProps(); canvas.Invalidate(); canvas.Focus(); }
+        void ElementMenu(Point p)
+        {
+            if (canvas.Sels.Count == 0) return; var m = new DarkMenu(); if (CanGroup) m.Item("Zgrupuj", Join); if (CanUngroup) m.Item("Rozgrupuj", Split); if (m.Items.Count > 0) m.Items.Add(new ToolStripSeparator());
+            m.Item("Powiel", Clone); m.Item("Na wierzch", () => Order(true)); m.Item("Pod spód", () => Order(false)); m.Items.Add(new ToolStripSeparator()); m.Item("Usuń", Delete); m.Show(canvas, p);
         }
         protected override bool ProcessCmdKey(ref Message msg, Keys k)
         {
@@ -555,7 +572,8 @@ namespace Ekranik
             {
                 if (k == (Keys.Control | Keys.Z)) { Undo(); return true; } if (k == (Keys.Control | Keys.Y)) { Redo(); return true; }
                 if (k == (Keys.Control | Keys.D)) { Clone(); return true; } if (k == Keys.Delete) { Delete(); return true; }
-                if (k == Keys.Escape && canvas.Sel != null) { canvas.Sel = null; BuildProps(); canvas.Invalidate(); return true; }
+                if (k == (Keys.Control | Keys.G)) { Join(); return true; } if (k == (Keys.Control | Keys.Shift | Keys.G)) { Split(); return true; } if (k == (Keys.Control | Keys.A)) { SelectAll(); return true; }
+                if (k == Keys.Escape && canvas.Sels.Count > 0) { canvas.Sel = null; BuildProps(); canvas.Invalidate(); return true; }
             }
             return base.ProcessCmdKey(ref msg, k);
         }
@@ -621,7 +639,7 @@ namespace Ekranik
         {
             right.SuspendLayout(); right.AutoScrollPosition = Point.Empty; var old = right.Controls.Cast<Control>().ToArray(); right.Controls.Clear(); foreach (var o in old) { var q = o; BeginInvokeSafe(q.Dispose); }
             py = U(14); nx = ny = nw = nh = null; var e = canvas.Sel;
-            if (e == null) ThemeProps(); else ElementProps(e);
+            if (canvas.Sels.Count > 1) ManyProps(); else if (e == null) ThemeProps(); else ElementProps(e);
             right.Controls.Add(new Ctl { Bounds = new Rectangle(0, py, 1, U(12)) }); right.ResumeLayout();
         }
         void BeginInvokeSafe(Action a) { if (IsHandleCreated) BeginInvoke(a); else a(); }
@@ -644,6 +662,17 @@ namespace Ekranik
             if (T.Portrait == p) return; int ow = T.Width, oh = T.Height;
             Set(null, () => { T.Portrait = p; foreach (var i in T.Items) { i.X = Math.Max(0, Math.Min(T.Width - 20, i.X * T.Width / ow)); i.Y = Math.Max(0, Math.Min(T.Height - 10, i.Y * T.Height / oh)); i.W = Math.Min(i.W, T.Width - i.X); i.H = Math.Min(i.H, T.Height - i.Y); } });
             BuildProps(); canvas.Invalidate();
+        }
+
+        void ManyProps()
+        {
+            var p = Picks; bool one = !CanGroup; Title(one ? "Grupa" : "Zaznaczono " + p.Count);
+            if (one) Row(U(32), new Btn("Rozgrupuj", Split)); else if (CanUngroup) Row(U(32), new Btn("Zgrupuj", Join) { Primary = true }, new Btn("Rozgrupuj", Split)); else Row(U(32), new Btn("Zgrupuj", Join) { Primary = true });
+            Note(one ? "Przesuwaj i skaluj całość myszą. Dwuklik na podglądzie wybiera jeden element z grupy." : "Możesz je razem przesuwać i skalować. Grupa zapamięta, że należą do siebie.");
+            Note("Alt przy przeciąganiu kropki zachowuje proporcje.");
+            Row(U(32), new Btn("Na wierzch", () => Order(true)), new Btn("Pod spód", () => Order(false))); Row(U(32), new Btn("Powiel", Clone), new Btn("Usuń", Delete));
+            Label("Elementy (kliknij, aby zmienić jeden)");
+            for (int i = p.Count - 1; i >= 0; i--) { var x = p[i]; Row(U(28), new Btn(KindName(x), () => Solo(x)) { Left = true, Quiet = true }); py -= U(6); }
         }
 
         void ElementProps(Element e)
@@ -689,8 +718,10 @@ namespace Ekranik
             Label("Położenie i rozmiar");
             nx = new NumField("X", e.X, -480, 480, v => Set("x", () => e.X = v)); ny = new NumField("Y", e.Y, -480, 480, v => Set("y", () => e.Y = v));
             nw = new NumField("Szer.", e.W, 1, 480, v => Set("w", () => e.W = v)); nh = new NumField("Wys.", e.H, 1, 480, v => Set("h", () => e.H = v));
-            Row(U(32), nx, ny); Row(U(32), nw, nh); py += U(6);
+            Row(U(32), nx, ny); Row(U(32), nw, nh);
+            Note("Alt przy przeciąganiu kropki zachowuje proporcje. Ctrl i kliknięcie zaznacza kilka elementów.");
             Row(U(32), new Btn("Na wierzch", () => Order(true)), new Btn("Pod spód", () => Order(false))); Row(U(32), new Btn("Powiel", Clone), new Btn("Usuń", Delete));
+            if (e.Group != 0) Row(U(32), new Btn("Cała grupa", () => { canvas.Sel = e; BuildProps(); canvas.Invalidate(); canvas.Focus(); }), new Btn("Wyjmij z grupy", Split));
         }
         void NotifyProps(Element e)
         {

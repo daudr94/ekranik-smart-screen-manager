@@ -1,4 +1,11 @@
-﻿EKRANIK korzysta z:
+﻿EMOJI
+Obrazki emoji: Twemoji, (c) Twitter, Inc. i inni autorzy, https://github.com/jdecked/twemoji
+Licencja CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Obrazki są niezmienione, spakowane do jednego pliku emoji.bin.
+
+----------------------------------------
+
+EKRANIK korzysta z:
 
 LibreHardwareMonitorLib 0.9.6 - licencja MPL 2.0 - https://github.com/LibreHardwareMonitor/LibreHardwareMonitor
 Biblioteki dołączane przez ten projekt: HidSharp, RAMSPDToolkit, DiskInfoToolkit, BlackSharp.Core, System.* (Microsoft).

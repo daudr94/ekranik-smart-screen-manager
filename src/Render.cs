@@ -17,6 +17,15 @@ namespace Ekranik
         static readonly Dictionary<string, Font> cache = new Dictionary<string, Font>();
         public static readonly List<string> Names = new List<string>();
 
+        // które znaki ma czcionka; dla czcionek systemowych nie wiadomo, więc zakładamy zwykłe pismo
+        static readonly Dictionary<string, HashSet<int>> cover = new Dictionary<string, HashSet<int>>();
+        static readonly Dictionary<Font, string> names = new Dictionary<Font, string>();
+        public static string Id(Font f) { string n; return names.TryGetValue(f, out n) ? n : ""; }
+        public static bool Has(Font f, int cp) { HashSet<int> c; return cover.TryGetValue(Id(f), out c) ? c.Contains(cp) : cp < 0x2190; }
+        /// Czcionka Windows dla znaków, których nie ma wybrana (cyrylica, strzałki, pismo azjatyckie).
+        public static Font Spare(Font f, string s)
+        { return Get(s.Any(c => c >= 0x2010 && c < 0x2C00) ? "*Segoe UI Symbol" : "*Segoe UI", f.Size); }
+
         static void Embedded(string name, string file)
         {
             try
@@ -27,6 +36,7 @@ namespace Ekranik
                 using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream(file))
                     if (!File.Exists(path) || new FileInfo(path).Length != s.Length)
                         using (var o = File.Create(path)) s.CopyTo(o);
+                using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream(file)) using (var ms = new MemoryStream()) { s.CopyTo(ms); try { cover[name] = Glyphs.Coverage(ms.ToArray()); } catch (Exception x) { Log.Add(x); } }
                 if (Type.GetType("Mono.Runtime") != null && Path.DirectorySeparatorChar == '/')
                 {
                     // test na Linuksie: czcionki zainstalowane w systemie
@@ -67,13 +77,14 @@ namespace Ekranik
                 Font f;
                 if (cache.TryGetValue(key, out f)) return f;
                 FontFamily fam;
+                if (name != null && name.StartsWith("*") && !map.ContainsKey(name)) { try { map[name] = new FontFamily(name.Substring(1)); } catch { map[name] = FontFamily.GenericSansSerif; } }
                 if (!map.TryGetValue(name ?? "", out fam) && !map.TryGetValue("Barlow", out fam)) fam = FontFamily.GenericSansSerif;
                 var st = fam.IsStyleAvailable(FontStyle.Regular) ? FontStyle.Regular : FontStyle.Bold;
                 f = new Font(fam, Math.Max(1, px), st, GraphicsUnit.Pixel);
                 float k;
                 try { k = (float)fam.GetCellAscent(st) / fam.GetEmHeight(st); }
                 catch { k = 1f; }
-                asc[f] = f.Size * k;
+                asc[f] = f.Size * k; names[f] = name != null && map.ContainsKey(name) ? name : "Barlow";
                 return cache[key] = f;
             }
         }
@@ -287,18 +298,18 @@ namespace Ekranik
 
         /// GDI+ w Windows zgłasza błąd, gdy dwa wątki naraz użyją tej samej czcionki lub formatu.
         public static void NeedLock() { if (!System.Threading.Monitor.IsEntered(Gdi)) Log.Add("BRAK BLOKADY " + Environment.StackTrace); }
-        public static float Measure(Graphics g, string s, Font f) { NeedLock(); return g.MeasureString(s, f, 100000, Fmt).Width; }
+        public static float Measure(Graphics g, string s, Font f) { NeedLock(); var p = Glyphs.Split(s, f); return p == null ? g.MeasureString(s, f, 100000, Fmt).Width : p.Sum(x => Glyphs.Width(g, x, f, Fmt)); }
 
         /// Tekst ustawiony na linii bazowej: liczby o różnej wielkości równo stoją obok siebie.
         static void Base(Graphics g, string s, Font f, Brush b, float x, float baseline)
-        { g.DrawString(s, f, b, x, baseline - Ascent(f), Fmt); }
+        { var p = Glyphs.Split(s, f); if (p == null) g.DrawString(s, f, b, x, baseline - Ascent(f), Fmt); else Glyphs.Draw(g, p, f, b, x, baseline, Fmt); }
 
         static string Fit(Graphics g, string s, Font f, float w)
         {
             if (Measure(g, s, f) <= w + 1) return s;
             int lo = 0, hi = s.Length;
             while (lo < hi) { int m = (lo + hi + 1) / 2; if (Measure(g, s.Substring(0, m).TrimEnd() + "…", f) <= w) lo = m; else hi = m - 1; }
-            return s.Substring(0, lo).TrimEnd() + "…";
+            return s.Substring(0, Glyphs.Cut(s, lo, f, false)).TrimEnd() + "…";
         }
 
         static List<string> Wrap(Graphics g, string s, Font f, float w, int max)
@@ -428,7 +439,7 @@ namespace Ekranik
                 while (cur.Length > 1 && Measure(g, cur, f) > w + 1)
                 {
                     int k = cur.Length - 1; while (k > 1 && Measure(g, cur.Substring(0, k), f) > w + 1) k--;
-                    if (char.IsHighSurrogate(cur[k - 1])) k += k > 1 ? -1 : 1;
+                    k = Glyphs.Cut(cur, k, f, true); if (k >= cur.Length) break;
                     r.Add(cur.Substring(0, k)); cur = cur.Substring(k);
                 }
             }

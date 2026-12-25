@@ -14,7 +14,9 @@ PIERWSZE URUCHOMIENIE
 
 EDYTOR
 - Kliknij element na podglądzie, żeby go zaznaczyć. Przeciągnij, żeby przesunąć.
-- Białe kropki zmieniają rozmiar. Klawisz Alt wyłącza przyciąganie do linii.
+- Białe kropki zmieniają rozmiar. Z wciśniętym Alt element zachowuje proporcje, razem z wielkością czcionki. Ctrl w trakcie przeciągania wyłącza przyciąganie do linii.
+- Kilka elementów: Ctrl i kliknięcie albo ramka przeciągnięta po pustym miejscu. Ctrl+G grupuje, Ctrl+Shift+G rozgrupowuje, Ctrl+A zaznacza wszystko. Dwuklik wybiera jeden element z grupy.
+- W napisach i wiadomościach działają kolorowe emoji. W polu tekstowym wstawisz je klawiszami Windows i kropka.
 - Strzałki przesuwają o 1 piksel, z klawiszem Shift o 10. Delete usuwa.
 - Ctrl+Z cofa, Ctrl+Y ponawia, Ctrl+D powiela.
 - Długi tekst pokazuje się po kawałku. Dla każdego elementu możesz wybrać płynne

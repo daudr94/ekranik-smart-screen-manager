@@ -30,4 +30,4 @@ Linux z Monem 6.8 (`apt install mono-complete`):
 
 ## Licencje
 
-Kod: GPL-3.0 (plik `LICENSE`). Biblioteki, czcionki i sterownik mają własne licencje, opisane w `LICENCJE.txt`.
+Kod: GPL-3.0 (plik `LICENSE`). Biblioteki, czcionki, emoji i sterownik mają własne licencje, opisane w `LICENCJE.txt`. Emoji: Twemoji, CC BY 4.0.

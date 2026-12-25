@@ -1,7 +1,7 @@
 {
-  "wersja": "1.15.0.0",
-  "plik": "Ekranik-1.15.0.0.exe",
-  "sha256": "50f2bf2e32a2c2ad32e3d4fa59ef5aa141f78166923170d77cc120e89e0fde30",
-  "rozmiar": 7293952,
-  "zmiany": "Ekranik sam sprawdza nowe wersje i aktualizuje się po Twojej zgodzie. Poprawione wiadomości z Messengera i okno, które pokazuje, jakie powiadomienia widzi program."
+  "wersja": "1.16.0.0",
+  "plik": "Ekranik-1.16.0.0.exe",
+  "sha256": "054370b68fcb1a4fd372c7ee00e680f123e36a9941146eac0212fb50c62feae7",
+  "rozmiar": 11656192,
+  "zmiany": "Grupowanie elementów: Ctrl i kliknięcie albo ramka myszą, potem Ctrl+G. Alt przy zmianie rozmiaru zachowuje proporcje. Kolorowe emoji w wiadomościach i napisach."
 }

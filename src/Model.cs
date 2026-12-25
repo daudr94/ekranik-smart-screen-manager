@@ -32,6 +32,7 @@ namespace Ekranik
         [XmlAttribute] public int Opacity = 100;     // krycie całego elementu w %
         [XmlAttribute] public int Show;              // powiadomienia: 0 zawsze, 1 gdy są nieprzeczytane, 2 tylko przez chwilę
         [XmlAttribute] public bool Sender;           // powiadomienia: pokaż nadawcę
+        [XmlAttribute] public int Group;             // elementy z tym samym numerem (nie 0) zaznacza się i przesuwa razem
         public Element Copy() { return (Element)MemberwiseClone(); }
         [XmlIgnore] public Rectangle Rect { get { return new Rectangle(X, Y, W, H); } }
     }

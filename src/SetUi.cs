@@ -24,6 +24,30 @@ namespace Ekranik
         }
     }
 
+    /// Warunek na liście: pole z lewej włącza go i wyłącza, reszta otwiera ustawienia, a zielona kropka mówi, że jest teraz spełniony.
+    public class RuleChip : Ctl
+    {
+        public readonly Rule Rule; public bool Lit; readonly Action edit, flip; bool overBox;
+        int Zone { get { return Ui.U(34); } }
+        public RuleChip(Rule r, int max, Action onEdit, Action onFlip)
+        {
+            Rule = r; edit = onEdit; flip = onFlip; Text = r.Text(); Height = Ui.U(32); Width = Math.Min(max, Zone + Ui.TextW(Text, Ui.F(15)) + Ui.U(48)); Cursor = Cursors.Hand; SetStyle(ControlStyles.Selectable, true); TabStop = true;
+        }
+        protected override void OnMouseMove(MouseEventArgs e) { base.OnMouseMove(e); bool b = e.X < Zone; if (b != overBox) { overBox = b; Invalidate(); } }
+        protected override void OnMouseClick(MouseEventArgs e) { base.OnMouseClick(e); if (e.Button != MouseButtons.Left) return; if (e.X < Zone) flip(); else edit(); }
+        protected override void OnKeyDown(KeyEventArgs e) { if (e.KeyCode == Keys.Space) flip(); else if (e.KeyCode == Keys.Enter) edit(); base.OnKeyDown(e); }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics; Ui.Quality(g); Ui.Box(g, new RectangleF(0, 0, Width, Height), Ui.U(6), Over && !overBox ? Ui.Hover : Ui.Field); float s = Ui.U(17), x = Ui.U(10), y = (Height - s) / 2f;
+            bool on = !Rule.Off;
+            if (on) { Ui.Box(g, new RectangleF(x, y, s, s), Ui.U(4), Ui.Acc); using (var p = new Pen(Ui.AccInk, Ui.U(2))) g.DrawLines(p, new[] { new PointF(x + s * .24f, y + s * .52f), new PointF(x + s * .43f, y + s * .7f), new PointF(x + s * .77f, y + s * .32f) }); }
+            else using (var r = Renderer.Round(new RectangleF(x + 1, y + 1, s - 2, s - 2), Ui.U(4))) using (var p = new Pen(Over && overBox ? Ui.Ink : Ui.Dim, Ui.U(1) + .5f)) g.DrawPath(p, r);
+            float right = Width - Ui.U(26); Ui.Text(g, Renderer.Fit(g, Text, Ui.F(15), right - Zone), Ui.F(15), on ? Ui.Ink : Ui.Dim, new RectangleF(Zone, 0, right - Zone + 4, Height));
+            float cx = Width - Ui.U(15), d = Ui.U(9); if (on && Lit) using (var b = new SolidBrush(Ui.Good)) g.FillEllipse(b, cx - d / 2, Height / 2f - d / 2, d, d); else using (var p = new Pen(Color.FromArgb(on ? 255 : 90, Ui.Dim), 1)) g.DrawEllipse(p, cx - d / 2 + .5f, Height / 2f - d / 2 + .5f, d - 1, d - 1);
+            FocusRing(g, Ui.U(6));
+        }
+    }
+
     /// Mała miniatura motywu.
     public class Mini : Ctl
     {
@@ -47,7 +71,7 @@ namespace Ekranik
     /// Okno zestawu: lista motywów sprawdzana od góry i warunki, kiedy je pokazać.
     public class SetForm : Form
     {
-        readonly App app; readonly ThemeSet set; readonly Timer tm = new Timer { Interval = 500 }; Lbl now; readonly List<KeyValuePair<Btn, Rule>> lights = new List<KeyValuePair<Btn, Rule>>(); readonly Panel body; public bool Removed;
+        readonly App app; readonly ThemeSet set; readonly Timer tm = new Timer { Interval = 500 }; Lbl now; readonly List<RuleChip> lights = new List<RuleChip>(); readonly Panel body; public bool Removed;
         static int U(int v) { return Ui.U(v); }
         const int W = 640;
         public SetForm(App a, ThemeSet s)
@@ -69,8 +93,8 @@ namespace Ekranik
 
         void Live()
         {
-            var f = app.Facts; if (f == null) return; foreach (var l in lights) { var c = l.Value.Now(f, false) ? Ui.Good : Ui.Hover; if (l.Key.Chip != c) { l.Key.Chip = c; l.Key.Invalidate(); } }
-            var best = set.Cases.FirstOrDefault(c => c.Rules.Count > 0 && c.Themes.Any(t => Find(t) != null) && (c.Any ? c.Rules.Any(r => r.Now(f, false)) : c.Rules.All(r => r.Now(f, false))));
+            var f = app.Facts; if (f == null) return; foreach (var l in lights) { bool c = l.Rule.Now(f, false); if (l.Lit != c) { l.Lit = c; l.Invalidate(); } }
+            var best = set.Cases.FirstOrDefault(c => c.Live.Count > 0 && c.Themes.Any(t => Find(t) != null) && (c.Any ? c.Live.Any(r => r.Now(f, false)) : c.Live.All(r => r.Now(f, false))));
             var pick = best ?? set.Rest; var th = pick.Themes.Select(Find).Where(t => t != null).ToList(); string s = th.Count == 0 ? L.T("Teraz nic nie pasuje, więc motyw się nie zmieni.") : L.T("Teraz pasuje: ") + string.Join(", ", th.Select(t => t.Title).ToArray());
             if (now.Text != s) { now.Text = s; now.Tint = th.Count == 0 ? Ui.Bad : Ui.Good; }
         }
@@ -81,6 +105,7 @@ namespace Ekranik
             for (int i = 0; i < set.Cases.Count; i++) y = One(set.Cases[i], i, y); y = One(set.Rest, -1, y);
             var used = set.All.SelectMany(c => c.Themes).Select(Find).Where(t => t != null).ToList();
             if (used.Any(t => t.Portrait) && used.Any(t => !t.Portrait)) { var l = new Lbl(L.T("Uwaga: w zestawie są motywy poziome i pionowe. Ekran stoi w jednej pozycji, więc część będzie obrócona."), 14) { Wrap = true, Tint = Ui.Bad }; int h = l.Fit(U(W)); l.Bounds = new Rectangle(0, y, U(W), h); body.Controls.Add(l); y += h + U(8); }
+            if (set.Cases.Any(c => c.Rules.Count > 0)) { body.Controls.Add(new Lbl(L.T("Pole z lewej włącza warunek, kliknięcie nazwy otwiera ustawienia. Zielona kropka: teraz spełniony."), 14) { Wrap = true, Bounds = new Rectangle(0, y + U(4), U(W), U(38)) }); y += U(44); }
             body.ResumeLayout(); body.AutoScrollPosition = new Point(0, at); foreach (var o in old) o.Dispose(); Live();
         }
         static string Span(int s) { return s < 60 ? s + L.T(" s") : s / 60 + " min" + (s % 60 == 0 ? "" : " " + s % 60 + L.T(" s")); }
@@ -106,13 +131,13 @@ namespace Ekranik
             }
             if (!rest)
             {
-                foreach (var r in c.Rules) { var rr = r; var b = new Btn(r.Text(), () => Edit(c, rr)) { Chip = Ui.Hover }; b.Width = Math.Min(rw - U(8), b.Width + U(24)); put(b); lights.Add(new KeyValuePair<Btn, Rule>(b, r)); }
+                foreach (var r in c.Rules) { var rr = r; var b = new RuleChip(r, rw - U(8), () => Edit(c, rr), () => { rr.Off = !rr.Off; Changed(); }); put(b); lights.Add(b); }
                 Btn plus = null; plus = new Btn(L.T("+ Warunek"), () =>
                 {
                     var m = new DarkMenu(); foreach (When k in Enum.GetValues(typeof(When))) { var kk = k; m.Item(RuleForm.KindName(k), () => { var r = Rule.New(kk); c.Rules.Add(r); if (kk == When.Music || kk == When.Game) Changed(); else Edit(c, r); }); } m.Under(plus);
-                }) { Quiet = c.Rules.Count > 0, Primary = c.Rules.Count == 0 }; put(plus);
-                if (c.Rules.Count > 1) put(new Btn(c.Any ? L.T("wystarczy dowolny") : L.T("wymagane wszystkie"), () => { c.Any = !c.Any; Changed(); }) { Quiet = true });
-                if (c.Rules.Count == 0) { brk(); put(new Lbl(L.T("Bez warunku ten motyw się nie pokaże."), 14) { Tint = Ui.Bad, Size = new Size(rw - U(8), U(20)) }); }
+                }) { Quiet = c.Live.Count > 0, Primary = c.Live.Count == 0 }; put(plus);
+                if (c.Live.Count > 1) put(new Btn(c.Any ? L.T("wystarczy dowolny") : L.T("wymagane wszystkie"), () => { c.Any = !c.Any; Changed(); }) { Quiet = true });
+                if (c.Live.Count == 0) { brk(); put(new Lbl(L.T("Bez włączonego warunku ten motyw się nie pokaże."), 14) { Tint = Ui.Bad, Size = new Size(rw - U(8), U(20)) }); }
             }
             int fh = f.GetPreferredSize(new Size(rw, 0)).Height; f.Bounds = new Rectangle(rx, y, rw, fh); body.Controls.Add(f);
             if (!rest)

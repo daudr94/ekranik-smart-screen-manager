@@ -14,7 +14,7 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Ekranik")]
 [assembly: AssemblyCompany("Ekranik")]
 [assembly: AssemblyDescription("App for the Turing Smart Screen 3.5\"")]
-[assembly: AssemblyVersion("1.21.0.0")]
+[assembly: AssemblyVersion("1.22.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2", FrameworkDisplayName = ".NET Framework 4.7.2")]
 
 namespace Ekranik
@@ -166,7 +166,7 @@ namespace Ekranik
 
         void Needs()
         {
-            var a = Auto; var sets = new[] { a, inspected }.Where(s => s != null).Distinct().ToList(); var rules = sets.SelectMany(s => s.Cases).SelectMany(c => c.Rules).ToList();
+            var a = Auto; var sets = new[] { a, inspected }.Where(s => s != null).Distinct().ToList(); var rules = sets.SelectMany(s => s.Cases).SelectMany(c => c.Rules).Where(r => !r.Off || inspected != null).ToList();
             Eyes.WantRunning = rules.Any(r => r.Kind == When.App && !r.Front); Eyes.Games = Sets.Games; Eyes.NotGames = Sets.NotGames; Data.SetExtra(rules.SelectMany(r => r.Needs()));
             // dane wszystkich motywów zestawu są gotowe, zanim motyw się pokaże
             Data.SetNeeds(new[] { Current }.Concat(a == null ? new Theme[0] : Themes.Where(t => a.Has(t.Id))).Distinct().ToArray()); Eyes.On = sets.Count > 0;
@@ -185,10 +185,14 @@ namespace Ekranik
             string s = busy && to != null && to != Current ? L.T("Czeka, aż skończysz zmiany") : boss.Now == null ? L.T("Nic nie pasuje") : boss.Because.Count == 0 ? boss.Now.Themes.Count > 1 ? L.T("Na zmianę") : L.T("Automatycznie") : string.Join(", ", boss.Because.Select(r => r.Text()).ToArray());
             if (s != AutoState) { AutoState = s; if (win != null) win.SetsState(); }
         }
-        public ThemeSet NewSet(bool ready)
+        public ThemeSet NewSet(int ready)
         {
-            var s = new ThemeSet { Id = Store.NewId(), Name = ready ? L.T("Praca, muzyka, granie") : L.T("Mój zestaw") };
-            if (ready)
+            var s = new ThemeSet { Id = Store.NewId(), Name = ready == 1 ? L.T("Praca, muzyka, granie") : ready == 2 ? L.T("Neonowe miasto") : L.T("Mój zestaw") };
+            if (ready == 2)
+            {
+                s.Cases.Add(new Case { Themes = { "neon-gra" }, Rules = { Rule.New(When.Game), Rule.New(When.Load) } }); s.Cases.Add(new Case { Themes = { "neon-muzyka" }, Rules = { Rule.New(When.Music) } }); s.Rest.Themes.AddRange(new[] { "neon", "neon-pogoda" }); s.Rest.Every = 30;
+            }
+            else if (ready == 1)
             {
                 s.Cases.Add(new Case { Themes = { "neon" }, Rules = { Rule.New(When.Game), Rule.New(When.Load) } }); s.Cases.Add(new Case { Themes = { "plyta" }, Rules = { Rule.New(When.Music) } }); s.Rest.Themes.AddRange(new[] { "noc", "pogoda" });
             }
@@ -587,7 +591,7 @@ namespace Ekranik
             var m = new DarkMenu();
             m.Item(L.T("Pusty, poziomy"), () => AddTheme(new Theme { Id = Store.NewId(), Name = L.T("Mój motyw") })); m.Item(L.T("Pusty, pionowy"), () => AddTheme(new Theme { Id = Store.NewId(), Name = L.T("Mój motyw"), Portrait = true }));
             m.Item(L.T("Kopia bieżącego motywu"), Duplicate); m.Items.Add(new ToolStripSeparator());
-            m.Item(L.T("Gotowy zestaw: praca, muzyka, granie"), () => EditSet(app.NewSet(true))); m.Item(L.T("Nowy zestaw"), () => EditSet(app.NewSet(false))); m.Show(newBtn, new Point(0, -m.PreferredSize.Height - 4));
+            m.Item(L.T("Gotowy zestaw: praca, muzyka, granie"), () => EditSet(app.NewSet(1))); m.Item(L.T("Gotowy zestaw: Neonowe miasto"), () => EditSet(app.NewSet(2))); m.Item(L.T("Nowy zestaw"), () => EditSet(app.NewSet(0))); m.Show(newBtn, new Point(0, -m.PreferredSize.Height - 4));
         }
         void Duplicate() { var t = T.Copy(); t.Id = Store.NewId(); t.Name = T.Title + L.T(" (kopia)"); t.BuiltIn = false; AddTheme(t); }
         void ThemeMenu()

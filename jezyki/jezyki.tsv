@@ -408,7 +408,7 @@ Zmień na	Change to	更换为
 Na zmianę co 	Rotate every 	轮换间隔 
 wystarczy dowolny	any one is enough	满足任一即可
 wymagane wszystkie	all are required	需全部满足
-Bez warunku ten motyw się nie pokaże.	Without a condition this theme won't show.	没有条件，此主题不会显示。
+Bez włączonego warunku ten motyw się nie pokaże.	Without an enabled condition this theme won't show.	没有启用的条件，此主题不会显示。
 Warunek	Condition	条件
 Obciążenie lub temperatura	Load or temperature	占用率或温度
 Wybrany program	Selected app	指定程序
@@ -452,3 +452,9 @@ Otwórz zestaw	Open set	打开组合
 Gotowy zestaw: praca, muzyka, granie	Ready-made set: work, music, gaming	现成组合：工作、音乐、游戏
 Nowy zestaw	New set	新建组合
 Zestawy	Sets	组合
+Pole z lewej włącza warunek, kliknięcie nazwy otwiera ustawienia. Zielona kropka: teraz spełniony.	The box on the left turns a condition on, clicking its name opens settings. Green dot: met now.	左侧方框用于启用条件，点击名称可打开设置。绿点表示当前已满足。
+Gotowy zestaw: Neonowe miasto	Ready-made set: Neon city	现成组合：霓虹都市
+Neon: gra	Neon: game	霓虹：游戏
+Neon: muzyka	Neon: music	霓虹：音乐
+Neon: pogoda	Neon: weather	霓虹：天气
+VRAM	VRAM	显存

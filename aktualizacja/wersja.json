@@ -1,9 +1,9 @@
 {
-  "wersja": "1.21.0.0",
-  "plik": "Ekranik-1.21.0.0.exe",
-  "sha256": "79705c5b4697720e1d3a60d23bd6aa31ace179b16537adfdae33a0f555acba2b",
-  "rozmiar": 11833856,
-  "zmiany": "Zestawy motywów: ekran sam zmienia motyw co wybrany czas albo zależnie od tego, co robisz (gra, muzyka, obciążenie, program, godziny, wiadomość). Zacznij od: Nowy motyw > Gotowy zestaw.",
-  "zmiany_en": "Theme sets: the screen changes themes on a timer or based on what you do (game, music, load, app, hours, message). Start with New theme > Ready-made set.",
-  "zmiany_zh": "主题组合：屏幕可按时间或根据您的活动（游戏、音乐、占用率、程序、时间、消息）自动切换主题。从“新建主题 > 现成组合”开始。"
+  "wersja": "1.22.0.0",
+  "plik": "Ekranik-1.22.0.0.exe",
+  "sha256": "7d958bb79dac7d84419b8fc8164a7268a62f23423514019522a47d996d8eaf9b",
+  "rozmiar": 11840000,
+  "zmiany": "Warunki w zestawach można włączać i wyłączać polem z lewej, a zielona kropka pokazuje, który jest teraz spełniony. Nowy gotowy zestaw Neonowe miasto z motywami do gry, muzyki i pogody.",
+  "zmiany_en": "Conditions in sets can be turned on and off with the box on the left, and a green dot shows which one is met now. New ready-made Neon city set with themes for gaming, music and weather.",
+  "zmiany_zh": "主题组合中的条件可通过左侧方框启用或停用，绿点表示当前已满足。新增现成组合“霓虹都市”，包含游戏、音乐和天气主题。"
 }

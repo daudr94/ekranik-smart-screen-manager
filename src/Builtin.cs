@@ -20,7 +20,7 @@ namespace Ekranik
         { return new Element { Kind = Kind.WeatherIcon, X = x, Y = y, W = s, H = s, Source = day.ToString(), Color = col, Color2 = col2 }; }
 
         public static List<Theme> All()
-        { return new List<Theme> { Noc(), Neon(), Kokpit(), Dwa(), Papier(), Plyta(), Pogoda(), Wykresy(), Wieza(), Ramka() }; }
+        { return new List<Theme> { Noc(), Neon(), NeonGra(), NeonMuzyka(), NeonPogoda(), Kokpit(), Dwa(), Papier(), Plyta(), Pogoda(), Wykresy(), Wieza(), Ramka() }; }
 
         /// Poprawka układu z 1.20: w motywach zapisanych wcześniej zbliża "Wysyłanie" do liczby, o ile nikt tych pól nie ruszał.
         public static void Tidy(Theme t)
@@ -95,6 +95,51 @@ namespace Ekranik
             i.Add(V(110, 280, 116, 26, "net.down", fb, 21, ink));
             i.Add(T(252, 280, 99, 26, "Wysyłanie", fn, 16, dim, 2));
             i.Add(V(364, 280, 102, 26, "net.up", fb, 21, ink));
+            return t;
+        }
+
+        // Trzy kolejne motywy w tym samym stylu, razem z powyższym tworzą gotowy zestaw.
+        const string NK = "#08090D", NC = "#141821", NT = "#2B313D", NI = "#E8EEF2", ND = "#8B97A6", NF = "Chakra Petch", NB = "Chakra Petch Bold";
+        static Element Plate(int x, int y, int w, int h, string col, int cut, int style = 0, string col2 = NK) { return new Element { Kind = Kind.Panel, X = x, Y = y, W = w, H = h, Color = col, Color2 = col2, Radius = cut, Cut = true, Style = style, Thickness = 2 }; }
+        static Element Blocks(int x, int y, int w, int h, string src, string col, int n, int warn, string bad) { var e = B(x, y, w, h, src, col, NT, warn); e.WarnColor = bad; e.Segments = n; e.Cut = true; return e; }
+        static Element Glitch(Element e) { e.Fx = 3; e.Seconds = 8; return e; }
+
+        static Theme NeonGra()
+        {
+            var t = new Theme { Id = "neon-gra", Name = "Neon: gra", Back = NK, Palette = 2 }; var i = t.Items; string main = Palettes[1][0], sec = Palettes[1][1], bad = Palettes[1][2];
+            i.Add(Plate(14, 14, 452, 38, main, 12)); i.Add(V(30, 19, 120, 28, "time", NB, 28, NK)); i.Add(V(190, 21, 262, 24, "datelong", NB, 18, NK, 2));
+            string[] n = { "GPU", "CPU" }, l = { "gpu.load", "cpu.load" }, d = { "gpu.temp", "cpu.temp" };
+            for (int k = 0; k < 2; k++)
+            {
+                int x = 14 + k * 231; i.Add(Plate(x, 62, 221, 146, main, 18, 1)); i.Add(T(x + 24, 72, 70, 26, n[k], NB, 22, sec)); i.Add(V(x + 110, 72, 95, 26, d[k], NF, 22, NI, 2, 85, bad));
+                i.Add(Glitch(V(x + 18, 104, 188, 66, l[k], NB, 84, NI, 0, 95, bad))); i.Add(Blocks(x + 20, 180, 181, 13, l[k], main, 18, 95, bad));
+            }
+            i.Add(Plate(14, 218, 452, 8, main, 0, 2));
+            string[] m = { "RAM", "VRAM", "Pobieranie" }, s = { "ram.load", "gpu.vram", "net.down" };
+            for (int k = 0; k < 3; k++) { int x = 14 + k * 153; i.Add(Plate(x, 236, 146, 70, NC, 12)); i.Add(T(x + 14, 242, 120, 22, m[k], NF, 16, ND)); i.Add(V(x + 14, 266, 122, 34, s[k], NB, 30, NI, 0, k < 2 ? 92 : 0, bad)); }
+            return t;
+        }
+
+        static Theme NeonMuzyka()
+        {
+            var t = new Theme { Id = "neon-muzyka", Name = "Neon: muzyka", Back = NK, Palette = 4 }; var i = t.Items; string main = Palettes[3][0], sec = Palettes[3][1], bad = Palettes[3][2];
+            i.Add(new Element { Kind = Kind.Cover, X = 14, Y = 14, W = 202, H = 202, Radius = 26, Cut = true, Color = main, Color2 = NC });
+            i.Add(Glitch(V(232, 16, 234, 92, "music.title", NB, 34, NI))); i.Add(V(232, 114, 234, 28, "music.artist", NF, 21, sec));
+            i.Add(Blocks(232, 156, 234, 16, "music.progress", main, 22, 0, bad)); i.Add(V(232, 182, 234, 26, "music.time", NF, 20, ND));
+            i.Add(Plate(14, 228, 452, 8, main, 0, 2)); i.Add(Plate(14, 246, 202, 60, main, 16)); i.Add(V(32, 251, 172, 50, "time", NB, 54, NK));
+            string[] n = { "CPU", "GPU", "RAM" }, s = { "cpu.load", "gpu.load", "ram.load" };
+            for (int k = 0; k < 3; k++) { int x = 232 + k * 80; i.Add(T(x, 248, 72, 20, n[k], NB, 16, sec)); i.Add(V(x, 272, 74, 32, s[k], NB, 29, NI, 0, 92, bad)); }
+            return t;
+        }
+
+        static Theme NeonPogoda()
+        {
+            var t = new Theme { Id = "neon-pogoda", Name = "Neon: pogoda", Back = NK, Palette = 3 }; var i = t.Items; string main = Palettes[2][0], sec = Palettes[2][1];
+            i.Add(Plate(14, 14, 292, 124, main, 18)); i.Add(Glitch(V(30, 20, 152, 80, "weather.temp", NB, 100, NK))); i.Add(V(32, 104, 156, 26, "weather.city", NB, 20, NK));
+            i.Add(T(188, 22, 104, 20, "Wiatr", NF, 15, NK, 2)); i.Add(V(188, 41, 104, 26, "weather.wind", NB, 21, NK, 2)); i.Add(T(188, 70, 104, 20, "Wilgotność", NF, 15, NK, 2)); i.Add(V(188, 89, 104, 26, "weather.humidity", NB, 21, NK, 2));
+            i.Add(Plate(316, 14, 150, 124, sec, 18, 1)); i.Add(W(341, 24, 100, 0, NI, main)); i.Add(Plate(14, 148, 452, 8, main, 0, 2));
+            i.Add(V(18, 163, 290, 26, "weather.desc", NF, 20, sec)); i.Add(V(320, 163, 144, 26, "time", NB, 24, NI, 2));
+            for (int k = 1; k < 4; k++) { int x = 14 + (k - 1) * 153; i.Add(Plate(x, 198, 146, 108, NC, 14)); i.Add(V(x + 16, 205, 80, 22, "weather.day" + k, NB, 17, main)); i.Add(W(x + 12, 234, 62, k, NI, main)); i.Add(V(x + 80, 234, 58, 32, "weather.max" + k, NB, 29, NI)); i.Add(V(x + 80, 270, 58, 26, "weather.min" + k, NF, 21, ND)); }
             return t;
         }
 

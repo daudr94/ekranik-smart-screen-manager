@@ -21,6 +21,7 @@ namespace Ekranik
         [XmlAttribute] public int Seconds = 5;            // Load: jak długo powyżej progu; Music: po jakiej pauzie znika; Message: jak długo widać
         [XmlAttribute] public bool Front = true;          // App: program musi być na wierzchu
         [XmlAttribute] public string From = "22:00", To = "07:00";
+        [XmlAttribute] public bool Off;                   // odznaczony: zostaje na liście, ale się nie liczy
         [XmlAttribute] public int Days = 127;             // bit 0 = poniedziałek
         public Rule Copy() { return (Rule)MemberwiseClone(); }
 
@@ -84,6 +85,7 @@ namespace Ekranik
     public class Case
     {
         public List<string> Themes = new List<string>(); public List<Rule> Rules = new List<Rule>();
+        [XmlIgnore] public List<Rule> Live { get { return Rules.Where(r => !r.Off).ToList(); } }
         [XmlAttribute] public bool Any = true; [XmlAttribute] public int Every = 60;
     }
 
@@ -127,8 +129,8 @@ namespace Ekranik
             Case best = null; var why = new List<Rule>();
             foreach (var c in set.All)
             {
-                bool rest = c == set.Rest; var on = c.Rules.Where(r => Check(r, f, t)).ToList(); // wszystkie warunki liczą czas, także te niżej na liście
-                if (best != null || !c.Themes.Any(exists) || !rest && (c.Rules.Count == 0 || (c.Any ? on.Count == 0 : on.Count < c.Rules.Count))) continue;
+                bool rest = c == set.Rest; var live = c.Live; var on = live.Where(r => Check(r, f, t)).ToList(); // wszystkie warunki liczą czas, także te niżej na liście
+                if (best != null || !c.Themes.Any(exists) || !rest && (live.Count == 0 || (c.Any ? on.Count == 0 : on.Count < live.Count))) continue;
                 best = c; why = on;
             }
             if (best == null) return Theme;

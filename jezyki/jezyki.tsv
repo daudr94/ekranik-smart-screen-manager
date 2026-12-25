@@ -503,3 +503,21 @@ FPS bez wygenerowanych klatek	FPS without generated frames	FPS（不含生成帧
 Generowanie klatek (np. ×2)	Frame generation (e.g. ×2)	帧生成（例如 ×2）
 Gotowy. Dodaj do motywu odczyt z grupy Gry. Pomiar rusza sam, gdy grasz.	Ready. Add a reading from the Games group to a theme. Measuring starts by itself when you play.	已就绪。在主题中添加“游戏”组中的读数即可，玩游戏时会自动开始测量。
 Przy generowaniu klatek (DLSS, FSR, XeSS, AFMF) osobny odczyt pokazuje FPS samej gry. Gdy gra nie zdradza, które klatki są prawdziwe, widać w nim kreskę.	With frame generation (DLSS, FSR, XeSS, AFMF), a separate reading shows the game's own FPS. When the game doesn't reveal which frames are real, it shows a dash.	使用帧生成（DLSS、FSR、XeSS、AFMF）时，单独的读数显示游戏自身的 FPS。如果游戏不标明哪些帧是真实的，则显示短横线。
+Powitanie i pożegnanie	Welcome and goodbye	欢迎与告别
+Powitanie	Welcome	欢迎
+Pożegnanie	Goodbye	告别
+Pokazuj przy starcie	Show at startup	启动时显示
+Pokazuj przy zamykaniu	Show when closing	关闭时显示
+Powitanie przy starcie	Welcome at startup	启动时显示欢迎画面
+Pożegnanie przy zamykaniu	Goodbye when closing	关闭时显示告别画面
+Czas na ekranie	Time on screen	显示时长
+Odtwórz na ekranie	Play on the screen	在屏幕上播放
+Pojawia się raz, po uruchomieniu Ekranika. Potem wraca Twój motyw.	Appears once, after Ekranik starts. Then your theme returns.	Ekranik 启动后显示一次，然后恢复您的主题。
+Pojawia się, gdy zakończysz Ekranik albo wyłączysz komputer. Windows daje programom tylko kilka sekund, więc przy wyłączaniu może trwać krócej.	Appears when you exit Ekranik or shut down the PC. Windows gives apps only a few seconds, so it may be shorter at shutdown.	退出 Ekranik 或关闭电脑时显示。Windows 只给程序几秒钟，因此关机时可能较短。
+Wygląd, napisy i czas zmienisz w głównym oknie, w folderze Start i koniec.	Change the look, texts and time in the main window, in the Start and exit folder.	可在主窗口的“启动与退出”文件夹中更改外观、文字和时长。
+WITAJ	WELCOME	欢迎
+NA RAZIE	SEE YOU	再见
+System aktywny	System online	系统已就绪
+Łącze zamknięte	Link closed	连接已关闭
+EKRANIK	EKRANIK	EKRANIK
+Start i koniec	Start and exit	启动与退出

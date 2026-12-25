@@ -87,6 +87,20 @@ namespace Ekranik
             if (thread.IsAlive) thread.Join(4000);
         }
 
+        // ---------- powitanie i pożegnanie ----------
+
+        Theme play; int playMs; bool playNew; volatile bool leaving, over; int leaveAt, leaveLimit; const int Patience = 60000;
+        /// Motyw na chwilę, potem wraca zwykły. Czas liczy się od chwili, gdy cały obraz dotarł na ekran.
+        public void Play(Theme t, int ms) { lock (gate) { play = t.Copy(); playMs = ms; playNew = true; } wake.Set(); }
+        /// Ostatni motyw przed końcem pracy. Po ms albo najpóźniej po limit ekran gaśnie i wątek się kończy.
+        public void Leave(Theme t, int ms, int limit) { leaveAt = Environment.TickCount; leaveLimit = limit; lock (gate) { play = t.Copy(); playMs = ms; playNew = true; leaving = true; } wake.Set(); }
+        public void Cut() { stop = true; wake.Set(); }
+        /// Czeka na koniec pożegnania; true, gdy ekran jest już wolny.
+        public bool Left(int ms) { return !thread.IsAlive || thread.Join(ms); }
+        bool Late { get { return leaving && Environment.TickCount - leaveAt > leaveLimit; } }
+        /// Czy przerwać wysyłanie obrazu, bo czeka ważniejszy. W czasie powitania zmiana zwykłego motywu poczeka.
+        Theme act; bool Newer { get { return playNew || themeNew && act == null || Late; } }
+
         // ---------- wyszukiwanie portu ----------
 
         public static string FindPort(out bool other)
@@ -127,11 +141,18 @@ namespace Ekranik
         {
             Renderer rend = null; Bitmap bmp = null; Graphics g = null;
             int sentBright = -1, sentOri = -1; bool sentAsleep = false; ushort[] frame = null; Theme t = null; bool animated = false;
-            var sw = Stopwatch.StartNew(); long nextTry = 0, beat = 0; string lastId = null; bool jump = true;
+            var sw = Stopwatch.StartNew(); long nextTry = 0, beat = 0; string lastId = null; bool jump = true; long actFrom = 0, actEnd = 0; int actMs = 0;
             while (!stop)
             {
-                bool fresh, doReset, fl; int br; string cfg;
-                lock (gate) { fresh = themeNew; themeNew = false; if (fresh) t = theme; doReset = reset; reset = false; fl = flip; br = bright; cfg = portCfg; }
+                bool fresh, doReset, fl; int br; string cfg; long clock = sw.ElapsedMilliseconds;
+                lock (gate)
+                {
+                    // ekran podłączony długo po starcie nie dostaje już spóźnionego powitania
+                    if (act != null && (actEnd > 0 ? clock >= actEnd : port == null && clock - actFrom > Patience)) { act = null; over = leaving && !playNew; themeNew = true; }
+                    fresh = playNew || themeNew && act == null; if (playNew) { act = t = play; actMs = playMs; actFrom = clock; actEnd = 0; playNew = false; } else if (fresh) { t = theme; themeNew = false; }
+                }
+                if (leaving && (over || Late || port == null || asleep)) break;
+                lock (gate) { doReset = reset; reset = false; fl = flip; br = bright; cfg = portCfg; }
                 try
                 {
                     if (fresh)
@@ -191,7 +212,7 @@ namespace Ekranik
                         long until = sw.ElapsedMilliseconds + 300;
                         foreach (var q in rects)
                         {
-                            if (sw.ElapsedMilliseconds > until || themeNew || stop) { left = true; break; }
+                            if (sw.ElapsedMilliseconds > until || Newer || stop) { left = true; break; }
                             Put(frame, t.Width, q, sw);
                         }
                     }
@@ -205,11 +226,12 @@ namespace Ekranik
                         shown = null; continue;
                     }
                     if (testWanted) { testWanted = false; RunTest(frame, t.Width, t.Height, sw); shown = null; continue; }
-                    if (left) continue;
+                    if (left) continue; if (act != null && actEnd == 0) actEnd = sw.ElapsedMilliseconds + actMs;
                     if (total < Rate * .3) Glitch(rend, bmp, g, t, frame, sw);
                     int used = (int)(sw.ElapsedMilliseconds - t0);
                     // animacja tak szybko, jak pozwala łącze (do 20 klatek/s), reszta raz na sekundę tuż po zmianie sekundy
                     int wait = animated ? Math.Max(5, 50 - used) : Math.Min(1010 - DateTime.Now.Millisecond, Math.Max(5, rend.NextMs - (rend.NextMs <= 100 ? used : 0)));
+                    if (act != null) wait = Math.Min(wait, Math.Max(5, (int)Math.Min(120, actEnd - sw.ElapsedMilliseconds)));
                     wake.WaitOne(wait);
                 }
                 catch (Exception e)
@@ -236,12 +258,12 @@ namespace Ekranik
             for (int i = -1; i < all.Count; i++)
             {
                 if (i < 0 ? together.Count == 0 : !all[i].Solo) continue; long at;
-                if (!due.TryGetValue(i, out at) || at > now + 61000) { due[i] = now + 2000 + (i + 1) * 1700; continue; }
+                if (!due.TryGetValue(i, out at) || at > now + 61000) { due[i] = act != null ? now + 200 : now + 2000 + (i + 1) * 1700; continue; }
                 if (now >= at && (pick < -1 || at < due[pick])) pick = i;
             }
             // tylko tuż po zmianie sekundy: seria kończy się, zanim zmienią się kolejne wartości
-            if (pick < -1 || DateTime.Now.Millisecond > 400) return;
-            var es = pick < 0 ? together : new List<Element> { all[pick] }; due[pick] = now + Math.Max(3, es.Min(x => x.Seconds)) * 1000L - 300;
+            if (pick < -1 || act == null && DateTime.Now.Millisecond > 400) return;
+            var es = pick < 0 ? together : new List<Element> { all[pick] }; due[pick] = act != null ? now + 1700 : now + Math.Max(3, es.Min(x => x.Seconds)) * 1000L - 300; // powitanie trwa krótko, więc drga częściej
             // wspólna seria dzieli łącze między elementy, więc klatka może iść trochę dłużej, za to wszystkie skaczą w jednym kroku
             int send = es.Count == 1 ? 70 : 110, w = t.Width, h = t.Height, wide = es.Sum(x => Math.Max(20, Math.Min(w, x.W + Renderer.Burst.Reach(x)))), rows = (int)(Rate * send / 1000 / 2 / wide);
             var set = es.Select(x => new Renderer.Burst(x, ++bursts, rows)).ToList(); var steps = new List<ushort[]>();
@@ -254,7 +276,7 @@ namespace Ekranik
             steps.Add(frame); // na koniec czysty napis
             foreach (var f in steps)
             {
-                if (stop || drop || asleep || themeNew) break; long sent = sw.ElapsedMilliseconds;
+                if (stop || drop || asleep || Newer) break; long sent = sw.ElapsedMilliseconds;
                 foreach (var b in set) foreach (var band in b.Bands) { var q = Changed(f, w, h, band); if (q.Width > 0) Put(f, w, q, sw); }
                 if (f != frame) { int rest = (int)Math.Max(stay, send + stay - (sw.ElapsedMilliseconds - sent)); Thread.Sleep(rest); }
             }

@@ -20,7 +20,7 @@ namespace Ekranik
         { return new Element { Kind = Kind.WeatherIcon, X = x, Y = y, W = s, H = s, Source = day.ToString(), Color = col, Color2 = col2 }; }
 
         public static List<Theme> All()
-        { return new List<Theme> { Noc(), Neon(), NeonGra(), NeonMuzyka(), NeonPogoda(), NeonWiadomosc(), NeonNoc(), Kokpit(), Dwa(), Papier(), Plyta(), Pogoda(), Wykresy(), Wieza(), Ramka() }; }
+        { return new List<Theme> { Noc(), Neon(), NeonGra(), NeonMuzyka(), NeonPogoda(), NeonWiadomosc(), NeonNoc(), Kokpit(), Dwa(), Papier(), Plyta(), Pogoda(), Wykresy(), Wieza(), Ramka(), Greet(false, false), Greet(true, false) }; }
 
         /// Poprawka układu z 1.20: w motywach zapisanych wcześniej zbliża "Wysyłanie" do liczby, o ile nikt tych pól nie ruszał.
         public static void Tidy(Theme t)
@@ -147,6 +147,19 @@ namespace Ekranik
         {
             var t = new Theme { Id = "neon-noc", Name = "Neon: noc", Back = "#050508" }; var i = t.Items;
             i.Add(Plate(14, 14, 452, 292, "#3A1820", 28, 1)); i.Add(V(30, 66, 420, 120, "time", NB, 136, "#B8324A", 1)); i.Add(V(30, 206, 420, 32, "datelong", NF, 23, "#8A4A57", 1)); i.Add(Plate(170, 258, 140, 7, "#3A1820", 0, 2, "#050508"));
+            return t;
+        }
+
+        public const string Hello = "powitanie", Bye = "pozegnanie";
+        /// Powitanie i pożegnanie. Dużo czystej czerni: ekran maluje ją sam, więc napis pojawia się szybciej.
+        public static Theme Greet(bool bye, bool tall)
+        {
+            int pal = bye ? 1 : 0; string main = Palettes[pal][0], sec = Palettes[pal][1]; var t = new Theme { Id = bye ? Bye : Hello, Name = bye ? "Pożegnanie" : "Powitanie", Back = "#000000", Palette = pal + 1, Portrait = tall }; var i = t.Items;
+            int w = t.Width, h = t.Height, mid = tall ? 206 : 132; string word = bye ? "NA RAZIE" : "WITAJ", line = bye ? "Łącze zamknięte" : "System aktywny";
+            i.Add(Plate(14, 14, w - 28, 10, main, 0, 2)); i.Add(T(16, 34, 150, 26, "EKRANIK", NB, 20, sec)); i.Add(V(w - 136, 32, 120, 30, "time", NB, 26, NI, 2));
+            i.Add(Glitch(T(10, mid - 58, w - 20, 116, word, NB, tall ? 60 : bye ? 92 : 108, main, 1)));
+            i.Add(Plate(tall ? 40 : 110, mid + 74, w - (tall ? 80 : 220), 38, sec, 12)); i.Add(T(tall ? 46 : 116, mid + 78, w - (tall ? 92 : 232), 30, line, NB, 22, "#000000", 1));
+            i.Add(V(16, h - 58, w - 32, 26, "datelong", NF, 19, ND, 1)); i.Add(Plate(14, h - 24, w - 28, 10, main, 0, 2));
             return t;
         }
 

@@ -19,6 +19,7 @@ EDYTOR
 - Zestawy: Nowy motyw > Gotowy zestaw. Lista jest sprawdzana od góry, pierwszy pasujący motyw trafia na ekran. Kilka motywów w jednej pozycji zmienia się co wybrany czas.
 - Gram w grę: gry ze Steama, Epic Games, GOG, Ubisoft i Xbox są rozpoznawane same. W warunku Wybrane programy zaznaczysz naraz dowolne gry i programy, także te, które teraz nie działają.
 - FPS: dodaj Wartość i wybierz odczyt z grupy Gry: ze wszystkimi klatkami albo bez wygenerowanych (DLSS, FSR, XeSS, AFMF). Jeśli widać kreskę, zajrzyj do Ustawień, do części Licznik FPS.
+- Powitanie i pożegnanie: folder Start i koniec na liście motywów. Zmienisz w nim wygląd, napisy i czas, a Odtwórz na ekranie pokaże efekt od razu.
 - Neon: wzór to gotowy zestaw, który jest zawsze na liście. Otwórz go i kliknij Pokaz, żeby zobaczyć wszystkie motywy po kolei.
 - Foldery: Domyślne, Moje motywy i zestawy. Zestaw ma własne kopie motywów, więc zmiany w nim nie ruszają oryginałów.
 - Kopia ustawień i motywów sprzed wersji 1.21 leży w %AppData%\Ekranik\kopia-1.20.

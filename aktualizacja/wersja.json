@@ -1,9 +1,9 @@
 {
-  "wersja": "1.26.0.0",
-  "plik": "Ekranik-1.26.0.0.exe",
-  "sha256": "bcd5552b6175df5bc15ef54e1c977297289520f09dd8356faacf48091b34481a",
-  "rozmiar": 12851200,
-  "zmiany": "FPS rozróżnia generowanie klatek (DLSS, FSR, XeSS, AFMF): osobno wszystkie klatki, osobno te narysowane przez grę, do tego mnożnik, np. ×2. Poprawiony licznik przy AFMF i 1% low przy generowaniu klatek.",
-  "zmiany_en": "FPS now recognizes frame generation (DLSS, FSR, XeSS, AFMF): all frames, frames rendered by the game, and the multiplier, e.g. ×2. Fixed the counter with AFMF and 1% low with frame generation.",
-  "zmiany_zh": "FPS 现在可识别帧生成（DLSS、FSR、XeSS、AFMF）：全部帧、游戏自身渲染的帧以及倍数（如 ×2）。修正了 AFMF 下的计数和帧生成时的 1% low。"
+  "wersja": "1.27.0.0",
+  "plik": "Ekranik-1.27.0.0.exe",
+  "sha256": "36b8b19018044e9fb73a4bb17e6e0501f32e177352b52725bc2bde60f19f40f9",
+  "rozmiar": 12859392,
+  "zmiany": "Powitanie po uruchomieniu i pożegnanie przy zamykaniu programu lub komputera, w stylu neonowym z efektem zakłóceń. Wygląd, napisy i czas zmienisz w folderze Start i koniec.",
+  "zmiany_en": "A welcome screen at startup and a goodbye screen when the app or PC shuts down, in neon style with a glitch effect. Change the look, texts and time in the Start and exit folder.",
+  "zmiany_zh": "启动时显示欢迎画面，退出程序或关机时显示告别画面，霓虹风格并带故障效果。可在“启动与退出”文件夹中更改外观、文字和时长。"
 }

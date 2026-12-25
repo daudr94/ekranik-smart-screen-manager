@@ -16,6 +16,8 @@ Translations are in [jezyki/jezyki.tsv](jezyki/jezyki.tsv).
 
 Ekranik recognizes games installed from Steam, Epic Games, GOG, Ubisoft and Xbox, and can show the FPS of the game you are playing. Frames are counted by the bundled, unmodified [PresentMon](https://github.com/GameTechDev/PresentMon) from Intel (MIT).
 
+A welcome screen appears when Ekranik starts and a goodbye screen when it exits or the PC shuts down. Both are ordinary themes you can edit, in the Start and exit folder.
+
 ## Po polsku
 
 Program na Windows 11 do ekranu Turing Smart Screen 3,5" (USB). Pokazuje obciążenie i temperatury podzespołów, zegar, pogodę, kalendarz, muzykę, zdjęcia oraz nowe wiadomości z Messengera, Slacka i Discorda. Motywy układa się myszą w edytorze.

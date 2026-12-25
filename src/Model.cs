@@ -60,6 +60,8 @@ namespace Ekranik
         [XmlAttribute] public int Palette;           // 0 = motyw bez gotowych wariantów kolorów, inaczej numer wariantu
         public List<Element> Items = new List<Element>();
         [XmlIgnore] public bool BuiltIn, Modified;
+        /// Powitanie albo pożegnanie: motyw pokazywany tylko na chwilę.
+        [XmlIgnore] public bool Greeting { get { return BuiltIn && (Id == Builtin.Hello || Id == Builtin.Bye); } }
         [XmlIgnore] public string Title { get { return BuiltIn || Stock != "" ? L.T(Name) : Name; } }
 
         [XmlIgnore] public int Width { get { return Portrait ? 320 : 480; } }
@@ -91,6 +93,7 @@ namespace Ekranik
         public bool AutoUpdate = true; public string SkipVersion = "";
         public bool CpuTemp; // włączona temperatura procesora = start jako administrator
         public bool TrayHintShown;
+        public bool HelloOn = true, ByeOn = true; public int HelloSec = 5, ByeSec = 3; // powitanie i pożegnanie na ekranie
     }
 
     public static class Store

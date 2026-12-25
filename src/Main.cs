@@ -14,7 +14,7 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Ekranik")]
 [assembly: AssemblyCompany("Ekranik")]
 [assembly: AssemblyDescription("App for the Turing Smart Screen 3.5\"")]
-[assembly: AssemblyVersion("1.26.0.0")]
+[assembly: AssemblyVersion("1.27.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2", FrameworkDisplayName = ".NET Framework 4.7.2")]
 
 namespace Ekranik
@@ -52,9 +52,14 @@ namespace Ekranik
                 if (args.Contains("--restart") || args.Contains("--czekaj")) try { got = mutex.WaitOne(10000); } catch (AbandonedMutexException) { got = true; }
                 if (!got)
                 {
-                    var ok = Signal("jestem");
+                    var ok = Signal("jestem"); int who = WaitHandle.WaitTimeout;
                     if (show != null) show.Set();
-                    if (ok != null && ok.WaitOne(5000)) return; // działający program pokazał okno
+                    // albo działający program pokaże okno, albo właśnie się żegna i zaraz zwolni miejsce
+                    try { who = ok == null ? (mutex.WaitOne(5000) ? 1 : who) : WaitHandle.WaitAny(new WaitHandle[] { ok, mutex }, 6000); } catch (AbandonedMutexException) { who = 1; }
+                    if (who == 0) return; got = who == 1;
+                }
+                if (!got)
+                {
                     if (MessageBox.Show(L.T("Poprzednie uruchomienie Ekranika nie odpowiada. Zakończyć je i uruchomić program od nowa?"), "Ekranik", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
                     int me = Process.GetCurrentProcess().Id;
                     foreach (var p in Process.GetProcessesByName(Process.GetCurrentProcess().ProcessName)) if (p.Id != me) try { p.Kill(); p.WaitForExit(3000); } catch (Exception x) { Log.Add(x); }
@@ -137,26 +142,44 @@ namespace Ekranik
 
         public App(bool hidden, EventWaitHandle show)
         {
-            var h = ui.Handle;
+            var h = ui.Handle; away.Tick += (s, e) => Away();
             Cfg = Store.LoadSettings(); Themes = Store.LoadThemes(); Current = Themes.FirstOrDefault(t => t.Id == Cfg.ThemeId) ?? Themes[0];
             Alerts.Rules = Cfg.AlertRules.ToList(); Sets = Store.LoadSets(); Adopt(); Data = new LiveData(Cfg); Eyes = new Watch(Data); Needs(); View = Environment.GetEnvironmentVariable("EKRANIK_DEMO") != null ? (DataView)Ekranik.MainForm.Demo : Data; Link = new ScreenLink(View, Current, Cfg); SetFill(); Link.Tune(Cfg.LinkChunk, Cfg.LinkBaud, Cfg.LinkRts);
             Link.TestSaved = (c, b, r) => { Cfg.LinkChunk = c; Cfg.LinkBaud = b; Cfg.LinkRts = r; Store.Save(Cfg); };
             tray = new NotifyIcon { Icon = AppIcon(), Text = "Ekranik", Visible = true };
             tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) Open(); };
             var m = new DarkMenu(); m.Opening += (s, e) => { Menu(m); e.Cancel = false; }; tray.ContextMenuStrip = m; Menu(m);
-            if (show != null) new Thread(() => { while (!quitting) if (show.WaitOne(1000)) try { ui.BeginInvoke((Action)(() => { Open(); Answer(); })); } catch { } }) { IsBackground = true }.Start();
+            if (show != null) new Thread(() => { while (!quitting) if (show.WaitOne(1000)) { if (quitting) { Link.Cut(); break; } try { ui.BeginInvoke((Action)(() => { if (quitting) return; Open(); Answer(); })); } catch { } } }) { IsBackground = true }.Start();
             try
             {
                 SystemEvents.PowerModeChanged += (s, e) => { if (e.Mode == PowerModes.Suspend) Link.Sleep(true); if (e.Mode == PowerModes.Resume) { Link.Sleep(false); Data.SetPlace(Cfg.City, Cfg.Lat, Cfg.Lon); } };
-                SystemEvents.SessionEnding += (s, e) => Quit();
+                SystemEvents.SessionEnded += (s, e) => Quit(true, true); // dopiero gdy Windows naprawdę się zamyka; inny program mógł to jeszcze zatrzymać
             }
             catch (Exception e) { Log.Add(e); }
             if (!hidden) Open(); // najpierw okno, dopiero potem ekran i czujniki
-            Log.Add("Okno gotowe"); Data.Start(); Link.Start(); ThreadPool.QueueUserWorkItem(_ => Refresh());
+            Log.Add("Okno gotowe"); Data.Start(); if (Cfg.HelloOn) Link.Play(Greeting(false), Cfg.HelloSec * 1000); Link.Start(); again = show; ThreadPool.QueueUserWorkItem(_ => Refresh());
             var u = new System.Windows.Forms.Timer { Interval = 20000 }; int n = 0; u.Tick += (s, e) => { u.Interval = 60000; if (n == 1) Updater.CleanUp(); if (n++ % 720 == 0 && Cfg.AutoUpdate) CheckUpdate(false, null); }; u.Start(); // co 12 godzin
             Eyes.Seen = f => { try { ui.BeginInvoke((Action)(() => Decide(f))); } catch { } }; Application.AddMessageFilter(new Hands { Used = () => touched = clock.Elapsed.TotalSeconds });
             tray.BalloonTipClicked += (s, e) => { if (waiting != null) { var v = waiting; waiting = null; ShowUpdate(v); } };
         }
+        // ---------- powitanie i pożegnanie ----------
+
+        EventWaitHandle again; public const string GreetFolder = "@powitanie";
+        /// Motyw, który ekran pokazuje na co dzień, także gdy w oknie otwarte jest powitanie.
+        Theme Home { get { return Current.Greeting ? Themes.FirstOrDefault(t => t.Id == Cfg.ThemeId && !t.Greeting) ?? Themes[0] : Current; } }
+        /// Nieruszony wzór układa się tak jak motyw na ekranie: poziomo albo pionowo.
+        Theme Greeting(bool bye) { var t = Themes.First(x => x.Id == (bye ? Builtin.Bye : Builtin.Hello)); return !t.Modified && Home.Portrait != t.Portrait ? Builtin.Greet(bye, Home.Portrait) : t; }
+        public void PlayGreeting(Theme t) { Link.Play(t, (t.Id == Builtin.Bye ? Cfg.ByeSec : Cfg.HelloSec) * 1000); }
+        void Remember() { if (!Current.Greeting) Cfg.ThemeId = Current.Id; }
+        readonly System.Windows.Forms.Timer away = new System.Windows.Forms.Timer { Interval = 2000 }; bool isAway;
+        /// Powitanie otwarte do edycji nie zostaje na ekranie, gdy użytkownik przejdzie do innego programu.
+        public void Focused(bool on)
+        {
+            away.Stop(); if (!on) { if (Current.Greeting && !quitting) away.Start(); return; }
+            if (isAway) { isAway = false; Link.SetTheme(Current); }
+        }
+        void Away() { away.Stop(); if (quitting || !Current.Greeting || Form.ActiveForm != null) return; isAway = true; Link.SetTheme(Home); }
+
         // ---------- zestawy motywów ----------
 
         public SetFile Sets; public Watch Eyes; readonly Director boss = new Director(); readonly Stopwatch clock = Stopwatch.StartNew(); double touched = double.NegativeInfinity; ThemeSet inspected;
@@ -166,7 +189,7 @@ namespace Ekranik
         class Hands : IMessageFilter { public Action Used; public bool PreFilterMessage(ref Message m) { if (m.Msg == 0x201 || m.Msg == 0x204 || m.Msg == 0x100 || m.Msg == 0x20A) Used(); return false; } }
 
         // Foldery: domyślne (null), "Moje motywy" (pusty) i zestawy. Zestaw ma własne kopie, więc nic nie zabiera z pozostałych folderów.
-        public static string FolderOf(Theme t) { return t.BuiltIn ? null : t.Folder ?? ""; }
+        public static string FolderOf(Theme t) { return t.Greeting ? GreetFolder : t.BuiltIn ? null : t.Folder ?? ""; }
         public List<Theme> InFolder(string id)
         {
             var l = Themes.Where(t => FolderOf(t) == id).ToList(); var s = string.IsNullOrEmpty(id) ? null : Sets.Sets.FirstOrDefault(x => x.Id == id); if (s == null) return l;
@@ -251,11 +274,11 @@ namespace Ekranik
             Data.SetNeeds(new[] { Current }.Concat(a == null ? new Theme[0] : Themes.Where(t => a.Has(t.Id))).Distinct().ToArray()); bool fps = Data.Wants("fps."), wake = fps && !Eyes.On; Eyes.WantFps = fps; Eyes.On = sets.Count > 0 || fps; if (wake) Eyes.Wake();
         }
         public void SetsChanged(bool list = true) { Store.Save(Sets); Needs(); if (list && win != null) win.SetsChanged(); }
-        public void SetAuto(ThemeSet s) { Sets.Active = s == null ? "" : s.Id; boss.Reset(); AutoState = s == null ? "" : L.T("Automatycznie"); touched = double.NegativeInfinity; if (s == null) { Cfg.ThemeId = Current.Id; Store.Save(Cfg); } SetsChanged(); Eyes.Wake(); }
+        public void SetAuto(ThemeSet s) { Sets.Active = s == null ? "" : s.Id; boss.Reset(); AutoState = s == null ? "" : L.T("Automatycznie"); touched = double.NegativeInfinity; if (s == null) { Remember(); Store.Save(Cfg); } SetsChanged(); Eyes.Wake(); }
         public void Inspect(ThemeSet s, bool on) { inspected = on ? s : null; if (!on) touched = double.NegativeInfinity; Needs(); Eyes.Wake(); }
         /// Kliknięty motyw. Z włączonego zestawu: tylko podejrzenie, automatyka wróci sama. Spoza niego: wybór na stałe.
-        public void Pick(Theme t) { var a = Auto; if (a != null && a.Has(t.Id)) { touched = clock.Elapsed.TotalSeconds; Show(t); return; } if (a != null) SetAuto(null); Use(t); }
-        void Show(Theme t) { Current = t; Cfg.ThemeId = t.Id; Needs(); Link.SetTheme(t); if (win != null) win.ThemeChanged(); }
+        public void Pick(Theme t) { var a = Auto; if (t.Greeting || a != null && a.Has(t.Id)) { touched = clock.Elapsed.TotalSeconds; Show(t); return; } if (a != null) SetAuto(null); Use(t); }
+        void Show(Theme t) { Current = t; isAway = false; Remember(); Needs(); Link.SetTheme(t); if (win != null) win.ThemeChanged(); }
         void Decide(Facts f)
         {
             if (quitting || before != null) return; if (!f.Mine && f.Front != "") FactsOther = f; var a = Auto; if (a == null) return; double t = clock.Elapsed.TotalSeconds;
@@ -303,7 +326,7 @@ namespace Ekranik
         public void Relaunch()
         {
             try { Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--restart") { UseShellExecute = false }); } catch (Exception e) { Log.Add(e); MessageBox.Show(L.T("Nowa wersja jest gotowa. Uruchom Ekranik ponownie."), "Ekranik"); }
-            Quit(); Environment.Exit(0); // otwarte okna nie mogą zatrzymać starej wersji, bo trzyma port ekranu
+            Quit(false); Environment.Exit(0); // otwarte okna nie mogą zatrzymać starej wersji, bo trzyma port ekranu
         }
         static void Answer() { try { using (var a = Program.Signal("jestem")) { a.Set(); Thread.Sleep(50); } } catch { } }
 
@@ -315,12 +338,12 @@ namespace Ekranik
             add("", L.T("Moje motywy")); add(null, L.T("Domyślne")); foreach (var q in Sets.Sets) add(q.Id, q.Title);
             foreach (var s in Sets.Sets) { var q = s; m.Item(L.T("Automatycznie: ") + s.Title, () => SetAuto(Auto == q ? null : q), Auto == s); }
             if (waiting != null) { var v = waiting; m.Item(L.T("Zaktualizuj do ") + Updater.Short(v.Number) + "…", () => ShowUpdate(v)); }
-            m.Items.Add(new ToolStripSeparator()); m.Item(L.T("Zakończ"), Quit);
+            m.Items.Add(new ToolStripSeparator()); m.Item(L.T("Zakończ"), () => Quit());
         }
         public void Open() { Open(null); }
         void Open(MainForm old)
         {
-            if (win == null) { win = new MainForm(this); if (old != null) win.Take(old); win.FormClosed += (s, e) => { if (s != win) return; win = null; Hint(); GC.Collect(); }; win.Show(); }
+            if (win == null) { win = new MainForm(this); if (old != null) win.Take(old); win.FormClosed += (s, e) => { if (s != win) return; win = null; if (e.CloseReason == CloseReason.WindowsShutDown) return; if (Current.Greeting && !quitting) Show(Home); Hint(); GC.Collect(); }; win.Show(); }
             if (win.WindowState == FormWindowState.Minimized) win.WindowState = FormWindowState.Normal;
             win.Activate();
         }
@@ -355,13 +378,20 @@ namespace Ekranik
             tray.ShowBalloonTip(6000, L.T("Ekranik działa dalej"), L.T("Znajdziesz go przy zegarze. Aby go wyłączyć, kliknij ikonę prawym przyciskiem i wybierz „Zakończ”."), ToolTipIcon.None);
         }
         public void SetFill() { Link.FillBlack = Cfg.FillOn && Cfg.FillBlack; Link.FillWhite = Cfg.FillOn && Cfg.FillWhite; Renderer.PureBlack = Link.FillBlack && Cfg.PureBlack; }
-        public void Use(Theme t) { Current = t; Cfg.ThemeId = t.Id; Store.Save(Cfg); Needs(); Link.SetTheme(t); if (win != null) win.ThemeChanged(); }
+        public void Use(Theme t) { Current = t; isAway = false; Remember(); Store.Save(Cfg); Needs(); Link.SetTheme(t); if (win != null) win.ThemeChanged(); }
         public void Edited() { Needs(); Link.SetTheme(Current); }
-        public void Quit()
+        /// bye: z pożegnaniem na ekranie. session: Windows się zamyka i daje na wszystko około 5 s.
+        public void Quit(bool bye = true, bool session = false)
         {
-            if (quitting) return; quitting = true;
+            if (quitting) return; quitting = true; bye &= Cfg.ByeOn; var sw = Stopwatch.StartNew();
+            if (bye) Link.Leave(Greeting(true), Cfg.ByeSec * 1000, session ? 3800 : Cfg.ByeSec * 1000 + 4000);
             if (win != null) win.Close();
-            tray.Visible = false; Eyes.Dispose(); Link.Dispose(); Data.Dispose(); tray.Dispose(); ExitThread();
+            tray.Visible = false; var end = new Thread(() => { try { Eyes.Dispose(); Data.Dispose(); } catch (Exception e) { Log.Add(e); } }) { IsBackground = true };
+            if (session) end.Start(); else Eyes.Dispose();
+            // ponowne uruchomienie programu przerywa pożegnanie
+            if (bye) while (!Link.Left(50) && sw.ElapsedMilliseconds < 15000) { if (session ? sw.ElapsedMilliseconds > 4300 : again != null && again.WaitOne(0)) { Link.Cut(); break; } }
+            if (session) { if (!bye) Link.Dispose(); Log.Add("Koniec sesji Windows, " + sw.ElapsedMilliseconds + " ms"); tray.Dispose(); ExitThread(); return; }
+            Link.Dispose(); Data.Dispose(); tray.Dispose(); ExitThread();
         }
 
         public static Icon AppIcon()
@@ -591,6 +621,8 @@ namespace Ekranik
             o.Flush(); StartPosition = FormStartPosition.Manual; Bounds = o.WindowState == FormWindowState.Normal ? o.Bounds : o.RestoreBounds; if (o.WindowState == FormWindowState.Maximized) WindowState = FormWindowState.Maximized;
             foreach (var t in o.back.Reverse()) back.Push(t); foreach (var t in o.fwd.Reverse()) fwd.Push(t); canvas.Sels.AddRange(o.canvas.Sels); BuildProps(); Sync();
         }
+        protected override void OnActivated(EventArgs e) { base.OnActivated(e); app.Focused(true); }
+        protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); app.Focused(false); }
         protected override void OnFormClosing(FormClosingEventArgs e) { Flush(); tick.Stop(); save.Stop(); base.OnFormClosing(e); }
         protected override void Dispose(bool d) { if (d) { tick.Dispose(); save.Dispose(); } base.Dispose(d); }
 
@@ -652,6 +684,7 @@ namespace Ekranik
                 y += U(4);
             };
             foreach (var s in app.Sets.Sets) { var q = s; folder(q, q.Id, q.Title, q.Closed, v => q.Closed = v); }
+            folder(null, App.GreetFolder, L.T("Start i koniec"), app.Sets.GreetClosed, v => app.Sets.GreetClosed = v);
             folder(null, "", L.T("Moje motywy"), app.Sets.MineClosed, v => app.Sets.MineClosed = v); folder(null, null, L.T("Domyślne"), app.Sets.StockClosed, v => app.Sets.StockClosed = v);
             list.ResumeLayout();
         }
@@ -843,6 +876,7 @@ namespace Ekranik
 
         void ThemeProps()
         {
+            if (T.Greeting) GreetProps();
             Title(L.T("Motyw")); Label(L.T("Nazwa")); Row(U(32), new Field(T.Title, s => { Set("name", () => T.Name = s); foreach (var c in list.Controls.OfType<ThemeCard>()) c.Invalidate(); }));
             Label(L.T("Ułożenie ekranu")); Row(U(32), new Btn(L.T("Poziomo"), () => Turn(false)) { Primary = !T.Portrait }, new Btn(L.T("Pionowo"), () => Turn(true)) { Primary = T.Portrait });
             Row(U(30), new Toggle(L.T("Obróć o 180°"), app.Cfg.Flip, v => { app.Cfg.Flip = v; Store.Save(app.Cfg); app.Link.SetFlip(v); }));
@@ -857,6 +891,15 @@ namespace Ekranik
             if (Renderer.IsAnimated(T.BackImage)) Note(L.T("Pełnoekranowa animacja odświeża się wolno, bo ekran ma powolne łącze. Mniejszy GIF jako element będzie płynniejszy."));
             Label(L.T("Elementy (kliknij, aby zaznaczyć)"));
             for (int i = T.Items.Count - 1; i >= 0; i--) { var x = T.Items[i]; Row(U(28), new Btn(KindName(x), () => { canvas.Sel = x; BuildProps(); canvas.Invalidate(); canvas.Focus(); }) { Left = true, Quiet = true }); py -= U(6); }
+        }
+        void GreetProps()
+        {
+            bool bye = T.Id == Builtin.Bye; var c = app.Cfg; Title(T.Title);
+            Row(U(30), new Toggle(bye ? L.T("Pokazuj przy zamykaniu") : L.T("Pokazuj przy starcie"), bye ? c.ByeOn : c.HelloOn, v => { if (bye) c.ByeOn = v; else c.HelloOn = v; Store.Save(c); }));
+            Func<int, string> say = v => L.T("Czas na ekranie") + ": " + v + L.T(" s"); int now = bye ? c.ByeSec : c.HelloSec; py += U(4); var l = new Lbl(say(now), 14); Row(U(18), l); py -= U(6);
+            Row(U(26), new Slider(2, 10, Math.Max(2, Math.Min(10, now)), v => { l.Text = say(v); if (bye) c.ByeSec = v; else c.HelloSec = v; }) { Done = v => Store.Save(c) });
+            var tt = T; Row(U(32), new Btn(L.T("Odtwórz na ekranie"), () => { Flush(); app.PlayGreeting(tt); }) { Primary = true });
+            Note(bye ? L.T("Pojawia się, gdy zakończysz Ekranik albo wyłączysz komputer. Windows daje programom tylko kilka sekund, więc przy wyłączaniu może trwać krócej.") : L.T("Pojawia się raz, po uruchomieniu Ekranika. Potem wraca Twój motyw."));
         }
         void Turn(bool p)
         {
@@ -1030,6 +1073,9 @@ namespace Ekranik
             Head(L.T("Uruchamianie")); Toggle t = null; t = new Toggle(L.T("Uruchamiaj razem z Windows"), App.AutoStart, v => { if (!App.SetAutoStart(v)) { MessageBox.Show(this, L.T("Nie udało się zmienić tego ustawienia. Uruchom program jako administrator i spróbuj ponownie."), "Ekranik"); t.On = App.AutoStart; t.Invalidate(); } }); Put(t, U(30)); y += U(34);
             Note(L.T("Po włączeniu Ekranik widać też w Ustawieniach Windows: Aplikacje > Autostart."));
 
+            Head(L.T("Powitanie i pożegnanie")); Put(new Toggle(L.T("Powitanie przy starcie"), app.Cfg.HelloOn, v => { app.Cfg.HelloOn = v; Store.Save(app.Cfg); }), U(30)); y += U(32); Put(new Toggle(L.T("Pożegnanie przy zamykaniu"), app.Cfg.ByeOn, v => { app.Cfg.ByeOn = v; Store.Save(app.Cfg); }), U(30)); y += U(34);
+            Note(L.T("Wygląd, napisy i czas zmienisz w głównym oknie, w folderze Start i koniec."));
+
             Head(L.T("Aktualizacje")); Put(new Toggle(L.T("Sprawdzaj nowe wersje automatycznie"), app.Cfg.AutoUpdate, v => { app.Cfg.AutoUpdate = v; Store.Save(app.Cfg); }), U(30)); y += U(34);
             var ver = new Lbl(L.T("Masz wersję ") + Updater.Short(Updater.Mine) + ".", 14) { Wrap = true }; Put(ver, U(38), U(162), U(254)); Put(new Btn(L.T("Sprawdź teraz"), () => { ver.Text = L.T("Sprawdzam…"); app.CheckUpdate(true, m => { if (!ver.IsDisposed) ver.Text = m == "" ? L.T("Jest nowa wersja.") : m; }); }), U(32), 0, U(150)); y += U(40);
 
@@ -1043,7 +1089,7 @@ namespace Ekranik
             else
             {
                 Note(L.T("Do jej odczytu potrzebny jest sterownik PawnIO. Jeden przycisk zainstaluje go i uruchomi Ekranik ponownie jako administrator. Windows zapyta o zgodę."));
-                Put(new Btn(L.T("Włącz temperaturę procesora"), () => { if (app.EnableCpuTemp()) { DialogResult = DialogResult.OK; Close(); app.Quit(); } }) { Primary = true }, U(32)); y += U(38);
+                Put(new Btn(L.T("Włącz temperaturę procesora"), () => { if (app.EnableCpuTemp()) { DialogResult = DialogResult.OK; Close(); app.Quit(false); } }) { Primary = true }, U(32)); y += U(38);
             }
 
             Head(L.T("Licznik FPS"));

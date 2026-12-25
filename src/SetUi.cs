@@ -7,20 +7,19 @@ using System.Windows.Forms;
 
 namespace Ekranik
 {
-    /// Nagłówek zestawu na liście motywów: kliknięcie otwiera zestaw, strzałka zwija folder.
+    /// Nagłówek folderu na liście motywów. Zestaw otwiera się kliknięciem, zwykły folder zwija; strzałka zwija każdy.
     public class SetHead : Ctl
     {
-        public readonly ThemeSet Set; readonly App app; readonly Action open, fold;
-        public SetHead(App a, ThemeSet s, int w, Action onOpen, Action onFold) { app = a; Set = s; open = onOpen; fold = onFold; Width = w; Height = Ui.U(48); Cursor = Cursors.Hand; }
-        protected override void OnMouseClick(MouseEventArgs e) { base.OnMouseClick(e); if (e.Button != MouseButtons.Left) return; if (e.X > Width - Ui.U(30)) fold(); else open(); }
+        public readonly ThemeSet Set; readonly App app; readonly Action open, fold; readonly string name; readonly int count; readonly bool closed;
+        public SetHead(App a, ThemeSet s, string title, int n, bool isClosed, int w, Action onOpen, Action onFold) { app = a; Set = s; name = title; count = n; closed = isClosed; open = onOpen; fold = onFold; Width = w; Height = Ui.U(48); Cursor = Cursors.Hand; }
+        protected override void OnMouseClick(MouseEventArgs e) { base.OnMouseClick(e); if (e.Button != MouseButtons.Left) return; if (open == null || e.X > Width - Ui.U(30)) fold(); else open(); }
         protected override void OnPaint(PaintEventArgs e)
         {
-            var g = e.Graphics; Ui.Quality(g); bool on = app.Auto == Set; Ui.Box(g, new RectangleF(0, 0, Width, Height), Ui.U(7), Over ? Ui.Hover : Ui.Field);
-            float x = Ui.U(10), y = Ui.U(12), w = Ui.U(18); var c = on ? Ui.Good : Ui.Dim;
+            var g = e.Graphics; Ui.Quality(g); bool on = Set != null && app.Auto == Set; Ui.Box(g, new RectangleF(0, 0, Width, Height), Ui.U(7), Over ? Ui.Hover : Ui.Field);
+            float x = Ui.U(10), y = Ui.U(12), w = Ui.U(18), tw = Width - Ui.U(68); var c = on ? Ui.Good : Ui.Dim; string sub = on ? app.AutoState : Set != null ? L.T("Automatyka wyłączona") : L.T("Motywów: ") + count;
             Ui.Box(g, new RectangleF(x, y, w * .5f, Ui.U(6)), Ui.U(2), c); Ui.Box(g, new RectangleF(x, y + Ui.U(3), w, Ui.U(11)), Ui.U(2), c);
-            Ui.Text(g, Renderer.Fit(g, Set.Name, Ui.F(15, true), Width - Ui.U(68)), Ui.F(15, true), Ui.Ink, new RectangleF(Ui.U(36), Ui.U(5), Width - Ui.U(66), Ui.U(20)));
-            Ui.Text(g, Renderer.Fit(g, on ? app.AutoState : L.T("Automatyka wyłączona"), Ui.F(13), Width - Ui.U(68)), Ui.F(13), c, new RectangleF(Ui.U(36), Ui.U(24), Width - Ui.U(66), Ui.U(18)));
-            using (var p = new Pen(Ui.Dim, Ui.U(1) + .5f)) { float ax = Width - Ui.U(16), ay = Height / 2f, d = Ui.U(4), s = Set.Closed ? -1 : 1; if (Set.Closed) g.DrawLines(p, new[] { new PointF(ax - d / 2, ay - d), new PointF(ax + d / 2, ay), new PointF(ax - d / 2, ay + d) }); else g.DrawLines(p, new[] { new PointF(ax - d, ay - d / 2 * s), new PointF(ax, ay + d / 2 * s), new PointF(ax + d, ay - d / 2 * s) }); }
+            Ui.Text(g, Renderer.Fit(g, name, Ui.F(15, true), tw), Ui.F(15, true), Ui.Ink, new RectangleF(Ui.U(36), Ui.U(5), tw + 4, Ui.U(20))); Ui.Text(g, Renderer.Fit(g, sub, Ui.F(13), tw), Ui.F(13), c, new RectangleF(Ui.U(36), Ui.U(24), tw + 4, Ui.U(18)));
+            using (var p = new Pen(Ui.Dim, Ui.U(1) + .5f)) { float ax = Width - Ui.U(16), ay = Height / 2f, d = Ui.U(4); g.DrawLines(p, closed ? new[] { new PointF(ax - d / 2, ay - d), new PointF(ax + d / 2, ay), new PointF(ax - d / 2, ay + d) } : new[] { new PointF(ax - d, ay - d / 2), new PointF(ax, ay + d / 2), new PointF(ax + d, ay - d / 2) }); }
         }
     }
 
@@ -82,13 +81,20 @@ namespace Ekranik
             Toggle au = null; au = new Toggle(L.T("Przełączaj automatycznie"), app.Auto == set, v => { app.SetAuto(v ? set : null); }) { Bounds = new Rectangle(x + w - U(260), U(19), U(260), U(30)) }; Controls.Add(au);
             now = new Lbl("", 15) { Tint = Ui.Good, Bounds = new Rectangle(x, U(58), w, U(24)) }; Controls.Add(now);
             body = new Panel { BackColor = Ui.Side, AutoScroll = true, Bounds = new Rectangle(x, U(88), w + U(18), h - U(88) - U(60)) }; Ui.DarkScroll(body); Controls.Add(body);
-            Btn add = null; add = new Btn(L.T("Dodaj motyw z warunkiem"), () => Pick(add, t => { set.Cases.Add(new Case { Themes = { t.Id } }); Changed(); })) { Bounds = new Rectangle(x, h - U(48), U(220), U(34)) }; Controls.Add(add);
-            Controls.Add(new Btn(L.T("Usuń zestaw"), () => { if (MessageBox.Show(this, L.T("Usunąć zestaw? Motywy zostaną."), "Ekranik", MessageBoxButtons.OKCancel) != DialogResult.OK) return; Removed = true; Close(); }) { Quiet = true, Bounds = new Rectangle(x + U(230), h - U(48), U(130), U(34)) });
+            Btn add = null; add = new Btn(L.T("Dodaj motyw z warunkiem"), () => Pick(add, t => { set.Cases.Add(new Case { Themes = { app.CopyInto(set, t).Id } }); Changed(); })) { Bounds = new Rectangle(x, h - U(48), U(220), U(34)) }; Controls.Add(add);
+            Controls.Add(new Btn(L.T("Usuń zestaw"), () => { if (!app.AskDrop(this, set)) return; Removed = true; Close(); }) { Quiet = true, Bounds = new Rectangle(x + U(230), h - U(48), U(130), U(34)) });
             Controls.Add(new Btn(L.T("Gotowe"), Close) { Primary = true, Bounds = new Rectangle(x + w - U(150), h - U(48), U(150), U(34)) });
             app.Inspect(set, true); tm.Tick += (s2, e) => Live(); tm.Start(); FormClosed += (s2, e) => { tm.Dispose(); app.Inspect(set, false); }; Build(); Live();
         }
-        void Changed() { app.SetsChanged(); BeginInvoke((Action)Build); }
-        void Pick(Control under, Action<Theme> got) { var m = new DarkMenu(); foreach (var t in app.Themes) { var x = t; m.Item(t.Title, () => got(x)); } m.Under(under); }
+        void Changed() { app.Tidy(set); app.SetsChanged(); BeginInvoke((Action)Build); }
+        void Pick(Control under, Action<Theme> got) { var m = new DarkMenu(); Choices(m, null, null, got); m.Under(under); }
+        /// Najpierw motywy tego zestawu, potem domyślne i własne. Te spoza zestawu trafiają do niego jako kopie.
+        void Choices(DarkMenu m, ToolStripMenuItem at, string current, Action<Theme> got)
+        {
+            foreach (var t in app.InFolder(set.Id)) { var x = t; m.Item(t.Title, () => got(x), t.Id == current, at); }
+            var a = m.Item(L.T("Kopia domyślnego"), null, false, at); foreach (var t in app.InFolder(null)) { var x = t; m.Item(t.Title, () => got(x), false, a); }
+            var mine = app.InFolder(""); if (mine.Count > 0) { var b = m.Item(L.T("Kopia z Moich motywów"), null, false, at); foreach (var t in mine) { var x = t; m.Item(t.Title, () => got(x), false, b); } }
+        }
         Theme Find(string id) { return app.Themes.FirstOrDefault(t => t.Id == id); }
 
         void Live()
@@ -121,9 +127,9 @@ namespace Ekranik
             foreach (var id in c.Themes.ToList())
             {
                 var t = Find(id); if (t == null) continue; string q = id; Btn b = null;
-                b = new Btn(t.Title, () => { var m = new DarkMenu(); var sub = m.Item(L.T("Zmień na"), null); foreach (var z in app.Themes) { var zz = z; m.Item(z.Title, () => { c.Themes[c.Themes.IndexOf(q)] = zz.Id; Changed(); }, z.Id == q, sub); } if (c.Themes.Count > 1 || rest) m.Item(L.T("Usuń"), () => { c.Themes.Remove(q); Changed(); }); m.Under(b); }) { Arrow = true, Left = true }; b.Width = Math.Min(rw - U(8), b.Width + U(18)); put(b);
+                b = new Btn(t.Title, () => { var m = new DarkMenu(); var sub = m.Item(L.T("Zmień na"), null); Choices(m, sub, q, z => { if (z.Id != q && c.Themes.Contains(z.Id)) return; c.Themes[c.Themes.IndexOf(q)] = app.CopyInto(set, z).Id; Changed(); }); if (c.Themes.Count > 1 || rest) m.Item(L.T("Usuń"), () => { c.Themes.Remove(q); Changed(); }); m.Under(b); }) { Arrow = true, Left = true }; b.Width = Math.Min(rw - U(8), b.Width + U(18)); put(b);
             }
-            Btn more = null; more = new Btn(L.T("+ Motyw"), () => Pick(more, t => { if (!c.Themes.Contains(t.Id)) c.Themes.Add(t.Id); Changed(); })) { Quiet = true }; put(more); brk();
+            Btn more = null; more = new Btn(L.T("+ Motyw"), () => Pick(more, t => { if (!c.Themes.Contains(t.Id)) c.Themes.Add(app.CopyInto(set, t).Id); Changed(); })) { Quiet = true }; put(more); brk();
             if (th.Count > 1)
             {
                 Func<string> say = () => L.T("Na zmianę co ") + Span(c.Every); var l = new Lbl(say(), 14) { Size = new Size(U(170), U(26)) };

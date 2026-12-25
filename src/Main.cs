@@ -14,7 +14,7 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Ekranik")]
 [assembly: AssemblyCompany("Ekranik")]
 [assembly: AssemblyDescription("App for the Turing Smart Screen 3.5\"")]
-[assembly: AssemblyVersion("1.22.0.0")]
+[assembly: AssemblyVersion("1.23.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2", FrameworkDisplayName = ".NET Framework 4.7.2")]
 
 namespace Ekranik
@@ -138,7 +138,7 @@ namespace Ekranik
         {
             var h = ui.Handle;
             Cfg = Store.LoadSettings(); Themes = Store.LoadThemes(); Current = Themes.FirstOrDefault(t => t.Id == Cfg.ThemeId) ?? Themes[0];
-            Alerts.Rules = Cfg.AlertRules.ToList(); Sets = Store.LoadSets(); Data = new LiveData(Cfg); Eyes = new Watch(Data); Needs(); View = Environment.GetEnvironmentVariable("EKRANIK_DEMO") != null ? (DataView)Ekranik.MainForm.Demo : Data; Link = new ScreenLink(View, Current, Cfg); SetFill(); Link.Tune(Cfg.LinkChunk, Cfg.LinkBaud, Cfg.LinkRts);
+            Alerts.Rules = Cfg.AlertRules.ToList(); Sets = Store.LoadSets(); Adopt(); Data = new LiveData(Cfg); Eyes = new Watch(Data); Needs(); View = Environment.GetEnvironmentVariable("EKRANIK_DEMO") != null ? (DataView)Ekranik.MainForm.Demo : Data; Link = new ScreenLink(View, Current, Cfg); SetFill(); Link.Tune(Cfg.LinkChunk, Cfg.LinkBaud, Cfg.LinkRts);
             Link.TestSaved = (c, b, r) => { Cfg.LinkChunk = c; Cfg.LinkBaud = b; Cfg.LinkRts = r; Store.Save(Cfg); };
             tray = new NotifyIcon { Icon = AppIcon(), Text = "Ekranik", Visible = true };
             tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) Open(); };
@@ -164,6 +164,43 @@ namespace Ekranik
         /// Ruch użytkownika w oknie Ekranika. Dopóki coś zmienia, podgląd mu nie ucieka.
         class Hands : IMessageFilter { public Action Used; public bool PreFilterMessage(ref Message m) { if (m.Msg == 0x201 || m.Msg == 0x204 || m.Msg == 0x100 || m.Msg == 0x20A) Used(); return false; } }
 
+        // Foldery: domyślne (null), "Moje motywy" (pusty) i zestawy. Zestaw ma własne kopie, więc nic nie zabiera z pozostałych folderów.
+        public static string FolderOf(Theme t) { return t.BuiltIn ? null : t.Folder ?? ""; }
+        public List<Theme> InFolder(string id)
+        {
+            var l = Themes.Where(t => FolderOf(t) == id).ToList(); var s = string.IsNullOrEmpty(id) ? null : Sets.Sets.FirstOrDefault(x => x.Id == id); if (s == null) return l;
+            var order = s.All.SelectMany(c => c.Themes).ToList(); return l.OrderBy(t => { int i = order.IndexOf(t.Id); return i < 0 ? 999 : i; }).ToList();
+        }
+        public Theme CopyInto(ThemeSet s, Theme t)
+        {
+            if (FolderOf(t) == s.Id) return t; var c = t.Copy(); c.Id = Store.NewId(); c.Stock = t.BuiltIn ? t.Id : t.Stock; c.BuiltIn = false; c.Folder = s.Id; c.Touched = false; Themes.Add(c); Store.Save(c); return c;
+        }
+        /// Zestawy sprzed wersji 1.23 wskazywały oryginały. Dostają kopie, razem ze zmianami, a oryginały wracają do swoich folderów.
+        void Adopt()
+        {
+            foreach (var t in Themes) if (!t.BuiltIn && !string.IsNullOrEmpty(t.Folder) && !Sets.Sets.Any(s => s.Id == t.Folder)) { t.Folder = ""; Store.Save(t); }
+            bool any = false;
+            foreach (var s in Sets.Sets)
+            {
+                var made = new Dictionary<string, string>();
+                foreach (var c in s.All) for (int i = 0; i < c.Themes.Count; i++)
+                    {
+                        var t = Themes.FirstOrDefault(q => q.Id == c.Themes[i]); if (t == null || FolderOf(t) == s.Id) continue; string id; any = true;
+                        if (!made.TryGetValue(t.Id, out id)) { var k = CopyInto(s, t); k.Touched = !t.BuiltIn || t.Modified; Store.Save(k); made[t.Id] = id = k.Id; if (Current == t && Sets.Active == s.Id) Current = k; } c.Themes[i] = id;
+                    }
+            }
+            if (any) Store.Save(Sets);
+        }
+        /// Kopie, których zestaw już nie używa: zmienione trafiają do "Moich motywów", niezmienione znikają.
+        public void Tidy(ThemeSet s) { foreach (var t in InFolder(s.Id)) if (!s.Has(t.Id)) Release(t); Settle(); }
+        void Release(Theme t) { if (t.Touched) { t.Folder = ""; Store.Save(t); } else { Themes.Remove(t); Store.Delete(t); } }
+        void Settle() { if (Themes.Contains(Current)) return; var t = Themes.FirstOrDefault(q => q.Id == Current.Stock) ?? Themes[0]; if (win != null) win.Forget(); if (Auto == null) Use(t); else Show(t); }
+        public bool AskDrop(IWin32Window w, ThemeSet s)
+        {
+            bool own = InFolder(s.Id).Any(t => t.Touched);
+            return MessageBox.Show(w, L.T("Usunąć zestaw i jego kopie motywów?") + "\n" + (own ? L.T("Motywy, które w nim zmieniałeś, trafią do folderu Moje motywy.") : L.T("Motywy domyślne i Twoje własne zostaną.")), "Ekranik", MessageBoxButtons.OKCancel) == DialogResult.OK;
+        }
+
         void Needs()
         {
             var a = Auto; var sets = new[] { a, inspected }.Where(s => s != null).Distinct().ToList(); var rules = sets.SelectMany(s => s.Cases).SelectMany(c => c.Rules).Where(r => !r.Off || inspected != null).ToList();
@@ -188,18 +225,19 @@ namespace Ekranik
         public ThemeSet NewSet(int ready)
         {
             var s = new ThemeSet { Id = Store.NewId(), Name = ready == 1 ? L.T("Praca, muzyka, granie") : ready == 2 ? L.T("Neonowe miasto") : L.T("Mój zestaw") };
+            Func<string, string> Of = id => CopyInto(s, Themes.First(t => t.Id == id)).Id;
             if (ready == 2)
             {
-                s.Cases.Add(new Case { Themes = { "neon-gra" }, Rules = { Rule.New(When.Game), Rule.New(When.Load) } }); s.Cases.Add(new Case { Themes = { "neon-muzyka" }, Rules = { Rule.New(When.Music) } }); s.Rest.Themes.AddRange(new[] { "neon", "neon-pogoda" }); s.Rest.Every = 30;
+                s.Cases.Add(new Case { Themes = { Of("neon-gra") }, Rules = { Rule.New(When.Game), Rule.New(When.Load) } }); s.Cases.Add(new Case { Themes = { Of("neon-muzyka") }, Rules = { Rule.New(When.Music) } }); s.Rest.Themes.AddRange(new[] { Of("neon"), Of("neon-pogoda") }); s.Rest.Every = 30;
             }
             else if (ready == 1)
             {
-                s.Cases.Add(new Case { Themes = { "neon" }, Rules = { Rule.New(When.Game), Rule.New(When.Load) } }); s.Cases.Add(new Case { Themes = { "plyta" }, Rules = { Rule.New(When.Music) } }); s.Rest.Themes.AddRange(new[] { "noc", "pogoda" });
+                s.Cases.Add(new Case { Themes = { Of("neon") }, Rules = { Rule.New(When.Game), Rule.New(When.Load) } }); s.Cases.Add(new Case { Themes = { Of("plyta") }, Rules = { Rule.New(When.Music) } }); s.Rest.Themes.AddRange(new[] { Of("noc"), Of("pogoda") });
             }
-            else s.Rest.Themes.Add(Current.Id);
+            else s.Rest.Themes.Add(CopyInto(s, Current).Id);
             Sets.Sets.Add(s); SetsChanged(); return s;
         }
-        public void DropSet(ThemeSet s) { if (Auto == s) SetAuto(null); Sets.Sets.Remove(s); SetsChanged(); }
+        public void DropSet(ThemeSet s) { if (Auto == s) SetAuto(null); Sets.Sets.Remove(s); foreach (var t in InFolder(s.Id).Concat(Themes.Where(q => !q.BuiltIn && q.Folder == s.Id)).Distinct().ToList()) Release(t); Settle(); SetsChanged(); }
 
         NewVersion waiting; bool asking;
         /// manual: użytkownik kliknął „Sprawdź teraz”, więc dostaje odpowiedź także wtedy, gdy nic nowego nie ma.
@@ -234,7 +272,9 @@ namespace Ekranik
         void Menu(DarkMenu m)
         {
             m.Items.Clear(); m.Item(L.T("Otwórz Ekranik"), Open);
-            var t = m.Item(L.T("Motyw"), null); foreach (var x in Themes) { var y = x; m.Item(x.Title, () => { if (Auto != null) SetAuto(null); Use(y); }, x == Current, t); }
+            var top = m.Item(L.T("Motyw"), null);
+            Action<string, string> add = (id, name) => { var l = InFolder(id); if (l.Count == 0) return; var t = m.Item(name, null, false, top); foreach (var x in l) { var y = x; m.Item(x.Title, () => { if (Auto != null) SetAuto(null); Use(y); }, x == Current, t); } };
+            add("", L.T("Moje motywy")); add(null, L.T("Domyślne")); foreach (var q in Sets.Sets) add(q.Id, q.Name);
             foreach (var s in Sets.Sets) { var q = s; m.Item(L.T("Automatycznie: ") + s.Name, () => SetAuto(Auto == q ? null : q), Auto == s); }
             if (waiting != null) { var v = waiting; m.Item(L.T("Zaktualizuj do ") + Updater.Short(v.Number) + "…", () => ShowUpdate(v)); }
             m.Items.Add(new ToolStripSeparator()); m.Item(L.T("Zakończ"), Quit);
@@ -554,17 +594,21 @@ namespace Ekranik
         {
             list.SuspendLayout(); list.AutoScrollPosition = Point.Empty; var old = list.Controls.Cast<Control>().ToArray(); list.Controls.Clear(); foreach (var o in old) o.Dispose();
             int w = U(176), y = U(14);
-            Func<string, Theme> find = id => app.Themes.FirstOrDefault(q => q.Id == id); var show = new List<object>();
-            foreach (var s in app.Sets.Sets) { show.Add(s); if (!s.Closed) show.AddRange(s.All.SelectMany(q => q.Themes).Distinct().Select(find).Where(q => q != null)); }
-            var free = app.Themes.Where(q => !app.Sets.Sets.Any(s => s.Has(q.Id))).ToList(); if (app.Sets.Sets.Count > 0 && free.Count > 0) show.Add("");
-            foreach (var o in show.Concat(free))
+            Action<ThemeSet, string, string, bool, Action<bool>> folder = (set, id, name, closed, keep) =>
             {
-                var set = o as ThemeSet; if (set != null) { var h = new SetHead(app, set, w, () => EditSet(set), () => { set.Closed = !set.Closed; app.SetsChanged(); }) { Location = new Point(U(14), y) }; h.MouseUp += (s, e) => { if (e.Button == MouseButtons.Right) SetMenu(set); }; list.Controls.Add(h); y += h.Height + U(8); continue; }
-                if (o is string) { list.Controls.Add(new Lbl(L.T("Pozostałe motywy"), 14) { Bounds = new Rectangle(U(14), y + U(4), w, U(20)) }); y += U(30); continue; }
-                var t = (Theme)o; var c = new ThemeCard(t, w) { Active = t == T, Location = new Point(U(14), y) }; var tt = t;
-                c.MouseClick += (s, e) => { if (tt != T) { Flush(); app.Pick(tt); } if (e.Button == MouseButtons.Right) ThemeMenu(); };
-                list.Controls.Add(c); y += c.Height + U(8);
-            }
+                var ts = app.InFolder(id); if (set == null && ts.Count == 0) return; Action fold = () => { keep(!closed); app.SetsChanged(); };
+                var h = new SetHead(app, set, name, ts.Count, closed, w, set == null ? null : (Action)(() => EditSet(set)), fold) { Location = new Point(U(14), y) }; if (set != null) h.MouseUp += (s, e) => { if (e.Button == MouseButtons.Right) SetMenu(set); };
+                list.Controls.Add(h); y += h.Height + U(8);
+                if (!closed) foreach (var t in ts)
+                    {
+                        var c = new ThemeCard(t, w) { Active = t == T, Location = new Point(U(14), y) }; var tt = t;
+                        c.MouseClick += (s, e) => { if (tt != T) { Flush(); app.Pick(tt); } if (e.Button == MouseButtons.Right) ThemeMenu(); };
+                        list.Controls.Add(c); y += c.Height + U(8);
+                    }
+                y += U(4);
+            };
+            foreach (var s in app.Sets.Sets) { var q = s; folder(q, q.Id, q.Name, q.Closed, v => q.Closed = v); }
+            folder(null, "", L.T("Moje motywy"), app.Sets.MineClosed, v => app.Sets.MineClosed = v); folder(null, null, L.T("Domyślne"), app.Sets.StockClosed, v => app.Sets.StockClosed = v);
             list.ResumeLayout();
         }
         public void ThemeChanged()
@@ -575,6 +619,8 @@ namespace Ekranik
         }
         // ---------- zestawy ----------
 
+        /// Motyw na podglądzie został usunięty, więc nie ma czego zapisywać.
+        public void Forget() { dirty = false; save.Stop(); }
         public bool Busy { get { return canvas.Sels.Count > 0; } }
         public void SetsChanged() { if (!IsHandleCreated) return; BeginInvoke((Action)(() => { if (IsDisposed) return; int at = -list.AutoScrollPosition.Y; BuildList(); list.AutoScrollPosition = new Point(0, at); })); }
         public void SetsState() { foreach (var h in list.Controls.OfType<SetHead>()) h.Invalidate(); }
@@ -582,7 +628,7 @@ namespace Ekranik
         void SetMenu(ThemeSet s)
         {
             var m = new DarkMenu(); m.Item(L.T("Otwórz zestaw"), () => EditSet(s)); m.Item(L.T("Przełączaj automatycznie"), () => app.SetAuto(app.Auto == s ? null : s), app.Auto == s);
-            m.Items.Add(new ToolStripSeparator()); m.Item(L.T("Usuń zestaw"), () => { if (MessageBox.Show(this, L.T("Usunąć zestaw? Motywy zostaną."), "Ekranik", MessageBoxButtons.OKCancel) == DialogResult.OK) app.DropSet(s); }); m.Show(Cursor.Position);
+            m.Items.Add(new ToolStripSeparator()); m.Item(L.T("Usuń zestaw"), () => { if (app.AskDrop(this, s)) app.DropSet(s); }); m.Show(Cursor.Position);
         }
 
         void AddTheme(Theme t) { Flush(); app.Themes.Add(t); Store.Save(t); app.Pick(t); BuildList(); foreach (var c in list.Controls.OfType<ThemeCard>()) if (c.Active) list.ScrollControlIntoView(c); }
@@ -593,14 +639,15 @@ namespace Ekranik
             m.Item(L.T("Kopia bieżącego motywu"), Duplicate); m.Items.Add(new ToolStripSeparator());
             m.Item(L.T("Gotowy zestaw: praca, muzyka, granie"), () => EditSet(app.NewSet(1))); m.Item(L.T("Gotowy zestaw: Neonowe miasto"), () => EditSet(app.NewSet(2))); m.Item(L.T("Nowy zestaw"), () => EditSet(app.NewSet(0))); m.Show(newBtn, new Point(0, -m.PreferredSize.Height - 4));
         }
-        void Duplicate() { var t = T.Copy(); t.Id = Store.NewId(); t.Name = T.Title + L.T(" (kopia)"); t.BuiltIn = false; AddTheme(t); }
+        void Duplicate() { var t = T.Copy(); t.Id = Store.NewId(); t.Name = T.Title + L.T(" (kopia)"); t.Stock = ""; t.Folder = ""; t.BuiltIn = false; t.Touched = true; AddTheme(t); }
         void ThemeMenu()
         {
-            var m = new DarkMenu(); m.Item(L.T("Powiel motyw"), Duplicate);
+            var m = new DarkMenu(); m.Item(string.IsNullOrEmpty(App.FolderOf(T)) ? L.T("Powiel motyw") : L.T("Skopiuj do Moich motywów"), Duplicate);
             if (app.Sets.Sets.Count > 0)
             {
-                var sub = m.Item(L.T("Zestawy"), null); var now = T;
-                foreach (var s in app.Sets.Sets) { var q = s; m.Item(s.Name, () => { if (q.Has(now.Id)) { foreach (var c in q.All) c.Themes.Remove(now.Id); q.Cases.RemoveAll(c => c.Themes.Count == 0); app.SetsChanged(); } else { if (q.Rest.Themes.Count == 0) q.Rest.Themes.Add(now.Id); else q.Cases.Add(new Case { Themes = { now.Id } }); app.SetsChanged(); EditSet(q); } }, s.Has(now.Id), sub); }
+                var sub = m.Item(L.T("Skopiuj do zestawu"), null); var now = T;
+                foreach (var s in app.Sets.Sets.Where(x => x.Id != App.FolderOf(now))) { var q = s; m.Item(s.Name, () => { Flush(); string id = app.CopyInto(q, now).Id; if (q.Rest.Themes.Count == 0) q.Rest.Themes.Add(id); else q.Cases.Add(new Case { Themes = { id } }); app.SetsChanged(); EditSet(q); }, false, sub); }
+                if (sub.DropDownItems.Count == 0) m.Items.Remove(sub);
             }
             m.Item(L.T("Zapisz motyw do pliku…"), () => { using (var d = new SaveFileDialog { Filter = L.T("Motyw Ekranika|*.ekranik"), FileName = string.Concat(T.Title.Split(Path.GetInvalidFileNameChars())) + ".ekranik" }) if (d.ShowDialog(this) == DialogResult.OK) try { Store.Export(T, d.FileName); } catch (Exception e) { Say(L.T("Nie udało się zapisać pliku.\n") + e.Message); } });
             m.Item(L.T("Wczytaj motyw z pliku…"), () => { using (var d = new OpenFileDialog { Filter = L.T("Motyw Ekranika|*.ekranik") }) if (d.ShowDialog(this) == DialogResult.OK) { var t = Store.Import(d.FileName); if (t == null) Say(L.T("Ten plik nie jest motywem Ekranika.")); else AddTheme(t); } });
@@ -608,15 +655,15 @@ namespace Ekranik
             var del = m.Item(L.T("Usuń motyw"), () =>
             {
                 if (MessageBox.Show(this, L.T("Usunąć motyw „") + T.Title + L.T("”? Tego nie da się cofnąć."), "Ekranik", MessageBoxButtons.OKCancel, MessageBoxIcon.None, MessageBoxDefaultButton.Button2) != DialogResult.OK) return;
-                dirty = false; var t = T; int i = app.Themes.IndexOf(t); app.Themes.Remove(t); Store.Delete(t); foreach (var s in app.Sets.Sets) { foreach (var c in s.All) c.Themes.Remove(t.Id); s.Cases.RemoveAll(c => c.Themes.Count == 0); } app.SetsChanged(false); app.Pick(app.Themes[Math.Max(0, i - 1)]); BuildList();
+                dirty = false; var t = T; var near = app.InFolder(App.FolderOf(t)).Where(q => q != t).Concat(app.Themes.Where(q => q != t)).First(); app.Themes.Remove(t); Store.Delete(t); foreach (var s in app.Sets.Sets) { foreach (var c in s.All) c.Themes.Remove(t.Id); s.Cases.RemoveAll(c => c.Themes.Count == 0); } app.SetsChanged(false); app.Pick(near); BuildList();
             }); del.Enabled = !T.BuiltIn;
             m.Show(Cursor.Position);
         }
         void Say(string s) { MessageBox.Show(this, s, "Ekranik"); }
         void Restore()
         {
-            var o = Builtin.All().FirstOrDefault(b => b.Id == T.Id); if (o == null) return;
-            Snapshot(null); Apply(o); Flush(); Store.Delete(T); T.Modified = false; Sync();
+            var o = Builtin.All().FirstOrDefault(b => b.Id == (T.BuiltIn ? T.Id : T.Stock)); if (o == null) return;
+            Snapshot(null); Apply(o); T.Touched = false; Flush(); if (T.BuiltIn) { Store.Delete(T); T.Modified = false; } Sync();
         }
 
         // ---------- zmiany, cofanie, zapis ----------
@@ -625,7 +672,7 @@ namespace Ekranik
         void Snapshot(string key)
         {
             bool same = key != null && key == lastEdit && (DateTime.UtcNow - lastEditAt).TotalSeconds < 1.2; lastEdit = key; lastEditAt = DateTime.UtcNow; if (same) return;
-            back.Push(T.Copy()); fwd.Clear(); Sync();
+            T.Touched = true; back.Push(T.Copy()); fwd.Clear(); Sync();
         }
         void Apply(Theme o)
         {
@@ -643,7 +690,7 @@ namespace Ekranik
             foreach (Control c in list.Controls) { var k = c as ThemeCard; if (k != null && k.Theme == t) k.Redraw(); }
             Sync();
         }
-        void Sync() { undo.Enabled = back.Count > 0; redo.Enabled = fwd.Count > 0; restore.Visible = T.BuiltIn && (T.Modified || dirty); }
+        void Sync() { undo.Enabled = back.Count > 0; redo.Enabled = fwd.Count > 0; restore.Visible = T.BuiltIn ? T.Modified || dirty : T.Stock != "" && T.Touched; }
 
         List<Element> Picks { get { return T.Items.Where(canvas.Sels.Contains).ToList(); } } // w kolejności warstw
         int NewGroup() { return T.Items.Count == 0 ? 1 : T.Items.Max(x => x.Group) + 1; }

@@ -397,7 +397,6 @@ Zestaw motywów	Theme set	主题组合
 Przełączaj automatycznie	Switch automatically	自动切换
 Dodaj motyw z warunkiem	Add theme with condition	添加带条件的主题
 Usuń zestaw	Delete set	删除组合
-Usunąć zestaw? Motywy zostaną.	Delete the set? The themes stay.	要删除此组合吗？主题会保留。
 Teraz nic nie pasuje, więc motyw się nie zmieni.	Nothing matches now, so the theme won't change.	目前没有匹配项，主题不会更改。
 Teraz pasuje: 	Matches now: 	当前匹配：
 Uwaga: w zestawie są motywy poziome i pionowe. Ekran stoi w jednej pozycji, więc część będzie obrócona.	Note: this set mixes landscape and portrait themes. The screen stays in one position, so some will look rotated.	注意：此组合同时包含横屏和竖屏主题。屏幕位置固定，部分主题会显示为旋转状态。
@@ -447,14 +446,22 @@ Na zmianę	Rotating	轮换中
 Praca, muzyka, granie	Work, music, gaming	工作、音乐、游戏
 Mój zestaw	My set	我的组合
 Automatycznie: 	Automatic: 	自动：
-Pozostałe motywy	Other themes	其他主题
 Otwórz zestaw	Open set	打开组合
 Gotowy zestaw: praca, muzyka, granie	Ready-made set: work, music, gaming	现成组合：工作、音乐、游戏
 Nowy zestaw	New set	新建组合
-Zestawy	Sets	组合
 Pole z lewej włącza warunek, kliknięcie nazwy otwiera ustawienia. Zielona kropka: teraz spełniony.	The box on the left turns a condition on, clicking its name opens settings. Green dot: met now.	左侧方框用于启用条件，点击名称可打开设置。绿点表示当前已满足。
 Gotowy zestaw: Neonowe miasto	Ready-made set: Neon city	现成组合：霓虹都市
 Neon: gra	Neon: game	霓虹：游戏
 Neon: muzyka	Neon: music	霓虹：音乐
 Neon: pogoda	Neon: weather	霓虹：天气
 VRAM	VRAM	显存
+Motywów: 	Themes: 	主题数：
+Kopia domyślnego	Copy of a default theme	复制默认主题
+Kopia z Moich motywów	Copy from My themes	从“我的主题”复制
+Usunąć zestaw i jego kopie motywów?	Delete the set and its copies of themes?	要删除此组合及其中的主题副本吗？
+Motywy, które w nim zmieniałeś, trafią do folderu Moje motywy.	Themes you changed in it will move to the My themes folder.	您在其中修改过的主题会移到“我的主题”文件夹。
+Motywy domyślne i Twoje własne zostaną.	Default themes and your own themes stay.	默认主题和您自己的主题会保留。
+Moje motywy	My themes	我的主题
+Domyślne	Default	默认
+Skopiuj do zestawu	Copy to a set	复制到组合
+Skopiuj do Moich motywów	Copy to My themes	复制到“我的主题”

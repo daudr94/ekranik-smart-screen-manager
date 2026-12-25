@@ -1,9 +1,9 @@
 {
-  "wersja": "1.22.0.0",
-  "plik": "Ekranik-1.22.0.0.exe",
-  "sha256": "7d958bb79dac7d84419b8fc8164a7268a62f23423514019522a47d996d8eaf9b",
-  "rozmiar": 11840000,
-  "zmiany": "Warunki w zestawach można włączać i wyłączać polem z lewej, a zielona kropka pokazuje, który jest teraz spełniony. Nowy gotowy zestaw Neonowe miasto z motywami do gry, muzyki i pogody.",
-  "zmiany_en": "Conditions in sets can be turned on and off with the box on the left, and a green dot shows which one is met now. New ready-made Neon city set with themes for gaming, music and weather.",
-  "zmiany_zh": "主题组合中的条件可通过左侧方框启用或停用，绿点表示当前已满足。新增现成组合“霓虹都市”，包含游戏、音乐和天气主题。"
+  "wersja": "1.23.0.0",
+  "plik": "Ekranik-1.23.0.0.exe",
+  "sha256": "47a7301fa6e739753d6027f391b7462dd490a5c67f4a577355cf6e303b4ed485",
+  "rozmiar": 11846656,
+  "zmiany": "Porządek w motywach: foldery Domyślne i Moje motywy, a każdy zestaw ma własne kopie. Motywy domyślne są zawsze pod ręką, także gdy używasz ich w zestawie.",
+  "zmiany_en": "Tidier themes: Default and My themes folders, and every set has its own copies. Default themes are always available, even when a set uses them.",
+  "zmiany_zh": "主题管理更清晰：新增“默认”和“我的主题”文件夹，每个组合都有自己的主题副本。即使组合正在使用，默认主题也始终可用。"
 }

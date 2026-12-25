@@ -17,6 +17,7 @@ EDYTOR
 - Białe kropki zmieniają rozmiar. Z wciśniętym Alt element zachowuje proporcje, razem z wielkością czcionki. Ctrl w trakcie przeciągania wyłącza przyciąganie do linii.
 - Kilka elementów: Ctrl i kliknięcie albo ramka przeciągnięta po pustym miejscu. Ctrl+G grupuje, Ctrl+Shift+G rozgrupowuje, Ctrl+A zaznacza wszystko. Dwuklik wybiera jeden element z grupy.
 - Zestawy: Nowy motyw > Gotowy zestaw. Lista jest sprawdzana od góry, pierwszy pasujący motyw trafia na ekran. Kilka motywów w jednej pozycji zmienia się co wybrany czas.
+- Foldery: Domyślne, Moje motywy i zestawy. Zestaw ma własne kopie motywów, więc zmiany w nim nie ruszają oryginałów.
 - Kopia ustawień i motywów sprzed wersji 1.21 leży w %AppData%\Ekranik\kopia-1.20.
 - Język (angielski, chiński, polski) wybierasz obok przycisku Ustawienia. Napisy, które wpiszesz sam, nie są tłumaczone.
 - W napisach i wiadomościach działają kolorowe emoji. W polu tekstowym wstawisz je klawiszami Windows i kropka.

@@ -54,10 +54,13 @@ namespace Ekranik
         [XmlAttribute] public string Back2 = "";     // pusty = jednolite tło
         [XmlAttribute] public string BackImage = "";
         [XmlAttribute] public int Dim;               // przyciemnienie obrazu tła w %
+        [XmlAttribute] public string Folder = "";    // identyfikator zestawu, do którego należy ta kopia; pusty = "Moje motywy"
+        [XmlAttribute] public string Stock = "";     // z którego motywu domyślnego powstała
+        [XmlAttribute] public bool Touched;          // zmieniana przez użytkownika, więc nie znika po cichu
         [XmlAttribute] public int Palette;           // 0 = motyw bez gotowych wariantów kolorów, inaczej numer wariantu
         public List<Element> Items = new List<Element>();
         [XmlIgnore] public bool BuiltIn, Modified;
-        [XmlIgnore] public string Title { get { return BuiltIn ? L.T(Name) : Name; } }
+        [XmlIgnore] public string Title { get { return BuiltIn || Stock != "" ? L.T(Name) : Name; } }
 
         [XmlIgnore] public int Width { get { return Portrait ? 320 : 480; } }
         [XmlIgnore] public int Height { get { return Portrait ? 480 : 320; } }
@@ -179,10 +182,11 @@ namespace Ekranik
         public static Theme Import(string file)
         {
             var t = Read<Theme>(file);
-            if (t != null) t.Id = NewId();
+            if (t != null) { t.Id = NewId(); t.Folder = ""; t.Touched = true; }
             return t;
         }
-        public static string NewId() { return "moj-" + DateTime.Now.ToString("yyyyMMdd-HHmmss-fff"); }
+        static string lastId; static int more;
+        public static string NewId() { string s = "moj-" + DateTime.Now.ToString("yyyyMMdd-HHmmss-fff"); if (s == lastId) return s + "-" + ++more; lastId = s; more = 0; return s; } // kilka kopii naraz też ma różne numery
     }
 
     public static class Log

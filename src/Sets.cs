@@ -96,7 +96,7 @@ namespace Ekranik
         [XmlIgnore] public IEnumerable<Case> All { get { return Cases.Concat(new[] { Rest }); } }
         public bool Has(string theme) { return All.Any(c => c.Themes.Contains(theme)); }
     }
-    public class SetFile { public List<ThemeSet> Sets = new List<ThemeSet>(); public string Active = ""; public string Games = "", NotGames = ""; }
+    public class SetFile { public List<ThemeSet> Sets = new List<ThemeSet>(); public string Active = ""; public string Games = "", NotGames = ""; public bool StockClosed, MineClosed; }
 
     /// Co się teraz dzieje na komputerze.
     public class Facts

@@ -57,7 +57,7 @@ namespace Ekranik
         /// null = zwykły tekst, który czcionka ma w całości.
         public static List<Part> Split(string s, Font f)
         {
-            bool plain = true;
+            if (string.IsNullOrEmpty(s)) return null; bool plain = true;
             foreach (char c in s) if (c < 32 ? c != '\n' && c != '\r' && c != '\t' : c >= 127 && (c >= 0x2000 && c != '…' && c != '−' && c != '–' && c != '„' && c != '”' && c != '’' || !Fonts.Has(f, c))) { plain = false; break; }
             if (plain && s.IndexOf('\u20E3') < 0) return null;
             LoadIndex(); string id = Fonts.Id(f) + "|" + s; List<Part> r;

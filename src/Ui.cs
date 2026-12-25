@@ -183,7 +183,14 @@ namespace Ekranik
             protected override void OnRenderImageMargin(ToolStripRenderEventArgs e) { using (var b = new SolidBrush(Ui.Field)) e.Graphics.FillRectangle(b, e.AffectedBounds); }
             protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
             {
-                if (char.IsSurrogate(e.Text, 0)) { lock (Ekranik.Renderer.Gdi) { Ui.Quality(e.Graphics); Ui.Text(e.Graphics, e.Text, Ui.F(15), Ui.Ink, new RectangleF(e.TextRectangle.X, 0, e.Item.Width - e.TextRectangle.X, e.Item.Height)); } return; } // języki z flagami
+                if (string.IsNullOrEmpty(e.Text)) return; // Windows woła to osobno dla (pustego) skrótu klawiszowego
+                if (char.IsSurrogate(e.Text, 0))
+                {
+                    var st = e.Graphics.Save();
+                    try { lock (Ekranik.Renderer.Gdi) { Ui.Quality(e.Graphics); Ui.Text(e.Graphics, e.Text, Ui.F(15), Ui.Ink, new RectangleF(e.TextRectangle.X, 0, e.Item.Width - e.TextRectangle.X, e.Item.Height)); } }
+                    finally { e.Graphics.Restore(st); }
+                    return;
+                } // języki z flagami
                 e.TextColor = e.Item.Enabled ? Ui.Ink : Ui.Dim; base.OnRenderItemText(e); }
             protected override void OnRenderArrow(ToolStripArrowRenderEventArgs e) { e.ArrowColor = Ui.Dim; base.OnRenderArrow(e); }
         }

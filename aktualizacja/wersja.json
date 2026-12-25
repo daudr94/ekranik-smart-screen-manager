@@ -1,9 +1,9 @@
 {
-  "wersja": "1.17.0.0",
-  "plik": "Ekranik-1.17.0.0.exe",
-  "sha256": "c0f37d74c26f9df0260ad582390b6570b7989049f437e9c0644f68de215a3bed",
+  "wersja": "1.17.1.0",
+  "plik": "Ekranik-1.17.1.0.exe",
+  "sha256": "0c91d2cc23a6276d518a092e4ce26ff77e2651cab5c2db3d899f0084724a2a3b",
   "rozmiar": 11687424,
-  "zmiany": "Trzy języki: angielski, chiński i polski. Wybierzesz je z listy obok przycisku Ustawienia. Tłumaczy się cały program oraz to, co widać na ekranie.",
-  "zmiany_en": "Three languages: English, Chinese and Polish. Choose one from the list next to the Settings button. The whole app and everything on the screen is translated.",
-  "zmiany_zh": "支持三种语言：英文、中文和波兰语。可在“设置”按钮旁的列表中选择。整个程序和屏幕内容都会随之翻译。"
+  "zmiany": "Naprawiony błąd, który pojawiał się po otwarciu listy języków i innych menu.",
+  "zmiany_en": "Fixed an error that appeared when opening the language list and other menus.",
+  "zmiany_zh": "修复了打开语言列表和其他菜单时出现的错误。"
 }

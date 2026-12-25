@@ -24,6 +24,7 @@ namespace Ekranik
         [XmlAttribute] public string WarnColor = "#FF5A4F";
         [XmlAttribute] public int Warn;              // 0 = wyłączone
         [XmlAttribute] public bool Unit = true;
+        [XmlAttribute] public bool H12;              // godzina 12-godzinna; Unit decyduje wtedy o AM/PM
         [XmlAttribute] public int Thickness = 10;
         [XmlAttribute] public int Radius;
         [XmlAttribute] public int Seconds = 20;      // co ile zmienia się zdjęcie z folderu

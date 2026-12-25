@@ -14,7 +14,7 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Ekranik")]
 [assembly: AssemblyCompany("Ekranik")]
 [assembly: AssemblyDescription("App for the Turing Smart Screen 3.5\"")]
-[assembly: AssemblyVersion("1.17.1.0")]
+[assembly: AssemblyVersion("1.18.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2", FrameworkDisplayName = ".NET Framework 4.7.2")]
 
 namespace Ekranik
@@ -715,6 +715,11 @@ namespace Ekranik
             bool text = k == Kind.Text || k == Kind.Value, num = k == Kind.Bar || k == Kind.Ring || k == Kind.Chart;
             if (k == Kind.Text) { Label(L.T("Treść")); Row(U(32), new Field(e.Shown, s => Set("text", () => { e.Text = s; e.Own = true; }))); }
             if (k == Kind.Value || num) { Label(L.T("Co pokazuje")); Row(U(32), Drop(src == null ? L.T("Wybierz") : src.Name, m => SourceMenu(m, e, num))); if (e.Source == "cpu.temp" || e.Source == "cpu.power") if (!(Admin.IsAdmin && Admin.PawnIo)) Note(L.T("Włącz ten odczyt w Ustawieniach, jednym przyciskiem.")); }
+            if (k == Kind.Value && e.Source == "time")
+            {
+                Label(L.T("Format godziny")); Row(U(32), new Btn("24 h", () => { Set(null, () => e.H12 = false); BuildProps(); }) { Primary = !e.H12 }, new Btn("12 h", () => { Set(null, () => e.H12 = true); BuildProps(); }) { Primary = e.H12 });
+                if (e.H12) Row(U(30), new Toggle(L.T("Pokaż AM/PM"), e.Unit, v => Set(null, () => e.Unit = v)));
+            }
             if (k == Kind.WeatherIcon) { var d = new[] { L.T("Teraz"), L.T("Jutro"), L.T("Za 2 dni"), L.T("Za 3 dni") }; int n; int.TryParse(e.Source, out n); Label(L.T("Dzień")); Row(U(32), Drop(d[Math.Min(3, n)], m => { for (int i = 0; i < 4; i++) { string v = i.ToString(); m.Item(d[i], () => { Set(null, () => e.Source = v); BuildProps(); }, e.Source == v); } })); }
             if (k == Kind.Notify) NotifyProps(e);
             if (k == Kind.Picture)

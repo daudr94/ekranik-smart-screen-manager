@@ -1,9 +1,9 @@
 {
-  "wersja": "1.17.1.0",
-  "plik": "Ekranik-1.17.1.0.exe",
-  "sha256": "0c91d2cc23a6276d518a092e4ce26ff77e2651cab5c2db3d899f0084724a2a3b",
-  "rozmiar": 11687424,
-  "zmiany": "Naprawiony błąd, który pojawiał się po otwarciu listy języków i innych menu.",
-  "zmiany_en": "Fixed an error that appeared when opening the language list and other menus.",
-  "zmiany_zh": "修复了打开语言列表和其他菜单时出现的错误。"
+  "wersja": "1.18.0.0",
+  "plik": "Ekranik-1.18.0.0.exe",
+  "sha256": "d4272d7305a6e6940221679d3a657642c0b5a2495e1236a80d2acc803fff1282",
+  "rozmiar": 11688448,
+  "zmiany": "Zegar może pokazywać czas w formacie 12-godzinnym, z AM/PM albo bez. Zaznacz godzinę na podglądzie i wybierz format w panelu po prawej.",
+  "zmiany_en": "Clocks can show 12-hour time, with or without AM/PM. Select the time in the preview and choose the format in the panel on the right.",
+  "zmiany_zh": "时钟支持 12 小时制，可选择是否显示 AM/PM。在预览中选中时间，然后在右侧面板中选择格式。"
 }

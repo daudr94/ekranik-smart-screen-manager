@@ -383,17 +383,17 @@ namespace Ekranik
                     }
                     return;
                 }
-                bool degree = unit == "°";
+                bool degree = unit == "°", clock = unit == "AM" || unit == "PM"; // zegar trzyma jedną wielkość przez całą dobę
                 s = s.Replace('-', '−');
                 float size = e.Size, gap, wn, wu; Font u;
                 while (true)
                 {
                     f = Fonts.Get(e.Font, size); u = degree ? f : Fonts.Get(e.Font, Math.Max(13, size * .46f));
-                    gap = degree ? 0 : Math.Max(3, size * .09f); wn = Measure(g, Zeros(s), f); wu = Measure(g, unit, u);
+                    gap = degree ? 0 : Math.Max(3, size * .09f); wn = Measure(g, clock ? "00:00" : Zeros(s), f); wu = clock ? Math.Max(Measure(g, "AM", u), Measure(g, "PM", u)) : Measure(g, unit, u);
                     if (wn + gap + wu <= e.W + 1 || size <= 12) break; // np. 100 °C zmniejsza się, zamiast wyjść poza pole
                     size = Math.Max(12, (float)Math.Floor(Math.Min(size - 1, size * e.W / (wn + gap + wu))));
                 }
-                wn = Measure(g, s, f);
+                wn = Measure(g, s, f); wu = Measure(g, unit, u);
                 float x = e.X + (e.W - wn - gap - wu) * e.Align / 2f, bl = e.Y + (e.H + size * cap) / 2f;
                 if (degree && e.Align == 1) x = e.X + (e.W - wn) / 2f; // znak stopnia nie przesuwa liczby
                 Base(g, s, f, b, x, bl);
@@ -488,6 +488,11 @@ namespace Ekranik
                 case Kind.Text: TextIn(g, e.Shown, null, e, c); break;
 
                 case Kind.Value:
+                    if (e.Source == "time" && e.H12)
+                    {
+                        var now = d.Now;
+                        TextIn(g, now.ToString("h:mm", System.Globalization.CultureInfo.InvariantCulture), e.Unit ? now.Hour < 12 ? "AM" : "PM" : null, e, Tone(e, double.NaN)); break;
+                    }
                     var v = d.Read(e.Source);
                     TextIn(g, v.Text, e.Unit && v.Text != "–" ? v.Unit : null, e, Tone(e, v.Num));
                     break;

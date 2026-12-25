@@ -361,13 +361,33 @@ namespace Ekranik
             float off = (float)Math.Max(1, Math.Round(e.Size * .022f));
             Action all = () => { Moved(g, -off, 0, () => TextIn(g, s, unit, e, Col.Alpha(ShiftA, c.A * 215 / 255))); Moved(g, off, 0, () => TextIn(g, s, unit, e, Col.Alpha(ShiftB, c.A * 215 / 255))); TextIn(g, s, unit, e, c); };
             if (e.Fx != 3 || Still) { all(); return; }
-            // Krótka seria trzech klatek co kilka sekund. Przesuwa się tylko kilka cienkich pasków, bo łącze ekranu jest wolne.
-            const int step = 130, frames = 3; long period = Math.Max(3, e.Seconds) * 1000L, now = Millis(), t = now % period; int fr = (int)(t / step);
-            if (fr >= frames) { Next(period - t); all(); return; }
-            Next(step - t % step); var rnd = new Random((int)(now / period % 100000) * 7 + fr); var outer = g.Save(); var bands = new List<KeyValuePair<RectangleF, float>>();
-            for (int i = 0; i < 3; i++) { float h = Math.Max(2, e.Size * (.05f + .09f * (float)rnd.NextDouble())), y = e.Y + (e.H - e.Size * .7f) / 2 + (float)rnd.NextDouble() * (e.Size * .7f - h), dx = Math.Max(3, e.Size * (.05f + .08f * (float)rnd.NextDouble())) * (rnd.Next(2) == 0 ? -1 : 1); bands.Add(new KeyValuePair<RectangleF, float>(new RectangleF(e.X - 12, (float)Math.Round(y), e.W + 24, (float)Math.Round(h)), dx)); }
-            foreach (var b in bands) g.SetClip(b.Key, CombineMode.Exclude); all(); g.Restore(outer);
-            foreach (var b in bands) { var st = g.Save(); g.SetClip(b.Key, CombineMode.Intersect); Moved(g, b.Value, 0, all); g.Restore(st); }
+            var hit = Play; // na ekranie tempo dyktuje łącze (ScreenLink.Glitch), w podglądzie zwykły zegar
+            if (!Paced)
+            {
+                const int step = 160; long period = Math.Max(3, e.Seconds) * 1000L, now = Millis(), t = now % period; int fr = (int)(t / step);
+                if (fr >= Burst.Frames) { Next(period - t); hit = null; } else { Next(step - t % step); hit = new Burst(e, (int)(now / period % 100000), 16) { Frame = fr }; }
+            }
+            if (hit == null || hit.E != e) { all(); return; }
+            var outer = g.Save(); foreach (var b in hit.Bands) g.SetClip(b, CombineMode.Exclude); all(); g.Restore(outer);
+            for (int i = 0; i < hit.Bands.Length; i++) { var st = g.Save(); g.SetClip(hit.Bands[i], CombineMode.Intersect); Moved(g, hit.Shift(i), 0, all); g.Restore(st); }
+        }
+
+        public bool Paced; public Burst Play;
+        /// Jedna seria zakłóceń. Wszystkie klatki ruszają te same wiersze, więc nie trzeba osobno naprawiać miejsc po poprzedniej.
+        public class Burst
+        {
+            public const int Frames = 3; public readonly Element E; public readonly Rectangle[] Bands; public int Frame; readonly int[] dx;
+            /// rows: ile wierszy pikseli łącze zdąży przesłać na jedną klatkę
+            public Burst(Element e, int seed, int rows)
+            {
+                E = e; var r = new Random(seed * 31 + 7); int cap = Math.Max(6, (int)(Math.Min(e.Size, e.H) * .7f)), top = e.Y + (e.H - cap) / 2, half = cap / 2;
+                rows = Math.Max(4, Math.Min(rows, (int)(cap * .45f))); int a = Math.Max(2, (int)(rows * (.35 + .3 * r.NextDouble()))), b = Math.Max(2, rows - a), pad = Reach(e);
+                Bands = new[] { new Rectangle(e.X - pad, top + r.Next(Math.Max(1, half - a)), e.W + 2 * pad, a), new Rectangle(e.X - pad, top + half + r.Next(Math.Max(1, cap - half - b)), e.W + 2 * pad, b) };
+                int d1 = Math.Max(3, (int)(e.Size * (.07 + .05 * r.NextDouble()))), d2 = Math.Max(3, (int)(e.Size * (.05 + .05 * r.NextDouble()))), z = r.Next(2) == 0 ? 1 : -1;
+                dx = new[] { z * d1, -z * d2, -z * d2 / 2, z * d1, z * d1 / 3, -z * d2 / 3 };
+            }
+            public int Shift(int band) { return dx[Frame * 2 + band]; }
+            public static int Reach(Element e) { return Math.Max(6, (int)(e.Size * .15f)); }
         }
         static void Moved(Graphics g, float dx, float dy, Action a) { g.TranslateTransform(dx, dy); try { a(); } finally { g.TranslateTransform(-dx, -dy); } }
 

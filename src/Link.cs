@@ -136,13 +136,13 @@ namespace Ekranik
                 {
                     if (fresh)
                     {
-                        if (rend == null) rend = new Renderer();
+                        if (rend == null) rend = new Renderer { Paced = true };
                         if (bmp == null || bmp.Width != t.Width || bmp.Height != t.Height)
                         {
                             lock (Renderer.Gdi) { if (g != null) { g.Dispose(); bmp.Dispose(); } bmp = new Bitmap(t.Width, t.Height, PixelFormat.Format32bppPArgb); g = Graphics.FromImage(bmp); }
                             frame = new ushort[t.Width * t.Height]; shown = null; sentOri = -1; jump = true;
                         }
-                        animated = Renderer.NeedsAnimation(t); if (t.Id != lastId) { lastId = t.Id; jump = true; }
+                        animated = Renderer.NeedsAnimation(t); if (t.Id != lastId) { lastId = t.Id; jump = true; due.Clear(); }
                     }
                     if (drop) { drop = false; Close(); State = LinkState.Searching; nextTry = 0; }
                     if (port == null)
@@ -206,6 +206,7 @@ namespace Ekranik
                     }
                     if (testWanted) { testWanted = false; RunTest(frame, t.Width, t.Height, sw); shown = null; continue; }
                     if (left) continue;
+                    if (total < Rate * .15) Glitch(rend, bmp, g, t, frame, sw);
                     int used = (int)(sw.ElapsedMilliseconds - t0);
                     // animacja tak szybko, jak pozwala łącze (do 20 klatek/s), reszta raz na sekundę tuż po zmianie sekundy
                     int wait = animated ? Math.Max(5, 50 - used) : Math.Min(1010 - DateTime.Now.Millisecond, Math.Max(5, rend.NextMs - (rend.NextMs <= 100 ? used : 0)));
@@ -220,6 +221,47 @@ namespace Ekranik
             try { if (port != null) Cmd(OFF, 0); } catch { }
             Close();
             if (rend != null) rend.Dispose();
+        }
+
+        // ---------- zakłócenia napisów ----------
+
+        readonly Dictionary<int, long> due = new Dictionary<int, long>(); int bursts;
+        /// Ekran rysuje to, co dostaje, w chwili, gdy dostaje, więc klatki nie mogą iść według zegara. Seria jest liczona z góry
+        /// i mieści się w możliwościach łącza; następna klatka rusza, gdy poprzednia dotarła i chwilę postała. Reszta ekranu wtedy czeka.
+        void Glitch(Renderer rend, Bitmap bmp, Graphics g, Theme t, ushort[] frame, Stopwatch sw)
+        {
+            const int send = 70, stay = 85;
+            long now = sw.ElapsedMilliseconds; int pick = -1;
+            for (int i = 0; i < t.Items.Count; i++)
+            {
+                var x = t.Items[i]; if (x.Fx != 3 || (x.Kind != Kind.Text && x.Kind != Kind.Value)) continue; long at;
+                if (!due.TryGetValue(i, out at) || at > now + 61000) { due[i] = now + 2000; continue; }
+                if (now >= at && (pick < 0 || at < due[pick])) pick = i;
+            }
+            // tylko tuż po zmianie sekundy: seria kończy się, zanim zmienią się kolejne wartości
+            if (pick < 0 || DateTime.Now.Millisecond > 300) return;
+            var e = t.Items[pick]; due[pick] = now + Math.Max(3, e.Seconds) * 1000L - 300;
+            int w = t.Width, h = t.Height, wide = Math.Max(20, Math.Min(w, e.W + Renderer.Burst.Reach(e)));
+            var b = new Renderer.Burst(e, ++bursts, (int)(Rate * send / 1000 / 2 / wide)); var steps = new List<ushort[]>();
+            try
+            {
+                for (b.Frame = 0; b.Frame < Renderer.Burst.Frames; b.Frame++) { rend.Play = b; var f = new ushort[frame.Length]; lock (Renderer.Gdi) { rend.Draw(g, t, data); g.Flush(); To565(bmp, f); } steps.Add(f); }
+            }
+            finally { rend.Play = null; }
+            steps.Add(frame); // na koniec czysty napis
+            foreach (var f in steps)
+            {
+                if (stop || drop || asleep || themeNew) break; long sent = sw.ElapsedMilliseconds;
+                foreach (var band in b.Bands) { var q = Changed(f, w, h, band); if (q.Width > 0) Put(f, w, q, sw); }
+                if (f != frame) { int rest = (int)Math.Max(stay, send + stay - (sw.ElapsedMilliseconds - sent)); Thread.Sleep(rest); }
+            }
+        }
+        /// Najmniejszy prostokąt w tym pasie, który różni się od tego, co ekran już pokazuje.
+        Rectangle Changed(ushort[] f, int w, int h, Rectangle band)
+        {
+            band.Intersect(new Rectangle(0, 0, w, h)); int x0 = w, x1 = -1, y0 = h, y1 = -1;
+            for (int y = band.Y; y < band.Bottom; y++) for (int x = band.X; x < band.Right; x++) if (f[y * w + x] != shown[y * w + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y; }
+            return x1 < 0 ? Rectangle.Empty : Rectangle.FromLTRB(x0, y0, x1 + 1, y1 + 1);
         }
 
         bool Open(string cfg)

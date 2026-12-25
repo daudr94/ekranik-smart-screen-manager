@@ -1,9 +1,9 @@
 {
-  "wersja": "1.19.0.0",
-  "plik": "Ekranik-1.19.0.0.exe",
-  "sha256": "43d5421bf211e7e95c34b251c918769ee6721c3b03a7e9c900dbd9fecfb2513b",
-  "rozmiar": 11778560,
-  "zmiany": "Nowy motyw Neonowe miasto w czterech kolorach. Nowe opcje dla każdego motywu: efekty napisów (poświata, rozszczepienie barw, zakłócenia), ścięte rogi, ramki, pasy ostrzegawcze i paski z klocków.",
-  "zmiany_en": "New Neon city theme in four colors. New options for every theme: text effects (glow, color split, glitch), cut corners, frames, hazard stripes and segmented bars.",
-  "zmiany_zh": "新增“霓虹都市”主题，提供四种配色。所有主题均可使用新选项：文字特效（光晕、色彩分离、故障）、切角、边框、警示条纹和分段进度条。"
+  "wersja": "1.19.1.0",
+  "plik": "Ekranik-1.19.1.0.exe",
+  "sha256": "331cfb031dcebf1e9318ff30c1827e21b03d0d41b5877c46a35539615d292292",
+  "rozmiar": 11780096,
+  "zmiany": "Płynniejsze zakłócenia napisów: tempo animacji dopasowuje się do szybkości połączenia z ekranem.",
+  "zmiany_en": "Smoother text glitch: the animation now follows the speed of the connection to the screen.",
+  "zmiany_zh": "文字故障效果更流畅：动画节奏会根据屏幕连接速度自动调整。"
 }

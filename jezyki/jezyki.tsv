@@ -385,9 +385,7 @@ Liczba klocków (0 = ciągły)	Segments (0 = solid)	分段数（0 = 连续）
 Wielkość ścięcia	Cut size	切角大小
 Razem z innymi elementami	Together with other elements	与其他元素同步
 Gra muzyka	Music is playing	正在播放音乐
-Gra na pełnym ekranie	Full-screen game	全屏游戏
  od 	 from 	 高于 
-Wybierz program	Choose an app	选择程序
  na wierzchu	 in front	 在最前
  działa	 is running	 正在运行
 dni robocze	weekdays	工作日
@@ -410,18 +408,14 @@ wymagane wszystkie	all are required	需全部满足
 Bez włączonego warunku ten motyw się nie pokaże.	Without an enabled condition this theme won't show.	没有启用的条件，此主题不会显示。
 Warunek	Condition	条件
 Obciążenie lub temperatura	Load or temperature	占用率或温度
-Wybrany program	Selected app	指定程序
 Godziny i dni	Hours and days	时间和日期
 Liczy się każdy odtwarzacz, który Windows pokazuje przy suwaku głośności, także film w przeglądarce.	Counts any player that Windows shows by the volume slider, including browser video.	包括 Windows 音量面板中显示的所有播放器，浏览器视频也算在内。
 Znika po pauzie dłuższej niż	Disappears after a pause longer than	暂停超过此时间后消失
-Gra to program na pełnym ekranie, przy którym pracuje karta graficzna. Po wyjściu motyw zostaje jeszcze 20 s, więc Alt+Tab go nie zmienia.	A game is a full-screen app that keeps the graphics card busy. The theme stays for 20 s after you leave, so Alt+Tab doesn't change it.	游戏是指占用显卡的全屏程序。离开后主题会再保留 20 秒，因此 Alt+Tab 不会触发切换。
-Zawsze traktuj jako grę (np. gry w oknie)	Always treat as a game (e.g. windowed games)	始终视为游戏（例如窗口化游戏）
 Nigdy nie traktuj jako gry	Never treat as a game	从不视为游戏
 Odczyt	Reading	读数
 Od wartości	From value	阈值
 Utrzymuje się przez	Lasts for	持续时间
 Motyw znika, gdy wartość spadnie wyraźnie poniżej progu na 20 s.	The theme disappears when the value stays clearly below the threshold for 20 s.	数值明显低于阈值并持续 20 秒后，主题会消失。
-Nazwa programu, np. photoshop	App name, e.g. photoshop	程序名称，例如 photoshop
 Tylko gdy jest na wierzchu	Only when it is in front	仅当在最前时
 Od i do, np. 22:00 i 7:00	From and to, e.g. 22:00 and 7:00	起止时间，例如 22:00 和 7:00
 Wpisz godzinę w postaci 22:00.	Enter the time as 22:00.	请按 22:00 的格式输入时间。
@@ -438,7 +432,6 @@ To nie gra.	It is not a game.	不是游戏。
  Karta: 	 Graphics: 	 显卡：
 , pełny ekran	, full screen	，全屏
 , w oknie	, windowed	，窗口
-Nie ma otwartych okien	No open windows	没有打开的窗口
 Automatycznie	Automatic	自动
 Czeka, aż skończysz zmiany	Waiting until you finish editing	等待您完成编辑
 Nic nie pasuje	Nothing matches	无匹配项
@@ -475,3 +468,35 @@ Przywróć wzór	Restore template	恢复示例
 Przywrócić wzór? Zmiany w nim przepadną.	Restore the template? Your changes to it will be lost.	要恢复示例吗？您对它的更改将丢失。
 To wzór, który zawsze tu jest. Pokaz przejdzie po kolei przez wszystkie motywy. Powiel zrobi z niego Twój własny zestaw.	This template is always here. Demo steps through all its themes. Duplicate turns it into your own set.	此示例始终保留。“演示”会依次展示所有主题，“复制”可将其变成您自己的组合。
  lub 	 or 	 或 
+Działają w tle	Running in the background	在后台运行
+Gotowe. Zaloguj się ponownie do Windows	Done. Sign out of Windows and back in	完成。请注销并重新登录 Windows
+Gotowy. Dodaj do motywu element z odczytem „Klatki na sekundę”. Pomiar rusza sam, gdy grasz.	Ready. Add an item with the “Frames per second” reading to a theme. Measuring starts by itself when you play.	已就绪。在主题中添加“每秒帧数”读数的元素即可，玩游戏时会自动开始测量。
+Gra jest uruchomiona	A game is running	游戏正在运行
+Gram w grę	Playing a game	正在玩游戏
+Gry na tym komputerze	Games on this PC	此电脑上的游戏
+Gry z tego komputera Ekranik zna sam: ze Steama, Epic Games, GOG, Ubisoft, Xbox i z listy gier Windows. Inne rozpoznaje po pełnym ekranie i pracy karty graficznej.	Ekranik already knows the games on this PC from Steam, Epic Games, GOG, Ubisoft, Xbox and the Windows game list. It recognizes others by full screen and a busy graphics card.	Ekranik 会自动识别此电脑上来自 Steam、Epic Games、GOG、Ubisoft、Xbox 以及 Windows 游戏列表的游戏。其他游戏通过全屏和显卡占用来识别。
+Klatki liczy dołączony program PresentMon firmy Intel. Czyta zdarzenia Windows i nie zmienia nic w grze. Niektóre gry z ochroną przed oszustwami mogą go zablokować, wtedy zobaczysz kreskę.	Frames are counted by the bundled PresentMon tool from Intel. It reads Windows events and changes nothing in the game. Some games with anti-cheat may block it; you will then see a dash.	帧数由随附的 Intel PresentMon 工具统计。它读取 Windows 事件，不会更改游戏中的任何内容。某些带反作弊的游戏可能会阻止它，此时会显示短横线。
+Licznik FPS	FPS counter	FPS 计数器
+Nie udało się. Spróbuj ponownie	That didn't work. Try again	未成功，请重试
+Obie listy działają we wszystkich zestawach.	Both lists apply to all sets.	这两个列表对所有方案生效。
+Programy	Apps	程序
+Programy z menu Start	Apps from the Start menu	“开始”菜单中的程序
+Spoza listy	Not on the list	不在列表中
+Szukaj albo wpisz nazwę programu	Search or type an app name	搜索或输入程序名称
+Szukam programów…	Looking for apps…	正在查找程序…
+Tylko gdy gra jest na wierzchu	Only when the game is in front	仅当游戏在最前面时
+Uruchomione teraz	Running now	正在运行
+Windows pozwala mierzyć klatki tylko wybranym kontom. Jeden przycisk doda Twoje, a Windows zapyta o zgodę. Zadziała po ponownym zalogowaniu do Windows.	Windows lets only selected accounts measure frames. One button adds yours, and Windows will ask for permission. It works after you sign out of Windows and back in.	Windows 只允许特定帐户测量帧数。点击一个按钮即可添加您的帐户，Windows 会请求许可。注销并重新登录 Windows 后生效。
+Wskaż plik…	Choose a file…	选择文件…
+Wybierz programy	Choose apps	选择程序
+Wybierz…	Choose…	选择…
+Wybrane	Selected	已选择
+Wybrane programy	Selected apps	所选程序
+Wystarczy dowolny z zaznaczonych	Any of the selected apps is enough	任意一个所选程序即可
+Włącz licznik FPS	Turn on the FPS counter	启用 FPS 计数器
+Zawsze traktuj jako grę	Always treat as a game	始终视为游戏
+Zaznaczone: 	Selected: 	已选：
+działa	running	运行中
+Gry	Games	游戏
+Klatki na sekundę (FPS)	Frames per second (FPS)	每秒帧数 (FPS)
+Najwolniejszy 1% klatek (1% low)	Slowest 1% of frames (1% low)	最慢的 1% 帧 (1% low)

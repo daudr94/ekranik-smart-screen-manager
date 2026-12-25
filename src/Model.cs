@@ -247,6 +247,8 @@ namespace Ekranik
             N("gpu.power", "Karta graficzna", "Pobór mocy karty", "W", 400, 186);
             N("gpu.vram", "Karta graficzna", "Zajęta pamięć karty", "%", 100, 47);
             N("gpu.vramgb", "Karta graficzna", "Zajęta pamięć karty (GB)", "GB", 24, 5.6, 1);
+            N("fps.now", "Gry", "Klatki na sekundę (FPS)", "FPS", 144, 117);
+            N("fps.low", "Gry", "Najwolniejszy 1% klatek (1% low)", "FPS", 144, 84);
             N("ram.load", "Pamięć RAM", "Zajęty RAM", "%", 100, 51);
             N("ram.used", "Pamięć RAM", "Zajęty RAM (GB)", "GB", 64, 16.3, 1);
             N("ram.free", "Pamięć RAM", "Wolny RAM (GB)", "GB", 64, 15.6, 1);

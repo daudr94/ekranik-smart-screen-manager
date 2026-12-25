@@ -14,7 +14,7 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Ekranik")]
 [assembly: AssemblyCompany("Ekranik")]
 [assembly: AssemblyDescription("App for the Turing Smart Screen 3.5\"")]
-[assembly: AssemblyVersion("1.24.0.0")]
+[assembly: AssemblyVersion("1.25.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2", FrameworkDisplayName = ".NET Framework 4.7.2")]
 
 namespace Ekranik
@@ -43,6 +43,7 @@ namespace Ekranik
                 }
             };
             if (args.Length > 1 && args[0] == "--render") { if (args.Length > 2) L.Set(args[2]); Dev.RenderAll(args[1]); return; }
+            if (args.Length == 2 && args[0] == "--fps") { Environment.ExitCode = Admin.AllowTrace(args[1]); return; }
             Store.ChooseLanguage(); Store.Backup();
             bool first; var mutex = OneMutex(out first); var show = Signal("pokaz");
             if (!first)
@@ -175,9 +176,19 @@ namespace Ekranik
         {
             if (FolderOf(t) == s.Id) return t; var c = t.Copy(); c.Id = Store.NewId(); c.Stock = t.BuiltIn ? t.Id : t.Stock; c.BuiltIn = false; c.Folder = s.Id; c.Touched = false; Themes.Add(c); Store.Save(c); return c;
         }
+        /// Raz: osobne warunki "program A", "program B" w jednej pozycji, gdzie wystarczy dowolny, stają się jednym z listą. Działa tak samo.
+        void Join()
+        {
+            if (Sets.Joined) return; Sets.Joined = true;
+            foreach (var c in Sets.Sets.SelectMany(s => s.All).Where(c => c.Any))
+                foreach (var g in c.Rules.Where(r => r.Kind == When.App && !r.Off && Rule.Keys(r.Source).Count > 0).GroupBy(r => r.Front).Where(g => g.Count() > 1).ToList())
+                { var l = g.ToList(); l[0].Source = string.Join("|", l.SelectMany(r => Rule.Keys(r.Source)).Distinct().ToArray()); foreach (var r in l.Skip(1)) c.Rules.Remove(r); }
+            Store.Save(Sets);
+        }
         /// Zestawy sprzed wersji 1.23 wskazywały oryginały. Dostają kopie, razem ze zmianami, a oryginały wracają do swoich folderów.
         void Adopt()
         {
+            Join();
             Template(false);
             foreach (var t in Themes) if (!t.BuiltIn && !string.IsNullOrEmpty(t.Folder) && !Sets.Sets.Any(s => s.Id == t.Folder)) { t.Folder = ""; Store.Save(t); }
             bool any = false;
@@ -235,9 +246,9 @@ namespace Ekranik
         void Needs()
         {
             var a = Auto; var sets = new[] { a, inspected }.Where(s => s != null).Distinct().ToList(); var rules = sets.SelectMany(s => s.Cases).SelectMany(c => c.Rules).Where(r => !r.Off || inspected != null).ToList();
-            Eyes.WantRunning = rules.Any(r => r.Kind == When.App && !r.Front); Eyes.Games = Sets.Games; Eyes.NotGames = Sets.NotGames; Data.SetExtra(rules.SelectMany(r => r.Needs()));
+            Eyes.WantRunning = rules.Any(r => (r.Kind == When.App || r.Kind == When.Game) && !r.Front); Eyes.WantGames = rules.Any(r => r.Kind == When.Game); Eyes.Games = Sets.Games; Eyes.NotGames = Sets.NotGames; Data.SetExtra(rules.SelectMany(r => r.Needs()));
             // dane wszystkich motywów zestawu są gotowe, zanim motyw się pokaże
-            Data.SetNeeds(new[] { Current }.Concat(a == null ? new Theme[0] : Themes.Where(t => a.Has(t.Id))).Distinct().ToArray()); Eyes.On = sets.Count > 0;
+            Data.SetNeeds(new[] { Current }.Concat(a == null ? new Theme[0] : Themes.Where(t => a.Has(t.Id))).Distinct().ToArray()); bool fps = Data.Wants("fps."), wake = fps && !Eyes.On; Eyes.WantFps = fps; Eyes.On = sets.Count > 0 || fps; if (wake) Eyes.Wake();
         }
         public void SetsChanged(bool list = true) { Store.Save(Sets); Needs(); if (list && win != null) win.SetsChanged(); }
         public void SetAuto(ThemeSet s) { Sets.Active = s == null ? "" : s.Id; boss.Reset(); AutoState = s == null ? "" : L.T("Automatycznie"); touched = double.NegativeInfinity; if (s == null) { Cfg.ThemeId = Current.Id; Store.Save(Cfg); } SetsChanged(); Eyes.Wake(); }
@@ -480,6 +491,12 @@ namespace Ekranik
         {
             try { Process.Start(new ProcessStartInfo(Application.ExecutablePath, args) { Verb = "runas", UseShellExecute = true }); return true; }
             catch { return false; } // użytkownik kliknął „Nie”
+        }
+        /// Uruchamia tę kopię programu jako administrator i czeka na wynik. -1: użytkownik odmówił.
+        public static int ElevateWait(string args)
+        {
+            try { using (var p = Process.Start(new ProcessStartInfo(Application.ExecutablePath, args) { Verb = "runas", UseShellExecute = true })) { p.WaitForExit(); return p.ExitCode; } }
+            catch { return -1; }
         }
         /// Jedno kliknięcie: zgoda Windows, sterownik, ponowny start z temperaturą procesora.
         public bool EnableCpuTemp() { return Elevate("--restart --temp"); }
@@ -1028,6 +1045,19 @@ namespace Ekranik
                 Note(L.T("Do jej odczytu potrzebny jest sterownik PawnIO. Jeden przycisk zainstaluje go i uruchomi Ekranik ponownie jako administrator. Windows zapyta o zgodę."));
                 Put(new Btn(L.T("Włącz temperaturę procesora"), () => { if (app.EnableCpuTemp()) { DialogResult = DialogResult.OK; Close(); app.Quit(); } }) { Primary = true }, U(32)); y += U(38);
             }
+
+            Head(L.T("Licznik FPS"));
+            if (Admin.CanTrace) Note(L.T("Gotowy. Dodaj do motywu element z odczytem „Klatki na sekundę”. Pomiar rusza sam, gdy grasz."));
+            else
+            {
+                Note(L.T("Windows pozwala mierzyć klatki tylko wybranym kontom. Jeden przycisk doda Twoje, a Windows zapyta o zgodę. Zadziała po ponownym zalogowaniu do Windows."));
+                Btn fb = null; fb = new Btn(L.T("Włącz licznik FPS"), () =>
+                {
+                    fb.Enabled = false; string sid = System.Security.Principal.WindowsIdentity.GetCurrent().User.Value;
+                    ThreadPool.QueueUserWorkItem(_ => { int r = App.ElevateWait("--fps " + sid); try { BeginInvoke((Action)(() => { if (fb.IsDisposed) return; fb.Text = r == 0 ? L.T("Gotowe. Zaloguj się ponownie do Windows") : L.T("Nie udało się. Spróbuj ponownie"); fb.Enabled = r != 0; })); } catch { } });
+                }) { Primary = true }; Put(fb, U(32)); y += U(38);
+            }
+            Note(L.T("Klatki liczy dołączony program PresentMon firmy Intel. Czyta zdarzenia Windows i nie zmienia nic w grze. Niektóre gry z ochroną przed oszustwami mogą go zablokować, wtedy zobaczysz kreskę."));
 
             if (LiveData.SensorsOff) { Note(L.T("Odczyty karty graficznej są wyłączone, bo przy poprzednim uruchomieniu nie dokończyły się poprawnie.")); Put(new Btn(L.T("Spróbuj ponownie po restarcie programu"), () => { LiveData.SensorsRetry(); LiveData.SensorsOff = false; Rebuild(); }), U(32)); y += U(38); }
 

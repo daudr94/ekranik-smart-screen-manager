@@ -182,21 +182,17 @@ namespace Ekranik
             app = a; r = rule; Text = L.T("Warunek"); Icon = App.AppIcon(); BackColor = Ui.Side; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false; StartPosition = FormStartPosition.CenterParent; ShowInTaskbar = false; AutoScaleMode = AutoScaleMode.None; Ui.DarkTitle(this); KeyPreview = true; KeyDown += (q, e) => { if (e.KeyCode == Keys.Escape) { e.Handled = true; Close(); } };
             tm.Tick += (s, e) => Live(); tm.Start(); FormClosed += (s, e) => tm.Dispose(); Build();
         }
-        public static string KindName(When k) { switch (k) { case When.Music: return L.T("Gra muzyka"); case When.Game: return L.T("Gra na pełnym ekranie"); case When.Load: return L.T("Obciążenie lub temperatura"); case When.App: return L.T("Wybrany program"); case When.Time: return L.T("Godziny i dni"); default: return L.T("Nowa wiadomość"); } }
+        public static string KindName(When k) { switch (k) { case When.Music: return L.T("Gra muzyka"); case When.Game: return L.T("Gram w grę"); case When.Load: return L.T("Obciążenie lub temperatura"); case When.App: return L.T("Wybrane programy"); case When.Time: return L.T("Godziny i dni"); default: return L.T("Nowa wiadomość"); } }
         void Put(Control c, int h, int x = 0, int w = 0) { c.SetBounds(U(22) + x, y, w > 0 ? w : U(400), h); Controls.Add(c); }
         void Label(string s) { y += U(4); Put(new Lbl(s, 14), U(18)); y += U(21); }
         void Note(string s) { var l = new Lbl(s, 14) { Wrap = true }; int h = l.Fit(U(400)); Put(l, h); y += h + U(8); }
         void Slide(string name, int min, int max, int v, string suffix, Action<int> set) { y += U(4); var l = new Lbl(name + ": " + v + suffix, 14); Put(l, U(18)); y += U(20); Put(new Slider(min, max, Math.Max(min, Math.Min(max, v)), x => { l.Text = name + ": " + x + suffix; set(x); app.SetsChanged(false); }), U(26)); y += U(32); }
+        void Front(string text) { Put(new Toggle(text, r.Front, v => { r.Front = v; app.SetsChanged(false); }), U(30)); y += U(36); }
         void Again() { app.SetsChanged(false); BeginInvoke((Action)(() => { var old = Controls.Cast<Control>().ToArray(); Controls.Clear(); Build(); foreach (var o in old) o.Dispose(); })); }
-        void Windows(Control under, Action<string> got)
+        /// Przycisk z listą wybranych programów; otwiera okno z polami wyboru.
+        void Chooser(string title, string window, Func<string> get, Action<string> set)
         {
-            var m = new DarkMenu(); var seen = new SortedDictionary<string, string>();
-            foreach (var p in Process.GetProcesses()) { try { if (p.MainWindowHandle != IntPtr.Zero && p.MainWindowTitle != "") seen[p.ProcessName.ToLowerInvariant()] = p.MainWindowTitle; } catch { } finally { p.Dispose(); } }
-            seen.Remove("ekranik"); foreach (var k in seen) { string n = k.Key, t = k.Value.Length > 40 ? k.Value.Substring(0, 40) + "…" : k.Value; m.Item(n + "   " + t, () => got(n)); } if (seen.Count == 0) m.Item(L.T("Nie ma otwartych okien"), null).Enabled = false; m.Under(under);
-        }
-        void Names(string title, Func<string> get, Action<string> set)
-        {
-            Label(title); var f = new Field(get(), v => { set(v); app.SetsChanged(false); }); Put(f, U(32), 0, U(290)); Btn b = null; b = new Btn(L.T("Wybierz"), () => Windows(b, n => { f.Box.Text = f.Box.Text.Trim() == "" ? n : f.Box.Text.TrimEnd(' ', ',') + ", " + n; })); Put(b, U(32), U(298), U(102)); y += U(40);
+            Label(title); string n = Rule.Names(get()); Put(new Btn(n == "" ? L.T("Wybierz…") : n, () => { using (var f = new PickForm(window, Rule.Keys(get()), k => { set(string.Join("|", k.ToArray())); app.SetsChanged(false); })) f.ShowDialog(this); Again(); }) { Left = true, Arrow = true }, U(32)); y += U(40);
         }
 
         void Build()
@@ -207,14 +203,15 @@ namespace Ekranik
                 case When.Music:
                     Note(L.T("Liczy się każdy odtwarzacz, który Windows pokazuje przy suwaku głośności, także film w przeglądarce.")); Slide(L.T("Znika po pauzie dłuższej niż"), 5, 300, r.Seconds, L.T(" s"), v => r.Seconds = v); break;
                 case When.Game:
-                    Note(L.T("Gra to program na pełnym ekranie, przy którym pracuje karta graficzna. Po wyjściu motyw zostaje jeszcze 20 s, więc Alt+Tab go nie zmienia.")); Names(L.T("Zawsze traktuj jako grę (np. gry w oknie)"), () => app.Sets.Games, v => app.Sets.Games = v); Names(L.T("Nigdy nie traktuj jako gry"), () => app.Sets.NotGames, v => app.Sets.NotGames = v); break;
+                    Note(L.T("Gry z tego komputera Ekranik zna sam: ze Steama, Epic Games, GOG, Ubisoft, Xbox i z listy gier Windows. Inne rozpoznaje po pełnym ekranie i pracy karty graficznej."));
+                    Front(L.T("Tylko gdy gra jest na wierzchu"));
+                    Chooser(L.T("Zawsze traktuj jako grę"), L.T("Zawsze traktuj jako grę"), () => app.Sets.Games, v => app.Sets.Games = v); Chooser(L.T("Nigdy nie traktuj jako gry"), L.T("Nigdy nie traktuj jako gry"), () => app.Sets.NotGames, v => app.Sets.NotGames = v); Note(L.T("Obie listy działają we wszystkich zestawach.")); break;
                 case When.Load:
                     Label(L.T("Odczyt")); Btn src = null; var so = Sources.Get(r.Source); src = new Btn(so == null ? "" : so.Name, () => { var m = new DarkMenu(); foreach (var id in new[] { "gpu.load", "gpu.temp", "cpu.load", "cpu.temp", "ram.load" }) { var q = id; m.Item(Sources.Get(id).Name, () => { r.Source = q; Again(); }, r.Source == q); } m.Under(src); }) { Left = true, Arrow = true }; Put(src, U(32)); y += U(38);
                     if (r.Source == "cpu.temp" && !(Admin.IsAdmin && Admin.PawnIo)) Note(L.T("Włącz ten odczyt w Ustawieniach, jednym przyciskiem."));
                     Slide(L.T("Od wartości"), 10, 100, r.Value, so == null ? "" : " " + so.Unit, v => r.Value = v); Slide(L.T("Utrzymuje się przez"), 1, 60, r.Seconds, L.T(" s"), v => r.Seconds = v); Note(L.T("Motyw znika, gdy wartość spadnie wyraźnie poniżej progu na 20 s.")); break;
                 case When.App:
-                    Label(L.T("Nazwa programu, np. photoshop")); var f = new Field(r.Source, v => { r.Source = Facts.Exe(v); app.SetsChanged(false); }); Put(f, U(32), 0, U(290)); Btn b = null; b = new Btn(L.T("Wybierz"), () => Windows(b, n => f.Box.Text = n)); Put(b, U(32), U(298), U(102)); y += U(40);
-                    Put(new Toggle(L.T("Tylko gdy jest na wierzchu"), r.Front, v => { r.Front = v; app.SetsChanged(false); }), U(30)); y += U(36); break;
+                    Chooser(L.T("Wystarczy dowolny z zaznaczonych"), L.T("Wybierz programy"), () => r.Source, v => r.Source = v); Front(L.T("Tylko gdy jest na wierzchu")); break;
                 case When.Time:
                     Label(L.T("Od i do, np. 22:00 i 7:00")); Lbl bad = null; Action check = () => { int q; bool ok = Rule.Clock(r.From, out q) && Rule.Clock(r.To, out q); bad.Text = ok ? "" : L.T("Wpisz godzinę w postaci 22:00."); };
                     Put(new Field(r.From, v => { r.From = v.Trim(); check(); app.SetsChanged(false); }), U(32), 0, U(120)); Put(new Field(r.To, v => { r.To = v.Trim(); check(); app.SetsChanged(false); }), U(32), U(130), U(120)); bad = new Lbl("", 14) { Tint = Ui.Bad }; Put(bad, U(32), U(260), U(140)); bad.Wrap = true; y += U(40); check();
@@ -230,7 +227,7 @@ namespace Ekranik
         {
             var f = app.Facts; if (f == null || live == null || live.IsDisposed) return; bool on = r.Now(f, false); string s = on ? L.T("Teraz spełniony") : L.T("Teraz niespełniony"); double v;
             if (r.Kind == When.Load && f.Nums.TryGetValue(r.Source, out v)) s += ": " + (double.IsNaN(v) ? L.T("brak odczytu") : Math.Round(v) + " " + Sources.Get(r.Source).Unit);
-            var o = app.FactsOther; if ((r.Kind == When.Game || r.Kind == When.App) && o != null && o.Front != "") { double gl; s = L.T("Ostatnio na wierzchu: ") + o.Front + ". " + (r.Kind == When.App ? "" : (o.Game ? L.T("To gra.") : L.T("To nie gra.")) + (o.Nums.TryGetValue("gpu.load", out gl) && !double.IsNaN(gl) ? L.T(" Karta: ") + Math.Round(gl) + "%" : "") + (o.Full ? L.T(", pełny ekran") : L.T(", w oknie"))); }
+            var o = app.FactsOther; if ((r.Kind == When.Game || r.Kind == When.App) && o != null && o.Front != "") { double gl; s = L.T("Ostatnio na wierzchu: ") + o.Front + ". " + (r.Kind == When.App ? "" : (o.Game ? L.T("To gra.") : L.T("To nie gra.")) + (o.Nums.TryGetValue("gpu.load", out gl) && !double.IsNaN(gl) ? L.T(" Karta: ") + Math.Round(gl) + "%" + (o.Full ? L.T(", pełny ekran") : L.T(", w oknie")) : "")); }
             if (live.Text != s) live.Text = s; live.Tint = on ? Ui.Good : Ui.Dim;
         }
     }

@@ -1,9 +1,9 @@
 {
-  "wersja": "1.24.0.0",
-  "plik": "Ekranik-1.24.0.0.exe",
-  "sha256": "6e2aecc5875effeefd11af08fc4ea7433cc9079f93f3ae7b0a206c51ec348ae0",
-  "rozmiar": 11855360,
-  "zmiany": "Wbudowany zestaw Neon: wzór, zawsze na liście, z przyciskiem Pokaz, który przechodzi przez wszystkie motywy. Dwa nowe motywy: Neon: wiadomości i Neon: noc. Każdy zestaw można powielić.",
-  "zmiany_en": "Built-in Neon: template set, always on the list, with a Demo button that steps through all its themes. Two new themes: Neon: messages and Neon: night. Any set can be duplicated.",
-  "zmiany_zh": "内置“霓虹：示例”组合始终在列表中，点击“演示”可依次查看所有主题。新增两个主题：“霓虹：消息”和“霓虹：夜间”。任何组合都可以复制。"
+  "wersja": "1.25.0.0",
+  "plik": "Ekranik-1.25.0.0.exe",
+  "sha256": "9d6e702b24edb53d3d2ed6a4b553d3c7f85a1b9f621e4b5df90118ea6294069c",
+  "rozmiar": 12845568,
+  "zmiany": "Lepsze wykrywanie gier: Ekranik sam zna gry ze Steama, Epic Games, GOG, Ubisoft i Xbox, także w oknie. Jeden warunek obejmuje teraz wiele programów, a na liście z polami wyboru są też te, które nie działają. Nowy odczyt: FPS i 1% low.",
+  "zmiany_en": "Better game detection: Ekranik already knows your games from Steam, Epic Games, GOG, Ubisoft and Xbox, windowed ones too. One condition can now cover many apps, picked from a list with checkboxes that includes apps that aren't running. New readings: FPS and 1% low.",
+  "zmiany_zh": "更好的游戏识别：Ekranik 会自动识别 Steam、Epic Games、GOG、Ubisoft 和 Xbox 的游戏，包括窗口化游戏。一个条件现在可以包含多个程序，可在复选列表中选择，未运行的程序也会列出。新增读数：FPS 和 1% low。"
 }

@@ -58,7 +58,7 @@ namespace Ekranik
                     case Kind.Cover: n.Add("music.cover"); break;
                     case Kind.Notify: n.Add("alert." + e.Source); break;
                 }
-            var x = extra; if (x != null) n.UnionWith(x); lock (gate) need = n;
+            var x = extra; if (x != null) n.UnionWith(x); if (n.Any(q => q.StartsWith("fps."))) n.Add("gpu.load"); lock (gate) need = n;
             wakeFast.Set(); wakeSlow.Set();
         }
         public void SetPlace(string c, double la, double lo) { lock (gate) { city = c; lat = la; lon = lo; } weatherDirty = true; wakeSlow.Set(); }
@@ -107,6 +107,8 @@ namespace Ekranik
 
         public readonly Alerts Alerts = new Alerts();
         public override Alert AlertFor(string app) { return Alerts.Get(app); }
+        public void Put(string id, double v) { Set(id, v); }
+        public bool Wants(string prefix) { return Needs(prefix); }
         void Set(string id, double v) { lock (gate) nums[id] = v; }
 
         // ---------- czujniki, co sekundę ----------
@@ -378,6 +380,21 @@ namespace Ekranik
                 try { using (var i = System.Security.Principal.WindowsIdentity.GetCurrent()) return new System.Security.Principal.WindowsPrincipal(i).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator); }
                 catch { return false; }
             }
+        }
+        /// Windows pozwala mierzyć klatki administratorom i członkom grupy „Użytkownicy dzienników wydajności”.
+        const string LogUsers = "S-1-5-32-559";
+        public static bool CanTrace { get { if (IsAdmin) return true; try { using (var i = System.Security.Principal.WindowsIdentity.GetCurrent()) return new System.Security.Principal.WindowsPrincipal(i).IsInRole(new System.Security.Principal.SecurityIdentifier(LogUsers)); } catch { return false; } } }
+        [StructLayout(LayoutKind.Sequential)] struct MEMBER { public IntPtr sid; }
+        [DllImport("netapi32.dll", CharSet = CharSet.Unicode)] static extern int NetLocalGroupAddMembers(string server, string group, int level, ref MEMBER m, int n);
+        /// Dopisuje konto do tej grupy. Wymaga administratora; działa od następnego zalogowania.
+        public static int AllowTrace(string user)
+        {
+            try
+            {
+                var u = new System.Security.Principal.SecurityIdentifier(user); string g = new System.Security.Principal.SecurityIdentifier(LogUsers).Translate(typeof(System.Security.Principal.NTAccount)).Value; g = g.Substring(g.IndexOf('\\') + 1);
+                var b = new byte[u.BinaryLength]; u.GetBinaryForm(b, 0); var m = new MEMBER { sid = Marshal.AllocHGlobal(b.Length) }; try { Marshal.Copy(b, 0, m.sid, b.Length); int r = NetLocalGroupAddMembers(null, g, 0, ref m, 1); Log.Add("Licznik FPS, dopisanie do grupy: " + r); return r == 1378 ? 0 : r; } finally { Marshal.FreeHGlobal(m.sid); }
+            }
+            catch (Exception e) { Log.Add(e); return -1; }
         }
         public static bool PawnIo
         {

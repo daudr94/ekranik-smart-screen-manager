@@ -1,0 +1,843 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.IO.Ports;
+using System.Linq;
+using System.Reflection;
+using System.Threading;
+using System.Windows.Forms;
+using Microsoft.Win32;
+
+[assembly: AssemblyTitle("Ekranik")]
+[assembly: AssemblyProduct("Ekranik")]
+[assembly: AssemblyCompany("Ekranik")]
+[assembly: AssemblyDescription("Program do ekranu Turing Smart Screen 3.5\"")]
+[assembly: AssemblyVersion("1.15.0.0")]
+[assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2", FrameworkDisplayName = ".NET Framework 4.7.2")]
+
+namespace Ekranik
+{
+    static class Program
+    {
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+
+        [STAThread]
+        static void Main(string[] args)
+        {
+            // Biblioteki są wewnątrz pliku exe.
+            var loaded = new Dictionary<string, Assembly>();
+            AppDomain.CurrentDomain.AssemblyResolve += (s, e) =>
+            {
+                string n = new AssemblyName(e.Name).Name;
+                lock (loaded)
+                {
+                    Assembly a; if (loaded.TryGetValue(n, out a)) return a;
+                    using (var r = Assembly.GetExecutingAssembly().GetManifestResourceStream(n + ".dll"))
+                    {
+                        if (r == null) return null;
+                        var b = new byte[r.Length]; int o = 0, k; while (o < b.Length && (k = r.Read(b, o, b.Length - o)) > 0) o += k;
+                        return loaded[n] = Assembly.Load(b);
+                    }
+                }
+            };
+            if (args.Length == 2 && args[0] == "--render") { Dev.RenderAll(args[1]); return; }
+            bool first; var mutex = OneMutex(out first); var show = Signal("pokaz");
+            if (!first)
+            {
+                bool got = false;
+                if (args.Contains("--restart") || args.Contains("--czekaj")) try { got = mutex.WaitOne(10000); } catch (AbandonedMutexException) { got = true; }
+                if (!got)
+                {
+                    var ok = Signal("jestem");
+                    if (show != null) show.Set();
+                    if (ok != null && ok.WaitOne(5000)) return; // działający program pokazał okno
+                    if (MessageBox.Show("Poprzednie uruchomienie Ekranika nie odpowiada. Zakończyć je i uruchomić program od nowa?", "Ekranik", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+                    int me = Process.GetCurrentProcess().Id;
+                    foreach (var p in Process.GetProcessesByName(Process.GetCurrentProcess().ProcessName)) if (p.Id != me) try { p.Kill(); p.WaitForExit(3000); } catch (Exception x) { Log.Add(x); }
+                    try { mutex.WaitOne(3000); } catch (AbandonedMutexException) { }
+                    if (show != null) show.Reset();
+                }
+            }
+            try { SetProcessDPIAware(); } catch { }
+            Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
+            Application.ThreadException += (s, e) => Fail(e.Exception, false);
+            AppDomain.CurrentDomain.UnhandledException += (s, e) => Fail(e.ExceptionObject, true);
+            Log.Add("--- Start " + Assembly.GetExecutingAssembly().GetName().Version + ", " + Environment.OSVersion + ", .NET " + Environment.Version);
+            try { System.Net.ServicePointManager.SecurityProtocol |= System.Net.SecurityProtocolType.Tls12; } catch { }
+            using (var g = Graphics.FromHwnd(IntPtr.Zero)) Ui.S = Math.Max(1, g.DpiX / 96f);
+            string sc = Environment.GetEnvironmentVariable("EKRANIK_SKALA"); if (sc != null) Ui.S = float.Parse(sc, System.Globalization.CultureInfo.InvariantCulture);
+            if (App.RunNewer(args)) return; // zainstalowana kopia jest nowsza niż ten plik
+            bool admin = Admin.IsAdmin, restarted = args.Contains("--restart");
+            if (args.Contains("--temp") && admin) CpuDriver.Enable();
+            else if (admin && Store.LoadSettings().CpuTemp) App.UpdateAdmin();
+            else if (!admin && !restarted && Admin.PawnIo && Store.LoadSettings().CpuTemp)
+            {
+                // temperatura procesora wymaga administratora; po odmowie program działa bez niej
+                bool quiet = args.Contains("--tray"); mutex.ReleaseMutex();
+                if (App.RunTask())
+                {
+                    if (quiet) return;
+                    var seen = Signal("jestem"); for (int i = 0; i < 12; i++) { if (show != null) show.Set(); if (seen == null || seen.WaitOne(1000)) return; }
+                    return;
+                }
+                if (!quiet && App.Elevate("--restart")) return;
+                try { mutex.WaitOne(3000); } catch (AbandonedMutexException) { }
+            }
+            App app;
+            try { app = new App(args.Contains("--tray"), show); }
+            catch (Exception e) { Fail(e, true); Environment.Exit(1); return; }
+            Application.Run(app);
+            GC.KeepAlive(mutex);
+        }
+
+        // Ekranik może działać jako administrator, a drugie kliknięcie ikony już nie.
+        // Bez jawnych praw dla użytkownika Windows odmówiłby dostępu do wspólnej blokady.
+        static Mutex OneMutex(out bool first)
+        {
+            const string n = @"Local\Ekranik.jeden";
+            try
+            {
+                var q = new System.Security.AccessControl.MutexSecurity();
+                q.AddAccessRule(new System.Security.AccessControl.MutexAccessRule(System.Security.Principal.WindowsIdentity.GetCurrent().User, System.Security.AccessControl.MutexRights.FullControl, System.Security.AccessControl.AccessControlType.Allow));
+                return new Mutex(true, n, out first, q);
+            }
+            catch (Exception e) { Log.Add("Blokada: " + e.Message); return new Mutex(true, n, out first); }
+        }
+        public static EventWaitHandle Signal(string name)
+        {
+            string n = @"Local\Ekranik." + name; bool fresh;
+            try
+            {
+                var q = new System.Security.AccessControl.EventWaitHandleSecurity();
+                q.AddAccessRule(new System.Security.AccessControl.EventWaitHandleAccessRule(System.Security.Principal.WindowsIdentity.GetCurrent().User, System.Security.AccessControl.EventWaitHandleRights.FullControl, System.Security.AccessControl.AccessControlType.Allow));
+                return new EventWaitHandle(false, EventResetMode.AutoReset, n, out fresh, q);
+            }
+            catch { try { return new EventWaitHandle(false, EventResetMode.AutoReset, n); } catch { return null; } }
+        }
+
+        static bool told;
+        /// Błąd nigdy nie może minąć po cichu: użytkownik widzi okno i może skopiować treść (Ctrl+C).
+        static void Fail(object e, bool fatal)
+        {
+            Log.Add(e); if (told) return; told = true;
+            string t = e.ToString(); if (t.Length > 1500) t = t.Substring(0, 1500);
+            try { MessageBox.Show((fatal ? "Ekranik musi się zamknąć przez błąd." : "Wystąpił błąd, ale Ekranik działa dalej.") + "\nNaciśnij Ctrl+C, aby skopiować tę wiadomość.\n\n" + t, "Ekranik – błąd"); } catch { }
+        }
+    }
+
+    /// Program działający przy zegarze: okno można zamknąć, ekran działa dalej.
+    public class App : ApplicationContext
+    {
+        public Settings Cfg; public List<Theme> Themes; public Theme Current; public LiveData Data; public DataView View; public ScreenLink Link;
+        readonly NotifyIcon tray; MainForm win; readonly Control ui = new Control(); volatile bool quitting; string themeSaved;
+
+        public App(bool hidden, EventWaitHandle show)
+        {
+            var h = ui.Handle;
+            Cfg = Store.LoadSettings(); Themes = Store.LoadThemes(); Current = Themes.FirstOrDefault(t => t.Id == Cfg.ThemeId) ?? Themes[0];
+            Alerts.Rules = Cfg.AlertRules.ToList(); Data = new LiveData(Cfg); Data.SetNeeds(Current); View = Environment.GetEnvironmentVariable("EKRANIK_DEMO") != null ? (DataView)Ekranik.MainForm.Demo : Data; Link = new ScreenLink(View, Current, Cfg); SetFill(); Link.Tune(Cfg.LinkChunk, Cfg.LinkBaud, Cfg.LinkRts);
+            Link.TestSaved = (c, b, r) => { Cfg.LinkChunk = c; Cfg.LinkBaud = b; Cfg.LinkRts = r; Store.Save(Cfg); };
+            tray = new NotifyIcon { Icon = AppIcon(), Text = "Ekranik", Visible = true };
+            tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) Open(); };
+            var m = new DarkMenu(); m.Opening += (s, e) => { Menu(m); e.Cancel = false; }; tray.ContextMenuStrip = m; Menu(m);
+            if (show != null) new Thread(() => { while (!quitting) if (show.WaitOne(1000)) try { ui.BeginInvoke((Action)(() => { Open(); Answer(); })); } catch { } }) { IsBackground = true }.Start();
+            try
+            {
+                SystemEvents.PowerModeChanged += (s, e) => { if (e.Mode == PowerModes.Suspend) Link.Sleep(true); if (e.Mode == PowerModes.Resume) { Link.Sleep(false); Data.SetPlace(Cfg.City, Cfg.Lat, Cfg.Lon); } };
+                SystemEvents.SessionEnding += (s, e) => Quit();
+            }
+            catch (Exception e) { Log.Add(e); }
+            if (!hidden) Open(); // najpierw okno, dopiero potem ekran i czujniki
+            Log.Add("Okno gotowe"); Data.Start(); Link.Start(); ThreadPool.QueueUserWorkItem(_ => Refresh());
+            var u = new System.Windows.Forms.Timer { Interval = 20000 }; int n = 0; u.Tick += (s, e) => { u.Interval = 60000; if (n == 1) Updater.CleanUp(); if (n++ % 720 == 0 && Cfg.AutoUpdate) CheckUpdate(false, null); }; u.Start(); // co 12 godzin
+            tray.BalloonTipClicked += (s, e) => { if (waiting != null) { var v = waiting; waiting = null; ShowUpdate(v); } };
+        }
+        NewVersion waiting; bool asking;
+        /// manual: użytkownik kliknął „Sprawdź teraz”, więc dostaje odpowiedź także wtedy, gdy nic nowego nie ma.
+        public void CheckUpdate(bool manual, Action<string> tell)
+        {
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                NewVersion v = null; string msg = null;
+                try { v = Updater.Check(); if (v == null) msg = "Masz najnowszą wersję " + Updater.Short(Updater.Mine) + "."; }
+                catch (System.Net.WebException e) { var r = e.Response as System.Net.HttpWebResponse; Log.Add("Aktualizacje: " + e.Message); msg = r != null && r.StatusCode == System.Net.HttpStatusCode.NotFound ? "Repozytorium z aktualizacjami jeszcze nie istnieje." : "Nie mogę sprawdzić. Brak połączenia z GitHubem."; }
+                catch (Exception e) { Log.Add("Aktualizacje: " + e.Message); msg = "Opis nowej wersji jest nieprawidłowy."; }
+                try
+                {
+                    ui.BeginInvoke((Action)(() =>
+                    {
+                        if (tell != null) tell(msg ?? ""); if (v == null || quitting || (!manual && Cfg.SkipVersion == v.Number.ToString())) return;
+                        if (manual || (win != null && win.Visible && Form.ActiveForm == win)) { ShowUpdate(v); return; }
+                        waiting = v; tray.ShowBalloonTip(10000, "Nowa wersja Ekranika " + Updater.Short(v.Number), "Kliknij, aby zobaczyć zmiany i zaktualizować.", ToolTipIcon.None);
+                    }));
+                }
+                catch { }
+            });
+        }
+        void ShowUpdate(NewVersion v) { if (asking) return; asking = true; waiting = null; try { using (var f = new UpdateForm(this, v)) { if (win != null && win.Visible) f.ShowDialog(Form.ActiveForm ?? win); else f.ShowDialog(); } } finally { asking = false; } }
+        public void Relaunch()
+        {
+            try { Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--restart") { UseShellExecute = false }); } catch (Exception e) { Log.Add(e); MessageBox.Show("Nowa wersja jest gotowa. Uruchom Ekranik ponownie.", "Ekranik"); }
+            Quit(); Environment.Exit(0); // otwarte okna nie mogą zatrzymać starej wersji, bo trzyma port ekranu
+        }
+        static void Answer() { try { using (var a = Program.Signal("jestem")) { a.Set(); Thread.Sleep(50); } } catch { } }
+
+        void Menu(DarkMenu m)
+        {
+            m.Items.Clear(); m.Item("Otwórz Ekranik", Open);
+            var t = m.Item("Motyw", null); foreach (var x in Themes) { var y = x; m.Item(x.Name, () => Use(y), x == Current, t); }
+            if (waiting != null) { var v = waiting; m.Item("Zaktualizuj do " + Updater.Short(v.Number) + "…", () => ShowUpdate(v)); }
+            m.Items.Add(new ToolStripSeparator()); m.Item("Zakończ", Quit);
+        }
+        public void Open()
+        {
+            if (win == null) { win = new MainForm(this); win.FormClosed += (s, e) => { win = null; Hint(); GC.Collect(); }; win.Show(); }
+            if (win.WindowState == FormWindowState.Minimized) win.WindowState = FormWindowState.Normal;
+            win.Activate();
+        }
+        void Hint()
+        {
+            if (quitting || Cfg.TrayHintShown) return; Cfg.TrayHintShown = true; Store.Save(Cfg);
+            tray.ShowBalloonTip(6000, "Ekranik działa dalej", "Znajdziesz go przy zegarze. Aby go wyłączyć, kliknij ikonę prawym przyciskiem i wybierz „Zakończ”.", ToolTipIcon.None);
+        }
+        public void SetFill() { Link.FillBlack = Cfg.FillOn && Cfg.FillBlack; Link.FillWhite = Cfg.FillOn && Cfg.FillWhite; Renderer.PureBlack = Link.FillBlack && Cfg.PureBlack; }
+        public void Use(Theme t) { Current = t; Cfg.ThemeId = t.Id; Store.Save(Cfg); Data.SetNeeds(t); Link.SetTheme(t); if (win != null) win.ThemeChanged(); }
+        public void Edited() { Data.SetNeeds(Current); Link.SetTheme(Current); }
+        public void Quit()
+        {
+            if (quitting) return; quitting = true;
+            if (win != null) win.Close();
+            tray.Visible = false; Link.Dispose(); Data.Dispose(); tray.Dispose(); ExitThread();
+        }
+
+        public static Icon AppIcon()
+        {
+            try { using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("ekranik.ico")) return new Icon(s, SystemInformation.SmallIconSize); }
+            catch (Exception e) { Log.Add(e); return SystemIcons.Application; }
+        }
+
+        // ---------- start z Windows ----------
+
+        // Autostart to zawsze zwykły wpis użytkownika, więc Windows pokazuje go w Ustawieniach > Aplikacje > Autostart
+        // i w Menedżerze zadań. Jeśli potrzebne są uprawnienia administratora, wpis uruchamia program,
+        // a ten przekazuje start zadaniu w Harmonogramie, które działa bez pytania o zgodę.
+        const string RUN = @"Software\Microsoft\Windows\CurrentVersion\Run", OFF = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run", NAME = "Ekranik", TASK = "EkranikAdministrator", OLDTASK = "Ekranik";
+        static string LocalDir { get { return Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData); } }
+        static string AdminDir { get { return Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles); } }
+        static bool HasTask(string n) { return Sch("/Query /TN " + n) == 0; }
+        /// Wpis, który istnieje i nie jest wyłączony w Ustawieniach Windows.
+        public static bool AutoStart
+        {
+            get
+            {
+                try
+                {
+                    using (var k = Registry.CurrentUser.OpenSubKey(RUN)) if (k == null || k.GetValue(NAME) == null) return HasTask(OLDTASK);
+                    using (var k = Registry.CurrentUser.OpenSubKey(OFF)) { var v = k == null ? null : k.GetValue(NAME) as byte[]; return v == null || v.Length == 0 || (v[0] & 1) == 0; }
+                }
+                catch (Exception e) { Log.Add(e); return false; }
+            }
+        }
+        public static bool SetAutoStart(bool on)
+        {
+            try
+            {
+                if (HasTask(OLDTASK)) { if (!Admin.IsAdmin) return false; Sch("/Delete /F /TN " + OLDTASK); }
+                using (var k = Registry.CurrentUser.CreateSubKey(OFF)) k.DeleteValue(NAME, false);
+                using (var k = Registry.CurrentUser.CreateSubKey(RUN))
+                {
+                    if (!on) { k.DeleteValue(NAME, false); return true; }
+                    string f = HasTask(TASK) ? Path.Combine(AdminDir, "Ekranik", "Ekranik.exe") : CopyTo(LocalDir, Application.ExecutablePath);
+                    k.SetValue(NAME, "\"" + f + "\" --tray"); return true;
+                }
+            }
+            catch (Exception e) { Log.Add(e); return false; }
+        }
+        /// Tryb administratora: kopia w Program Files (nikt bez uprawnień jej nie podmieni) i zadanie, które ją uruchamia.
+        public static bool SetAdminMode(bool on)
+        {
+            if (!Admin.IsAdmin) return false;
+            try
+            {
+                bool auto = AutoStart;
+                if (on) { if (!MakeTask(CopyTo(AdminDir, Application.ExecutablePath))) return false; } else Sch("/Delete /F /TN " + TASK);
+                if (auto) SetAutoStart(true); return true;
+            }
+            catch (Exception e) { Log.Add(e); return false; }
+        }
+        /// Po nowej wersji odświeża kopię i zadanie, a stary sposób autostartu zamienia na widoczny w Ustawieniach.
+        public static void UpdateAdmin()
+        {
+            try
+            {
+                string f = Path.Combine(AdminDir, "Ekranik", "Ekranik.exe"); var mine = Assembly.GetExecutingAssembly().GetName().Version;
+                if (HasTask(OLDTASK) || !HasTask(TASK) || !File.Exists(f) || AssemblyName.GetAssemblyName(f).Version < mine) Log.Add("Tryb administratora odświeżony: " + SetAdminMode(true));
+            }
+            catch (Exception e) { Log.Add(e); }
+        }
+        /// Start jako administrator bez pytania o zgodę, jeśli zadanie uruchamia tę samą wersję programu.
+        public static bool RunTask()
+        {
+            try
+            {
+                string f = Path.Combine(AdminDir, "Ekranik", "Ekranik.exe");
+                return File.Exists(f) && AssemblyName.GetAssemblyName(f).Version == Assembly.GetExecutingAssembly().GetName().Version && Sch("/Run /TN " + TASK) == 0;
+            }
+            catch (Exception e) { Log.Add(e); return false; }
+        }
+        /// Zadanie z pliku XML, bo domyślne ustawienia zatrzymują program po 3 dniach i na zasilaniu z baterii.
+        static bool MakeTask(string exe)
+        {
+            Func<string, string> X = System.Security.SecurityElement.Escape;
+            string user = X(System.Security.Principal.WindowsIdentity.GetCurrent().Name), f = Path.Combine(Path.GetDirectoryName(exe), "zadanie.xml");
+            File.WriteAllText(f, "<?xml version=\"1.0\" encoding=\"UTF-16\"?><Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">" +
+                "<Triggers />" +
+                "<Principals><Principal id=\"Author\"><UserId>" + user + "</UserId><LogonType>InteractiveToken</LogonType><RunLevel>HighestAvailable</RunLevel></Principal></Principals>" +
+                "<Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries><ExecutionTimeLimit>PT0S</ExecutionTimeLimit></Settings>" +
+                "<Actions Context=\"Author\"><Exec><Command>" + X(exe) + "</Command><Arguments>--tray --restart</Arguments></Exec></Actions></Task>", System.Text.Encoding.Unicode);
+            try { return Sch("/Create /F /TN " + TASK + " /XML \"" + f + "\"") == 0; } finally { File.Delete(f); }
+        }
+        public static bool RunNewer(string[] args)
+        {
+            foreach (var root in new[] { AdminDir, LocalDir })
+                try
+                {
+                    string f = Path.Combine(root, "Ekranik", "Ekranik.exe"); if (!File.Exists(f) || AssemblyName.GetAssemblyName(f).Version <= Assembly.GetExecutingAssembly().GetName().Version) continue;
+                    Process.Start(new ProcessStartInfo(f, string.Join(" ", args.Where(x => x == "--tray" || x == "--temp" || x == "--restart").Concat(new[] { "--czekaj" }).ToArray())) { UseShellExecute = false }); return true;
+                }
+                catch (Exception e) { Log.Add(e); }
+            return false;
+        }
+        /// Po uruchomieniu nowszej wersji podmienia starszą kopię, która startuje razem z Windows.
+        static void Refresh()
+        {
+            foreach (var root in new[] { Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolder.ProgramFiles })
+                try
+                {
+                    string f = Path.Combine(Environment.GetFolderPath(root), "Ekranik", "Ekranik.exe"), me = Application.ExecutablePath;
+                    if (string.Equals(f, me, StringComparison.OrdinalIgnoreCase) || !File.Exists(f)) continue;
+                    if (AssemblyName.GetAssemblyName(f).Version < Assembly.GetExecutingAssembly().GetName().Version) { CopyFile(me, f); Log.Add("Zaktualizowano kopię: " + f); }
+                }
+                catch (Exception e) { Log.Add("Aktualizacja kopii: " + e.Message); }
+        }
+        static string CopyTo(string root, string me)
+        {
+            string d = Path.Combine(root, "Ekranik"), f = Path.Combine(d, "Ekranik.exe"); Directory.CreateDirectory(d);
+            if (!string.Equals(f, me, StringComparison.OrdinalIgnoreCase)) CopyFile(me, f);
+            return f;
+        }
+        /// Kopiuje samą treść, jak instalator. File.Copy przeniósłby też znacznik "pobrano z internetu".
+        static void CopyFile(string from, string to) { using (var i = File.OpenRead(from)) using (var o = File.Create(to)) i.CopyTo(o); }
+        static int Sch(string a)
+        {
+            try { using (var p = Process.Start(new ProcessStartInfo("schtasks.exe", a) { CreateNoWindow = true, UseShellExecute = false })) { p.WaitForExit(8000); return p.HasExited ? p.ExitCode : -1; } }
+            catch { return -1; }
+        }
+        public static bool Elevate(string args)
+        {
+            try { Process.Start(new ProcessStartInfo(Application.ExecutablePath, args) { Verb = "runas", UseShellExecute = true }); return true; }
+            catch { return false; } // użytkownik kliknął „Nie”
+        }
+        /// Jedno kliknięcie: zgoda Windows, sterownik, ponowny start z temperaturą procesora.
+        public bool EnableCpuTemp() { return Elevate("--restart --temp"); }
+        public void DisableCpuTemp() { Cfg.CpuTemp = false; Store.Save(Cfg); }
+    }
+
+    static class CpuDriver
+    {
+        /// Uruchamia dołączony, niezmieniony instalator PawnIO (podpisany przez autora sterownika).
+        public static void Enable()
+        {
+            try
+            {
+                if (!Admin.PawnIo)
+                {
+                    // Program Files: zwykły program nie podmieni tam pliku przed uruchomieniem
+                    string d = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Ekranik"), f = Path.Combine(d, "PawnIO_setup.exe"); Directory.CreateDirectory(d);
+                    using (var r = Assembly.GetExecutingAssembly().GetManifestResourceStream("PawnIO_setup.exe")) using (var o = File.Create(f)) r.CopyTo(o);
+                    try
+                    {
+                        using (var p = Process.Start(new ProcessStartInfo(f, "-install -silent") { UseShellExecute = false }))
+                        {
+                            bool done = p.WaitForExit(120000); Log.Add("Instalator PawnIO: " + (done ? "kod " + p.ExitCode : "nie zakończył się w 2 minuty"));
+                            if (done && p.ExitCode == 3010) MessageBox.Show("Sterownik jest zainstalowany. Uruchom ponownie komputer, żeby zobaczyć temperaturę procesora.", "Ekranik");
+                        }
+                    }
+                    finally { try { File.Delete(f); } catch { } }
+                }
+                if (!Admin.PawnIo) { MessageBox.Show("Nie udało się zainstalować sterownika PawnIO. Reszta programu działa normalnie.\nSzczegóły są w Ustawieniach, w dzienniku błędów.", "Ekranik"); return; }
+                var s = Store.LoadSettings(); s.CpuTemp = true; Store.Save(s);
+                Log.Add("Tryb administratora: " + App.SetAdminMode(true));
+            }
+            catch (Exception e) { Log.Add(e); MessageBox.Show("Nie udało się włączyć temperatury procesora.\n" + e.Message, "Ekranik"); }
+        }
+    }
+
+    public class MainForm : Form
+    {
+        public static readonly DemoData Demo = new DemoData();
+        readonly App app; readonly Canvas canvas; readonly Panel left, right, list, mid, head; readonly FlowLayoutPanel tools;
+        readonly Lbl status, brText; readonly Slider bright; readonly Btn undo, redo, restore, gear, newBtn, more;
+        readonly System.Windows.Forms.Timer tick = new System.Windows.Forms.Timer(), save = new System.Windows.Forms.Timer();
+        readonly Stack<Theme> back = new Stack<Theme>(), fwd = new Stack<Theme>(); NumField nx, ny, nw, nh; bool dirty; string lastEdit; DateTime lastEditAt; Color statusCol = Ui.Dim;
+        Theme T { get { return app.Current; } }
+        static int U(int v) { return Ui.U(v); }
+
+        public MainForm(App a)
+        {
+            app = a; Text = "Ekranik"; Icon = App.AppIcon(); BackColor = Ui.Bg; ForeColor = Ui.Ink; Font = new Font("Segoe UI", 9); AutoScaleMode = AutoScaleMode.None; KeyPreview = true; Ui.DarkTitle(this);
+            var wa = Screen.FromPoint(Cursor.Position).WorkingArea; Size = new Size(Math.Min(wa.Width - 20, U(1240)), Math.Min(wa.Height - 20, U(800))); MinimumSize = new Size(Math.Min(U(960), wa.Width - 20), Math.Min(U(580), wa.Height - 20)); StartPosition = FormStartPosition.CenterScreen;
+
+            head = new Panel { BackColor = Ui.Side }; left = new Panel { BackColor = Ui.Side }; right = new Panel { BackColor = Ui.Side, AutoScroll = true }; list = new Panel { BackColor = Ui.Side, AutoScroll = true }; mid = new Panel { BackColor = Ui.Bg };
+            Ui.DarkScroll(right); Ui.DarkScroll(list);
+            status = new Lbl("", 15) { Tint = Ui.Ink }; gear = new Btn("Ustawienia", () => { using (var s = new SettingsForm(app)) s.ShowDialog(this); }) { Quiet = true };
+            head.Controls.AddRange(new Control[] { status, gear });
+            head.Paint += (s, e) => { lock (Renderer.Gdi) { Ui.Quality(e.Graphics); using (var b = new SolidBrush(statusCol)) e.Graphics.FillEllipse(b, U(20), head.Height / 2f - U(4), U(9), U(9)); } };
+            newBtn = new Btn("Nowy motyw", NewTheme); more = new Btn("Więcej", ThemeMenu) { Arrow = false };
+            left.Controls.AddRange(new Control[] { list, newBtn, more });
+
+            canvas = new Canvas { Data = app.View, Theme = T, Picked = BuildProps, Before = () => Snapshot(null), Moved = () => { ShowPos(); app.Edited(); Mark(); }, Commit = () => { }, Context = ElementMenu };
+            tools = new FlowLayoutPanel { BackColor = Ui.Bg, WrapContents = true };
+            tools.Controls.Add(new Lbl("Dodaj:", 15) { Tint = Ui.Dim, BackColor = Ui.Bg, Width = U(48), Height = U(32), Margin = new Padding(0, 0, U(4), U(6)) });
+            Add("Wartość", () => new Element { Kind = Kind.Value, Source = "cpu.load", W = 120, H = 44, Size = 40 });
+            Add("Pasek", () => new Element { Kind = Kind.Bar, Source = "cpu.load", W = 180, H = 12, Radius = 6 });
+            Add("Pierścień", () => new Element { Kind = Kind.Ring, Source = "gpu.load", W = 120, H = 120, Thickness = 12 });
+            Add("Wykres", () => new Element { Kind = Kind.Chart, Source = "cpu.load", W = 200, H = 90 });
+            Add("Zegar", () => new Element { Kind = Kind.Value, Source = "time", W = 200, H = 70, Size = 76 });
+            Add("Tarcza", () => new Element { Kind = Kind.Clock, W = 160, H = 160, Color2 = "#66FFFFFF" });
+            Add("Pogoda", () => new Element { Kind = Kind.WeatherIcon, Source = "0", W = 90, H = 90, Color2 = "#FFD166" });
+            Add("Kalendarz", () => new Element { Kind = Kind.Calendar, W = 210, H = 200, Size = 19, Color2 = "#99FFFFFF" });
+            Add("Okładka", () => new Element { Kind = Kind.Cover, W = 140, H = 140, Radius = 10 });
+            Add("Obraz lub GIF", () => new Element { Kind = Kind.Picture, W = 200, H = 134 });
+            Add("Napis", () => new Element { Kind = Kind.Text, Text = "Napis", W = 140, H = 34, Size = 26 });
+            Add("Wiadomości", () => new Element { Kind = Kind.Notify, Source = "messenger", W = 72, H = 72, Seconds = 6, Radius = 14, Color2 = "#F0262A30", WarnColor = "#E8372F" });
+            Add("Prostokąt", () => new Element { Kind = Kind.Panel, W = 160, H = 90, Color = "#33FFFFFF", Radius = 10 });
+            undo = new Btn("Cofnij", Undo) { BackColor = Ui.Bg, Quiet = true }; redo = new Btn("Ponów", Redo) { BackColor = Ui.Bg, Quiet = true }; restore = new Btn("Przywróć oryginał", Restore) { BackColor = Ui.Bg, Quiet = true };
+            brText = new Lbl("", 15) { BackColor = Ui.Bg, Al = StringAlignment.Far };
+            bright = new Slider(5, 100, app.Cfg.Brightness, v => { app.Cfg.Brightness = v; brText.Text = "Jasność " + v + "%"; app.Link.SetBrightness(v); }) { BackColor = Ui.Bg, Done = v => Store.Save(app.Cfg) };
+            brText.Text = "Jasność " + app.Cfg.Brightness + "%";
+            mid.Controls.AddRange(new Control[] { canvas, tools, undo, redo, restore, brText, bright });
+            Controls.AddRange(new Control[] { head, left, right, mid });
+
+            tick.Interval = 1000; tick.Tick += (s, e) => { if (WindowState != FormWindowState.Minimized) { canvas.Invalidate(); ShowStatus(); } }; tick.Start();
+            save.Interval = 700; save.Tick += (s, e) => Flush();
+            Resize += (s, e) => Arrange(); BuildList(); BuildProps(); ShowStatus(); Arrange(); Sync();
+        }
+        protected override void OnShown(EventArgs e) { base.OnShown(e); canvas.Focus(); }
+        protected override void OnFormClosing(FormClosingEventArgs e) { Flush(); tick.Stop(); save.Stop(); base.OnFormClosing(e); }
+        protected override void Dispose(bool d) { if (d) { tick.Dispose(); save.Dispose(); } base.Dispose(d); }
+
+        void Add(string name, Func<Element> make)
+        {
+            tools.Controls.Add(new Btn(name, () =>
+            {
+                Snapshot(null); var e = make(); e.X = (T.Width - e.W) / 2; e.Y = (T.Height - e.H) / 2;
+                bool light = Col.Parse(T.Back).GetBrightness() > .6 && string.IsNullOrEmpty(T.BackImage);
+                if (light) { if (e.Color == "#FFFFFF") e.Color = "#1C2024"; e.Color2 = e.Color2.Replace("33FFFFFF", "33000000").Replace("66FFFFFF", "66000000").Replace("99FFFFFF", "99000000"); if (e.Kind == Kind.Panel) e.Color = "#22000000"; }
+                T.Items.Add(e); canvas.Sel = e; Changed(); BuildProps(); canvas.Focus();
+                if (e.Kind == Kind.Picture) PickImage(p => { e.Path = p; Changed(); BuildProps(); }, false);
+            }) { BackColor = Ui.Bg, Margin = new Padding(0, 0, U(6), U(6)) });
+        }
+
+        void Arrange()
+        {
+            int W = ClientSize.Width, H = ClientSize.Height, hh = U(50), lw = U(212), rw = U(300);
+            head.SetBounds(0, 0, W, hh); gear.SetBounds(W - gear.Width - U(12), U(9), gear.Width, U(32)); status.SetBounds(U(38), 0, W - U(38) - gear.Width - U(30), hh);
+            left.SetBounds(0, hh + 1, lw, H - hh - 1); newBtn.SetBounds(U(14), left.Height - U(44), U(112), U(32)); more.SetBounds(U(132), left.Height - U(44), U(66), U(32)); list.SetBounds(0, 0, lw, left.Height - U(54));
+            right.SetBounds(W - rw, hh + 1, rw, H - hh - 1); mid.SetBounds(lw, hh + 1, W - lw - rw, H - hh - 1);
+            int mw = mid.Width, mh = mid.Height, p = U(18); tools.Width = mw - 2 * p; int th = tools.GetPreferredSize(new Size(tools.Width, 0)).Height;
+            int bar = mh - U(46); undo.SetBounds(p, bar, undo.Width, U(32)); redo.SetBounds(undo.Right + U(4), bar, redo.Width, U(32)); restore.SetBounds(redo.Right + U(4), bar, restore.Width, U(32));
+            int sw = U(150); bright.SetBounds(mw - p - sw, bar + U(3), sw, U(26)); brText.SetBounds(bright.Left - U(112), bar, U(104), U(32));
+            tools.SetBounds(p, bar - th - U(4), tools.Width, th); canvas.SetBounds(0, 0, mw, tools.Top - U(2)); canvas.Invalidate();
+        }
+
+        void ShowStatus()
+        {
+            string s; Color c;
+            switch (app.Link.State)
+            {
+                case LinkState.Connected: s = "Ekran połączony (" + app.Link.Detail + ")"; c = Ui.Good; break;
+                case LinkState.Busy: case LinkState.Error: s = app.Link.Detail; c = Ui.Bad; break;
+                default: s = app.Link.Detail == "" ? "Szukam ekranu…" : app.Link.Detail; c = Ui.Bad; break;
+            }
+            if (app.Data.WeatherError != null && T.Items.Any(i => i.Kind == Kind.WeatherIcon || (i.Source ?? "").StartsWith("weather."))) s += "   ·   " + app.Data.WeatherError;
+            if (s != status.Text) status.Text = s; if (c != statusCol) { statusCol = c; head.Invalidate(); }
+            int iv = Renderer.NeedsAnimation(T) ? 100 : Math.Max(100, Math.Min(1000, canvas.NextMs)); if (tick.Interval != iv) tick.Interval = iv;
+        }
+
+        // ---------- motywy ----------
+
+        void BuildList()
+        {
+            list.SuspendLayout(); list.AutoScrollPosition = Point.Empty; var old = list.Controls.Cast<Control>().ToArray(); list.Controls.Clear(); foreach (var o in old) o.Dispose();
+            int w = U(176), y = U(14);
+            foreach (var t in app.Themes)
+            {
+                var c = new ThemeCard(t, w) { Active = t == T, Location = new Point(U(14), y) }; var tt = t;
+                c.Click += (s, e) => { if (tt != T) { Flush(); app.Use(tt); } }; c.MouseUp += (s, e) => { if (e.Button == MouseButtons.Right) { if (tt != T) { Flush(); app.Use(tt); } ThemeMenu(); } };
+                list.Controls.Add(c); y += c.Height + U(8);
+            }
+            list.ResumeLayout();
+        }
+        public void ThemeChanged()
+        {
+            Flush(); back.Clear(); fwd.Clear(); canvas.Theme = T; canvas.Sel = null;
+            foreach (ThemeCard c in list.Controls) { c.Active = c.Theme == T; c.Invalidate(); if (c.Active) list.ScrollControlIntoView(c); }
+            BuildProps(); canvas.Invalidate(); ShowStatus(); Sync();
+        }
+        void AddTheme(Theme t) { Flush(); app.Themes.Add(t); Store.Save(t); app.Use(t); BuildList(); foreach (ThemeCard c in list.Controls) if (c.Active) list.ScrollControlIntoView(c); }
+        void NewTheme()
+        {
+            var m = new DarkMenu();
+            m.Item("Pusty, poziomy", () => AddTheme(new Theme { Id = Store.NewId(), Name = "Mój motyw" })); m.Item("Pusty, pionowy", () => AddTheme(new Theme { Id = Store.NewId(), Name = "Mój motyw", Portrait = true }));
+            m.Item("Kopia bieżącego motywu", Duplicate); m.Show(newBtn, new Point(0, -m.PreferredSize.Height - 4));
+        }
+        void Duplicate() { var t = T.Copy(); t.Id = Store.NewId(); t.Name = T.Name + " (kopia)"; t.BuiltIn = false; AddTheme(t); }
+        void ThemeMenu()
+        {
+            var m = new DarkMenu(); m.Item("Powiel motyw", Duplicate);
+            m.Item("Zapisz motyw do pliku…", () => { using (var d = new SaveFileDialog { Filter = "Motyw Ekranika|*.ekranik", FileName = string.Concat(T.Name.Split(Path.GetInvalidFileNameChars())) + ".ekranik" }) if (d.ShowDialog(this) == DialogResult.OK) try { Store.Export(T, d.FileName); } catch (Exception e) { Say("Nie udało się zapisać pliku.\n" + e.Message); } });
+            m.Item("Wczytaj motyw z pliku…", () => { using (var d = new OpenFileDialog { Filter = "Motyw Ekranika|*.ekranik" }) if (d.ShowDialog(this) == DialogResult.OK) { var t = Store.Import(d.FileName); if (t == null) Say("Ten plik nie jest motywem Ekranika."); else AddTheme(t); } });
+            m.Items.Add(new ToolStripSeparator());
+            var del = m.Item("Usuń motyw", () =>
+            {
+                if (MessageBox.Show(this, "Usunąć motyw „" + T.Name + "”? Tego nie da się cofnąć.", "Ekranik", MessageBoxButtons.OKCancel, MessageBoxIcon.None, MessageBoxDefaultButton.Button2) != DialogResult.OK) return;
+                dirty = false; var t = T; int i = app.Themes.IndexOf(t); app.Themes.Remove(t); Store.Delete(t); app.Use(app.Themes[Math.Max(0, i - 1)]); BuildList();
+            }); del.Enabled = !T.BuiltIn;
+            m.Show(Cursor.Position);
+        }
+        void Say(string s) { MessageBox.Show(this, s, "Ekranik"); }
+        void Restore()
+        {
+            var o = Builtin.All().FirstOrDefault(b => b.Id == T.Id); if (o == null) return;
+            Snapshot(null); Apply(o); Flush(); Store.Delete(T); T.Modified = false; Sync();
+        }
+
+        // ---------- zmiany, cofanie, zapis ----------
+
+        /// key: seria drobnych zmian tego samego pola (np. przesuwanie suwaka) to jeden krok cofania.
+        void Snapshot(string key)
+        {
+            bool same = key != null && key == lastEdit && (DateTime.UtcNow - lastEditAt).TotalSeconds < 1.2; lastEdit = key; lastEditAt = DateTime.UtcNow; if (same) return;
+            back.Push(T.Copy()); fwd.Clear(); Sync();
+        }
+        void Apply(Theme o)
+        {
+            int i = canvas.Sel == null ? -1 : T.Items.IndexOf(canvas.Sel); var c = o.Copy();
+            T.Name = c.Name; T.Portrait = c.Portrait; T.Back = c.Back; T.Back2 = c.Back2; T.BackImage = c.BackImage; T.Dim = c.Dim; T.Items = c.Items;
+            canvas.Sel = i >= 0 && i < T.Items.Count ? T.Items[i] : null; lastEdit = null; Changed(); BuildProps(); Arrange();
+        }
+        void Undo() { if (back.Count == 0) return; fwd.Push(T.Copy()); Apply(back.Pop()); Sync(); }
+        void Redo() { if (fwd.Count == 0) return; back.Push(T.Copy()); Apply(fwd.Pop()); Sync(); }
+        void Mark() { dirty = true; save.Stop(); save.Start(); }
+        void Changed() { app.Edited(); Mark(); canvas.Invalidate(); Sync(); }
+        void Flush()
+        {
+            save.Stop(); if (!dirty) return; dirty = false; var t = canvas.Theme; Store.Save(t);
+            foreach (Control c in list.Controls) { var k = c as ThemeCard; if (k != null && k.Theme == t) k.Redraw(); }
+            Sync();
+        }
+        void Sync() { undo.Enabled = back.Count > 0; redo.Enabled = fwd.Count > 0; restore.Visible = T.BuiltIn && (T.Modified || dirty); }
+
+        void Delete() { if (canvas.Sel == null) return; Snapshot(null); T.Items.Remove(canvas.Sel); canvas.Sel = null; Changed(); BuildProps(); }
+        void Clone() { if (canvas.Sel == null) return; Snapshot(null); var c = canvas.Sel.Copy(); c.X += 12; c.Y += 12; T.Items.Add(c); canvas.Sel = c; Changed(); BuildProps(); }
+        void Order(bool front) { var s = canvas.Sel; if (s == null) return; Snapshot(null); T.Items.Remove(s); if (front) T.Items.Add(s); else T.Items.Insert(0, s); Changed(); }
+        void ElementMenu(Element e, Point p)
+        {
+            if (e == null) return; var m = new DarkMenu(); m.Item("Powiel", Clone); m.Item("Na wierzch", () => Order(true)); m.Item("Pod spód", () => Order(false)); m.Items.Add(new ToolStripSeparator()); m.Item("Usuń", Delete); m.Show(canvas, p);
+        }
+        protected override bool ProcessCmdKey(ref Message msg, Keys k)
+        {
+            bool typing = ActiveControl is Field || FocusedBox(this) != null;
+            if (!typing)
+            {
+                if (k == (Keys.Control | Keys.Z)) { Undo(); return true; } if (k == (Keys.Control | Keys.Y)) { Redo(); return true; }
+                if (k == (Keys.Control | Keys.D)) { Clone(); return true; } if (k == Keys.Delete) { Delete(); return true; }
+                if (k == Keys.Escape && canvas.Sel != null) { canvas.Sel = null; BuildProps(); canvas.Invalidate(); return true; }
+            }
+            return base.ProcessCmdKey(ref msg, k);
+        }
+        static TextBox FocusedBox(Control c) { foreach (Control x in c.Controls) { var t = x as TextBox; if (t != null && t.Focused) return t; var r = FocusedBox(x); if (r != null) return r; } return null; }
+
+        // ---------- panel po prawej ----------
+
+        int py; static int PW { get { return U(264); } }
+        void Row(int h, params Control[] cs) { int n = cs.Length, gap = U(8), w = (PW - gap * (n - 1)) / n; for (int i = 0; i < n; i++) { cs[i].SetBounds(U(16) + i * (w + gap), py, w, h); right.Controls.Add(cs[i]); } py += h + U(8); }
+        void Title(string s) { Row(U(28), new Lbl(s, 19, true) { Tint = Ui.Ink }); }
+        void Label(string s) { py += U(4); Row(U(18), new Lbl(s, 14)); py -= U(3); }
+        void Note(string s) { var l = new Lbl(s, 14) { Wrap = true }; Row(l.Fit(PW), l); }
+        void Set(string key, Action a) { Snapshot(key); a(); Changed(); }
+
+        Btn Drop(string text, Action<DarkMenu> fill) { Btn b = null; b = new Btn(text, () => { var m = new DarkMenu(); fill(m); m.Under(b); }) { Left = true, Arrow = true }; return b; }
+        Btn Colour(string text, Func<string> get, Action<string> set, bool alpha = true)
+        {
+            Btn b = null; b = new Btn(text, () =>
+            {
+                Flush(); string old = get(); var c = Col.Parse(old); var used = new List<Color> { Color.FromArgb(255, Col.Parse(T.Back)) }; if (T.Back2 != "") used.Add(Col.Parse(T.Back2));
+                foreach (var i in T.Items) { if (i.Kind == Kind.Picture || i.Kind == Kind.Notify) continue; used.Add(Col.Parse(i.Color)); if (i.Kind != Kind.Text && i.Kind != Kind.Value && i.Kind != Kind.Panel) used.Add(Col.Parse(i.Color2)); if (i.Warn > 0 || i.Kind == Kind.Clock || i.Kind == Kind.Calendar) used.Add(Col.Parse(i.WarnColor)); }
+                // zmiana widoczna od razu na podglądzie i na ekranie; do historii cofania trafia dopiero wynik
+                Action<Color> show = n => { set(Col.Hex(n)); b.Chip = n; b.Invalidate(); app.Edited(); canvas.Invalidate(); };
+                using (var d = new ColorPicker(text, c, alpha, used, app.Cfg.Recent.Select(x => Col.Parse(x)), show))
+                {
+                    var wa = Screen.FromControl(this).WorkingArea; var p = PointToScreen(new Point(right.Left, right.Top)); // nad panelem ustawień, żeby nie zasłaniać podglądu
+                    d.Location = new Point(Math.Max(wa.Left, Math.Min(wa.Right - d.Width, p.X + right.Width - d.Width)), Math.Max(wa.Top, Math.Min(wa.Bottom - d.Height, p.Y)));
+                    bool ok = d.ShowDialog(this) == DialogResult.OK; string res = Col.Hex(d.Result); set(old);
+                    if (ok && res != Col.Hex(c)) { app.Cfg.Recent.Remove(res); app.Cfg.Recent.Insert(0, res); if (app.Cfg.Recent.Count > 10) app.Cfg.Recent.RemoveRange(10, app.Cfg.Recent.Count - 10); Store.Save(app.Cfg); Set(null, () => set(res)); BuildProps(); }
+                    else { b.Chip = c; b.Invalidate(); app.Edited(); canvas.Invalidate(); }
+                }
+            }) { Chip = Col.Parse(get()) }; return b;
+        }
+        void SlideRow(string name, int min, int max, int v, string suffix, Action<int> set)
+        {
+            py += U(4); var l = new Lbl(name + ": " + v + suffix, 14); Row(U(18), l); py -= U(6);
+            Row(U(26), new Slider(min, max, Math.Max(min, Math.Min(max, v)), x => { l.Text = name + ": " + x + suffix; Set(name, () => set(x)); }));
+        }
+        void PickImage(Action<string> set, bool folder)
+        {
+            if (folder) using (var d = new FolderBrowserDialog { Description = "Wybierz folder ze zdjęciami" }) { if (d.ShowDialog(this) == DialogResult.OK) set(d.SelectedPath); }
+            else using (var d = new OpenFileDialog { Filter = "Obrazy i animacje|*.jpg;*.jpeg;*.png;*.bmp;*.gif" }) if (d.ShowDialog(this) == DialogResult.OK) set(d.FileName);
+        }
+        void SourceMenu(DarkMenu m, Element e, bool numbers)
+        {
+            foreach (var g in Sources.All.Where(s => !numbers || s.IsNumber).GroupBy(s => s.Group))
+            {
+                var p = m.Item(g.Key, null);
+                foreach (var s in g) { var x = s; m.Item(s.Name, () => { Set(null, () => e.Source = x.Id); BuildProps(); }, e.Source == s.Id, p); }
+            }
+        }
+        static string KindName(Element e)
+        {
+            var s = Sources.Get(e.Source); string n = s == null ? "" : s.Name;
+            switch (e.Kind)
+            {
+                case Kind.Text: return "Napis: " + e.Text; case Kind.Value: return n; case Kind.Bar: return "Pasek: " + n; case Kind.Ring: return "Pierścień: " + n; case Kind.Chart: return "Wykres: " + n;
+                case Kind.Notify: return "Wiadomości: " + Alerts.Label(e.Source); case Kind.Clock: return "Tarcza zegara"; case Kind.WeatherIcon: return "Ikona pogody"; case Kind.Calendar: return "Kalendarz"; case Kind.Cover: return "Okładka albumu"; case Kind.Picture: return "Obraz"; default: return "Prostokąt";
+            }
+        }
+
+        void BuildProps()
+        {
+            right.SuspendLayout(); right.AutoScrollPosition = Point.Empty; var old = right.Controls.Cast<Control>().ToArray(); right.Controls.Clear(); foreach (var o in old) { var q = o; BeginInvokeSafe(q.Dispose); }
+            py = U(14); nx = ny = nw = nh = null; var e = canvas.Sel;
+            if (e == null) ThemeProps(); else ElementProps(e);
+            right.Controls.Add(new Ctl { Bounds = new Rectangle(0, py, 1, U(12)) }); right.ResumeLayout();
+        }
+        void BeginInvokeSafe(Action a) { if (IsHandleCreated) BeginInvoke(a); else a(); }
+
+        void ThemeProps()
+        {
+            Title("Motyw"); Label("Nazwa"); Row(U(32), new Field(T.Name, s => { Set("name", () => T.Name = s); foreach (ThemeCard c in list.Controls) c.Invalidate(); }));
+            Label("Ułożenie ekranu"); Row(U(32), new Btn("Poziomo", () => Turn(false)) { Primary = !T.Portrait }, new Btn("Pionowo", () => Turn(true)) { Primary = T.Portrait });
+            Row(U(30), new Toggle("Obróć o 180°", app.Cfg.Flip, v => { app.Cfg.Flip = v; Store.Save(app.Cfg); app.Link.SetFlip(v); }));
+            Label("Tło"); Row(U(32), Colour("Kolor", () => T.Back, s => T.Back = s, false), Colour("Przejście", () => T.Back2 == "" ? T.Back : T.Back2, s => T.Back2 = s, false));
+            if (T.Back2 != "") Row(U(32), new Btn("Bez przejścia koloru", () => { Set(null, () => T.Back2 = ""); BuildProps(); }));
+            Row(U(32), new Btn(T.BackImage == "" ? "Wybierz obraz lub GIF" : Path.GetFileName(T.BackImage), () => PickImage(p => { Set(null, () => T.BackImage = p); BuildProps(); }, false)));
+            if (T.BackImage != "") { SlideRow("Przyciemnienie", 0, 90, T.Dim, "%", v => T.Dim = v); Row(U(32), new Btn("Usuń obraz tła", () => { Set(null, () => T.BackImage = ""); BuildProps(); })); }
+            if (Renderer.IsAnimated(T.BackImage)) Note("Pełnoekranowa animacja odświeża się wolno, bo ekran ma powolne łącze. Mniejszy GIF jako element będzie płynniejszy.");
+            Label("Elementy (kliknij, aby zaznaczyć)");
+            for (int i = T.Items.Count - 1; i >= 0; i--) { var x = T.Items[i]; Row(U(28), new Btn(KindName(x), () => { canvas.Sel = x; BuildProps(); canvas.Invalidate(); canvas.Focus(); }) { Left = true, Quiet = true }); py -= U(6); }
+        }
+        void Turn(bool p)
+        {
+            if (T.Portrait == p) return; int ow = T.Width, oh = T.Height;
+            Set(null, () => { T.Portrait = p; foreach (var i in T.Items) { i.X = Math.Max(0, Math.Min(T.Width - 20, i.X * T.Width / ow)); i.Y = Math.Max(0, Math.Min(T.Height - 10, i.Y * T.Height / oh)); i.W = Math.Min(i.W, T.Width - i.X); i.H = Math.Min(i.H, T.Height - i.Y); } });
+            BuildProps(); canvas.Invalidate();
+        }
+
+        void ElementProps(Element e)
+        {
+            var k = e.Kind; var src = Sources.Get(e.Source); Title(k == Kind.Value ? "Wartość" : KindName(e).Split(':')[0]);
+            bool text = k == Kind.Text || k == Kind.Value, num = k == Kind.Bar || k == Kind.Ring || k == Kind.Chart;
+            if (k == Kind.Text) { Label("Treść"); Row(U(32), new Field(e.Text, s => Set("text", () => e.Text = s))); }
+            if (k == Kind.Value || num) { Label("Co pokazuje"); Row(U(32), Drop(src == null ? "Wybierz" : src.Name, m => SourceMenu(m, e, num))); if (e.Source == "cpu.temp" || e.Source == "cpu.power") if (!(Admin.IsAdmin && Admin.PawnIo)) Note("Włącz ten odczyt w Ustawieniach, jednym przyciskiem."); }
+            if (k == Kind.WeatherIcon) { var d = new[] { "Teraz", "Jutro", "Za 2 dni", "Za 3 dni" }; int n; int.TryParse(e.Source, out n); Label("Dzień"); Row(U(32), Drop(d[Math.Min(3, n)], m => { for (int i = 0; i < 4; i++) { string v = i.ToString(); m.Item(d[i], () => { Set(null, () => e.Source = v); BuildProps(); }, e.Source == v); } })); }
+            if (k == Kind.Notify) NotifyProps(e);
+            if (k == Kind.Picture)
+            {
+                Label("Plik lub folder"); if (e.Path != "") Note(Path.GetFileName(e.Path.TrimEnd('\\', '/'))); Row(U(32), new Btn("Obraz lub GIF", () => PickImage(p => { Set(null, () => e.Path = p); BuildProps(); }, false)), new Btn("Folder zdjęć", () => PickImage(p => { Set(null, () => e.Path = p); BuildProps(); }, true)));
+                if (e.Path != "" && !Path.HasExtension(e.Path)) SlideRow("Zmiana zdjęcia co", 5, 300, e.Seconds, " s", v => e.Seconds = v);
+            }
+            if (text || k == Kind.Calendar)
+            {
+                Label("Czcionka"); Row(U(32), Drop(e.Font, m => { foreach (var f in Fonts.Names) { var x = f; m.Item(f, () => { Set(null, () => e.Font = x); BuildProps(); }, e.Font == f); } }));
+                SlideRow("Wielkość", 12, 180, e.Size, "", v => { e.Size = v; if (text && e.H < v * 1.05) e.H = (int)(v * 1.05); ShowPos(); });
+            }
+            if (text && (src == null || !src.IsNumber))
+            {
+                var how = new[] { "Pokazuj po kawałku", "Przewijaj płynnie", "Utnij" };
+                Label("Gdy tekst się nie mieści"); Row(U(32), Drop(how[Math.Max(0, Math.Min(2, e.Overflow))], m => { for (int i = 0; i < 3; i++) { int v = i; m.Item(how[i], () => { Set(null, () => e.Overflow = v); BuildProps(); }, e.Overflow == v); } }));
+            }
+            if (text) { Label("Wyrównanie"); Row(U(32), Enumerable.Range(0, 3).Select(i => (Control)new Btn(new[] { "Lewo", "Środek", "Prawo" }[i], () => { Set(null, () => e.Align = i); BuildProps(); }) { Primary = e.Align == i }).ToArray()); }
+            if (k != Kind.Picture && k != Kind.Notify)
+            {
+                Label("Kolory");
+                if (text || k == Kind.Panel) Row(U(32), Colour("Kolor", () => e.Color, s => e.Color = s));
+                else Row(U(32), Colour(k == Kind.WeatherIcon ? "Chmura" : "Główny", () => e.Color, s => e.Color = s), Colour(k == Kind.WeatherIcon ? "Słońce" : k == Kind.Chart ? "Siatka" : k == Kind.Calendar || k == Kind.Clock ? "Dodatkowy" : "Tło", () => e.Color2, s => e.Color2 = s));
+                if (k == Kind.Clock || k == Kind.Calendar) Row(U(32), Colour(k == Kind.Clock ? "Sekundnik" : "Dziś i niedziele", () => e.WarnColor, s => e.WarnColor = s));
+            }
+            if (k == Kind.Value && src != null && src.Unit != "") Row(U(30), new Toggle("Pokaż jednostkę", e.Unit, v => Set(null, () => e.Unit = v)));
+            if (k == Kind.Ring) SlideRow("Grubość", 3, 40, e.Thickness, "", v => e.Thickness = v);
+            if (k == Kind.Panel || k == Kind.Picture || k == Kind.Cover || k == Kind.Bar || (k == Kind.Notify && e.Sender)) SlideRow("Zaokrąglenie", 0, 60, e.Radius, "", v => e.Radius = v);
+            if ((k == Kind.Value && src != null && src.IsNumber && src.Max > 0) || (num && src != null && src.Max > 0))
+            {
+                Row(U(30), new Toggle("Ostrzegaj kolorem", e.Warn > 0, v => { Set(null, () => e.Warn = v ? (int)(src.Max * .85) : 0); BuildProps(); }));
+                if (e.Warn > 0) Row(U(32), new NumField("Od", e.Warn, 1, 10000, v => Set("warn", () => e.Warn = v)), Colour("Kolor", () => e.WarnColor, s => e.WarnColor = s));
+            }
+            SlideRow("Krycie elementu", 5, 100, e.Opacity, "%", v => e.Opacity = v);
+            Label("Położenie i rozmiar");
+            nx = new NumField("X", e.X, -480, 480, v => Set("x", () => e.X = v)); ny = new NumField("Y", e.Y, -480, 480, v => Set("y", () => e.Y = v));
+            nw = new NumField("Szer.", e.W, 1, 480, v => Set("w", () => e.W = v)); nh = new NumField("Wys.", e.H, 1, 480, v => Set("h", () => e.H = v));
+            Row(U(32), nx, ny); Row(U(32), nw, nh); py += U(6);
+            Row(U(32), new Btn("Na wierzch", () => Order(true)), new Btn("Pod spód", () => Order(false))); Row(U(32), new Btn("Powiel", Clone), new Btn("Usuń", Delete));
+        }
+        void NotifyProps(Element e)
+        {
+            bool other = e.Source != "messenger" && e.Source != "slack" && e.Source != "discord"; Label("Aplikacja");
+            Row(U(32), Drop(other ? "Inna aplikacja" : Alerts.Label(e.Source), m => { foreach (var v in new[] { "messenger", "slack", "discord", "" }) { var x = v; m.Item(x == "" ? "Inna aplikacja" : Alerts.Label(x), () => { Set(null, () => e.Source = x); BuildProps(); }, x == "" ? other : e.Source == x); } }));
+            if (other) { Label("Nazwa z powiadomień, np. WhatsApp"); Row(U(32), new Field(e.Source, s => Set("app", () => e.Source = s.Trim()))); }
+            var how = new[] { "Zawsze", "Gdy są nieprzeczytane", "Tylko przez chwilę" }; Label("Kiedy pokazywać");
+            Row(U(32), Drop(how[Math.Max(0, Math.Min(2, e.Show))], m => { for (int i = 0; i < 3; i++) { int v = i; m.Item(how[i], () => { Set(null, () => e.Show = v); BuildProps(); }, e.Show == v); } }));
+            if (e.Show == 2) SlideRow("Znika po", 2, 30, e.Seconds, " s", v => e.Seconds = v);
+            Row(U(30), new Toggle("Pokaż nadawcę", e.Sender, v => { Set(null, () => { e.Sender = v; if (v && e.W < e.H * 2) { e.W = Math.Min(T.Width, e.H * 7 / 2); e.X = Math.Max(0, Math.Min(e.X, T.Width - e.W)); } else if (!v) e.W = e.H; }); BuildProps(); }));
+            Row(U(32), Colour("Kółko", () => e.WarnColor, s => e.WarnColor = s)); if (e.Sender) Row(U(32), Colour("Napisy", () => e.Color, s => e.Color = s), Colour("Tło", () => e.Color2, s => e.Color2 = s));
+            Label("Ikona"); Row(U(32), new Btn(e.Path == "" ? "Własny obrazek" : Path.GetFileName(e.Path), () => PickImage(p => { Set(null, () => e.Path = p); BuildProps(); }, false)), new Btn("Domyślna", () => { Set(null, () => e.Path = ""); BuildProps(); }) { Enabled = e.Path != "" });
+            Note("Liczy wiadomości, które przyszły, odkąd ostatnio otwierałeś aplikację.");
+            Row(U(32), new Btn("Pokaż próbną wiadomość", () => { app.Data.Alerts.Test(e.Source); app.Edited(); canvas.Invalidate(); }));
+            Row(U(32), new Btn("Nie działa? Sprawdź, co widzę", () => { using (var f = new AlertsForm(app, e.Source)) f.ShowDialog(this); }));
+            if (app.Data.Alerts.Problem != null) { Note(app.Data.Alerts.Problem + " Włącz dostęp aplikacji do powiadomień."); Row(U(32), new Btn("Otwórz ustawienia Windows", () => { try { Process.Start("ms-settings:privacy-notifications"); } catch (Exception x) { Log.Add(x); } })); }
+            if (e.Source == "messenger") Note("Messenger działa dziś przez przeglądarkę, więc włącz powiadomienia dla messenger.com albo facebook.com, nie dla obu naraz.");
+        }
+        void ShowPos() { var s = canvas.Sel; if (s == null || nx == null) return; nx.Show(s.X); ny.Show(s.Y); nw.Show(s.W); nh.Show(s.H); }
+    }
+
+    /// Podgląd na żywo: jakie powiadomienia widzi program i do czego je zalicza.
+    public class AlertsForm : Form
+    {
+        readonly App app; readonly string key; readonly Lbl state, front; readonly Panel list; readonly System.Windows.Forms.Timer tm = new System.Windows.Forms.Timer { Interval = 700 }; string last;
+        static int U(int v) { return Ui.U(v); }
+        public AlertsForm(App a, string k)
+        {
+            app = a; key = k; Text = "Co widzi Ekranik"; Icon = App.AppIcon(); BackColor = Ui.Side; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false; StartPosition = FormStartPosition.CenterParent; ShowInTaskbar = false; AutoScaleMode = AutoScaleMode.None; Ui.DarkTitle(this);
+            int w = U(560), x = U(20); ClientSize = new Size(w + 2 * x, U(520));
+            state = new Lbl("", 15) { Tint = Ui.Ink, Bounds = new Rectangle(x, U(16), w, U(24)) }; front = new Lbl("", 14) { Bounds = new Rectangle(x, U(42), w, U(22)) };
+            var tip = new Lbl("Poproś kogoś o wiadomość i patrz na listę. Jeśli się pojawi, ale nie jest liczona jako " + Alerts.Label(key) + ", kliknij przycisk obok niej.", 14) { Wrap = true, Bounds = new Rectangle(x, U(70), w, U(40)) };
+            list = new Panel { BackColor = Ui.Side, AutoScroll = true, Bounds = new Rectangle(x, U(118), w, U(340)) }; Ui.DarkScroll(list);
+            Controls.AddRange(new Control[] { state, front, tip, list });
+            Controls.Add(new Btn("Kopiuj raport", () => { try { Clipboard.SetText(app.Data.Alerts.Report()); } catch (Exception e) { Log.Add(e); } }) { Bounds = new Rectangle(x, U(472), U(150), U(32)) });
+            Controls.Add(new Btn("Gotowe", Close) { Primary = true, Bounds = new Rectangle(x + w - U(150), U(472), U(150), U(32)) });
+            tm.Tick += (s, e) => Fill(); tm.Start(); FormClosed += (s, e) => tm.Dispose(); Fill();
+        }
+        void Fill()
+        {
+            var al = app.Data.Alerts; state.Text = al.Problem ?? (al.InCenter < 0 ? "Czekam na odpowiedź Windows…" : "Dostęp do powiadomień działa. W centrum powiadomień: " + al.InCenter);
+            front.Text = "Nowych: " + al.Get(key).Count; var rs = al.Recent().Take(20).ToList();
+            string now = string.Join(";", rs.Select(r => r.T.Id + ":" + Alerts.Matches(key, r.T)).ToArray()); if (now == last) return; last = now;
+            var old = list.Controls.Cast<Control>().ToArray(); list.Controls.Clear(); foreach (var o in old) o.Dispose(); int y = 0, w = list.Width - U(22);
+            if (rs.Count == 0) list.Controls.Add(new Lbl("Na razie nic. Jeśli wiadomość przyszła, a powiadomienie Windows nie wyskoczyło w rogu ekranu, trzeba je włączyć w przeglądarce i w Windows.", 15) { Wrap = true, Bounds = new Rectangle(0, U(10), w, U(60)) });
+            foreach (var r in rs)
+            {
+                var t = r.T; string site = Alerts.Site(t), name = string.IsNullOrEmpty(t.App) ? (t.AppId == "" ? "Nieznana aplikacja" : t.AppId) : t.App; bool hit = Alerts.Matches(key, t); string rule = Alerts.Rule(key, t);
+                list.Controls.Add(new Lbl(r.At.ToString("HH:mm:ss") + "   " + name + (site == "" ? "" : "  ·  " + site), 15) { Tint = hit ? Ui.Good : Ui.Ink, Bounds = new Rectangle(0, y, w - U(200), U(32)) });
+                if (!hit) list.Controls.Add(new Btn("Licz jako " + Alerts.Label(key), () => Save(rule, true)) { Bounds = new Rectangle(w - U(190), y, U(190), U(32)) });
+                else if (Alerts.Rules.Contains(rule)) list.Controls.Add(new Btn("Przestań liczyć", () => Save(rule, false)) { Bounds = new Rectangle(w - U(190), y, U(190), U(32)) });
+                else list.Controls.Add(new Lbl("liczone", 14) { Tint = Ui.Good, Al = StringAlignment.Far, Bounds = new Rectangle(w - U(190), y, U(180), U(32)) });
+                y += U(38);
+            }
+        }
+        void Save(string rule, bool on) { app.Cfg.AlertRules.Remove(rule); if (on) app.Cfg.AlertRules.Add(rule); Alerts.Rules = app.Cfg.AlertRules.ToList(); Store.Save(app.Cfg); BeginInvoke((Action)(() => { last = null; Fill(); })); }
+    }
+
+    public class SettingsForm : Form
+    {
+        readonly App app; int y; static int U(int v) { return Ui.U(v); }
+        public SettingsForm(App a)
+        {
+            app = a; Text = "Ustawienia"; Icon = App.AppIcon(); BackColor = Ui.Side; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false; StartPosition = FormStartPosition.CenterParent; ShowInTaskbar = false; AutoScaleMode = AutoScaleMode.None; Ui.DarkTitle(this); Build();
+        }
+        void Put(Control c, int h, int x = 0, int w = 0) { c.SetBounds(U(22) + x, y, w > 0 ? w : U(416), h); Controls.Add(c); }
+        void Head(string s) { y += U(12); Put(new Lbl(s, 17, true) { Tint = Ui.Ink }, U(24)); y += U(28); }
+        Lbl Note(string s) { var l = new Lbl(s, 14) { Wrap = true }; int h = l.Fit(U(416)); Put(l, h); y += h + U(6); return l; }
+        void Rebuild() { var old = Controls.Cast<Control>().ToArray(); Controls.Clear(); Build(); BeginInvoke((Action)(() => { foreach (var o in old) o.Dispose(); })); }
+
+        void Build()
+        {
+            AutoScrollPosition = Point.Empty; y = U(6); Head("Pogoda");
+            var f = new Field(app.Cfg.City, null); Btn go = null; go = new Btn("Szukaj miasta", () => Search(f.Box.Text, go)); Put(f, U(32), 0, U(284)); Put(go, U(32), U(292), U(124)); f.Box.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; Search(f.Box.Text, go); } }; y += U(38);
+            Note("Dane z serwisu Open-Meteo. Program wysyła tam tylko nazwę wyszukiwanego miasta i jego współrzędne.");
+
+            Head("Uruchamianie"); Toggle t = null; t = new Toggle("Uruchamiaj razem z Windows", App.AutoStart, v => { if (!App.SetAutoStart(v)) { MessageBox.Show(this, "Nie udało się zmienić tego ustawienia. Uruchom program jako administrator i spróbuj ponownie.", "Ekranik"); t.On = App.AutoStart; t.Invalidate(); } }); Put(t, U(30)); y += U(34);
+            Note("Po włączeniu Ekranik widać też w Ustawieniach Windows: Aplikacje > Autostart.");
+
+            Head("Aktualizacje"); Put(new Toggle("Sprawdzaj nowe wersje automatycznie", app.Cfg.AutoUpdate, v => { app.Cfg.AutoUpdate = v; Store.Save(app.Cfg); }), U(30)); y += U(34);
+            var ver = new Lbl("Masz wersję " + Updater.Short(Updater.Mine) + ".", 14) { Wrap = true }; Put(ver, U(38), U(162), U(254)); Put(new Btn("Sprawdź teraz", () => { ver.Text = "Sprawdzam…"; app.CheckUpdate(true, m => { if (!ver.IsDisposed) ver.Text = m == "" ? "Jest nowa wersja." : m; }); }), U(32), 0, U(150)); y += U(40);
+
+            Head("Temperatura procesora"); bool adm = Admin.IsAdmin, drv = Admin.PawnIo;
+            if (adm && drv)
+            {
+                Note("Włączona. Ekranik działa jako administrator, bo Windows tego wymaga.");
+                if (app.Cfg.CpuTemp) { Put(new Btn("Wyłącz od następnego uruchomienia", () => { app.DisableCpuTemp(); App.SetAdminMode(false); Rebuild(); }), U(32)); y += U(38); }
+                else Note("Wyłączona od następnego uruchomienia. Sterownik PawnIO usuniesz w Ustawieniach Windows, w sekcji Aplikacje.");
+            }
+            else
+            {
+                Note("Do jej odczytu potrzebny jest sterownik PawnIO. Jeden przycisk zainstaluje go i uruchomi Ekranik ponownie jako administrator. Windows zapyta o zgodę.");
+                Put(new Btn("Włącz temperaturę procesora", () => { if (app.EnableCpuTemp()) { DialogResult = DialogResult.OK; Close(); app.Quit(); } }) { Primary = true }, U(32)); y += U(38);
+            }
+
+            if (LiveData.SensorsOff) { Note("Odczyty karty graficznej są wyłączone, bo przy poprzednim uruchomieniu nie dokończyły się poprawnie."); Put(new Btn("Spróbuj ponownie po restarcie programu", () => { LiveData.SensorsRetry(); LiveData.SensorsOff = false; Rebuild(); }), U(32)); y += U(38); }
+
+            Head("Ekran"); Btn port = null; port = new Btn(app.Cfg.Port == "auto" ? "Port: wykrywaj sam" : "Port: " + app.Cfg.Port, () =>
+            {
+                var m = new DarkMenu(); foreach (var n in new[] { "auto" }.Concat(SerialPort.GetPortNames().Distinct().OrderBy(x => x))) { var p = n; m.Item(n == "auto" ? "Wykrywaj sam" : n, () => { app.Cfg.Port = p; Store.Save(app.Cfg); app.Link.SetPort(p); port.Text = p == "auto" ? "Port: wykrywaj sam" : "Port: " + p; }, app.Cfg.Port == n); } m.Under(port);
+            }) { Left = true, Arrow = true }; Put(port, U(32), 0, U(204)); Put(new Btn("Zrestartuj ekran", () => app.Link.Reset()), U(32), U(212), U(204)); y += U(38);
+            Note("Restart pomaga, gdy obraz jest przesunięty albo pocięty.");
+            var res = new Lbl(app.Link.TestText ?? "Ekran przyjmuje teraz około " + (int)(app.Link.Rate / 1024) + " KB/s.", 14) { Wrap = true };
+            Put(new Btn("Zmierz i przyspiesz łącze", () => { app.Link.Test(); }), U(32)); y += U(36); Put(res, U(38)); y += U(42);
+            var tm = new System.Windows.Forms.Timer { Interval = 300 }; tm.Tick += (s, e) => { if (res.IsDisposed) { tm.Dispose(); return; } var x = app.Link.TestText; if (x != null && x != res.Text) res.Text = x; }; tm.Start(); FormClosed += (s, e) => tm.Dispose();
+            if (app.Cfg.FillBlack || app.Cfg.FillWhite)
+            {
+                Put(new Toggle("Szybka zmiana motywu", app.Cfg.FillOn, v => { app.Cfg.FillOn = v; Store.Save(app.Cfg); app.SetFill(); app.Edited(); Rebuild(); }), U(30)); y += U(32);
+                if (app.Cfg.FillOn && app.Cfg.FillBlack) { Put(new Toggle("Bardzo ciemne tła jako czerń (najszybciej)", app.Cfg.PureBlack, v => { app.Cfg.PureBlack = v; Store.Save(app.Cfg); app.SetFill(); app.Edited(); }), U(30)); y += U(32); }
+                Put(new Btn("Sprawdź ponownie, czy ekran to obsługuje", FillTest), U(32)); y += U(38);
+            }
+            else { Put(new Btn("Włącz szybką zmianę motywu", FillTest) { Primary = true }, U(32)); y += U(36); }
+            if (app.Cfg.FillBlack || app.Cfg.FillWhite) { }
+            else Note("Ekran zamaluje się na chwilę na czarno i na biało, a program zapyta, czy to widać.");
+            Put(new Btn("Pokaż dziennik błędów", () => { try { if (!File.Exists(Log.File)) MessageBox.Show(this, "Dziennik jest pusty. Program nie zapisał żadnych błędów.", "Ekranik"); else Process.Start("notepad.exe", "\"" + Log.File + "\""); } catch { } }) { Quiet = true }, U(32), 0, U(204)); Put(new Btn("Gotowe", Close) { Primary = true }, U(32), U(212), U(204)); y += U(46);
+            int max = Screen.FromPoint(Cursor.Position).WorkingArea.Height - U(60); AutoScroll = y > max; ClientSize = new Size(U(460) + (y > max ? SystemInformation.VerticalScrollBarWidth : 0), Math.Min(y, max));
+        }
+
+        void FillTest()
+        {
+            if (app.Link.State != LinkState.Connected) { MessageBox.Show(this, "Najpierw podłącz ekran.", "Ekranik"); return; }
+            try
+            {
+                app.Link.Hold(1); Thread.Sleep(1500); app.Cfg.FillBlack = MessageBox.Show(this, "Spójrz na ekran Turing.\nCzy jest teraz CAŁY CZARNY, bez resztek obrazu?", "Ekranik", MessageBoxButtons.YesNo) == DialogResult.Yes;
+                app.Link.Hold(2); Thread.Sleep(1500); app.Cfg.FillWhite = MessageBox.Show(this, "A teraz: czy ekran jest CAŁY BIAŁY, bez resztek obrazu?", "Ekranik", MessageBoxButtons.YesNo) == DialogResult.Yes;
+            }
+            finally { app.Link.Hold(0); }
+            app.Cfg.FillOn = true; Log.Add("Zamalowywanie: czarne " + app.Cfg.FillBlack + ", białe " + app.Cfg.FillWhite); Store.Save(app.Cfg); app.SetFill(); app.Edited(); Rebuild();
+        }
+
+        void Search(string q, Btn b)
+        {
+            if (string.IsNullOrWhiteSpace(q)) return; b.Enabled = false; b.Text = "Szukam…";
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                List<LiveData.Place> r = null; string err = null; try { r = LiveData.FindPlaces(q.Trim()); } catch (Exception e) { Log.Add(e); err = "Brak połączenia z serwisem pogodowym."; }
+                try
+                {
+                    BeginInvoke((Action)(() =>
+                    {
+                        b.Enabled = true; b.Text = "Szukaj miasta"; if (err != null) { MessageBox.Show(this, err, "Ekranik"); return; }
+                        if (r.Count == 0) { MessageBox.Show(this, "Nie znalazłem takiego miasta. Sprawdź pisownię.", "Ekranik"); return; }
+                        var m = new DarkMenu(); foreach (var p in r) { var x = p; m.Item(p.Full, () => { app.Cfg.City = x.Name; app.Cfg.Lat = x.Lat; app.Cfg.Lon = x.Lon; Store.Save(app.Cfg); app.Data.SetPlace(x.Name, x.Lat, x.Lon); Rebuild(); }); } m.Under(b);
+                    }));
+                }
+                catch { }
+            });
+        }
+    }
+}

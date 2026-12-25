@@ -1,0 +1,378 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.IO.Ports;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Threading;
+using Microsoft.Win32;
+
+namespace Ekranik
+{
+    /// Porównuje klatkę z tym, co ekran już pokazuje, i zwraca możliwie małe prostokąty do wysłania.
+    public static class Diff
+    {
+        const int T = 8;
+        /// cost: ile pikseli "kosztuje" osobne polecenie; bliskie kawałki opłaca się wtedy połączyć.
+        /// loose: pomija różnice niewidoczne dla oka (o jeden stopień koloru), ważne przy animacjach.
+        public static List<Rectangle> Find(ushort[] a, ushort[] b, int w, int h, int cost = 90, bool loose = false)
+        {
+            var res = new List<Rectangle>();
+            if (b == null || b.Length != a.Length) { res.Add(new Rectangle(0, 0, w, h)); return res; }
+            for (int y0 = 0; y0 < h; y0 += T)
+            {
+                int y1 = Math.Min(h, y0 + T), from = -1, last = 0; int gap = Math.Max(4, cost / T);
+                for (int x = 0; x <= w; x++)
+                {
+                    bool ch = false; if (x < w) for (int y = y0; y < y1 && !ch; y++) ch = Differs(a[y * w + x], b[y * w + x], loose);
+                    if (ch) { if (from < 0) from = x; last = x; }
+                    else if (from >= 0 && (x == w || x - last > gap)) { res.Add(Tight(a, b, w, from, y0, last + 1, y1, loose)); from = -1; }
+                }
+            }
+            // łączenie sąsiadów, dopóki się opłaca
+            for (int i = 0; i < res.Count; i++)
+                for (int j = i + 1; j < res.Count && res[j].Y <= res[i].Bottom + 2 * T; j++)
+                {
+                    var u = Rectangle.Union(res[i], res[j]);
+                    if (u.Width * u.Height <= res[i].Width * res[i].Height + res[j].Width * res[j].Height + cost) { res[i] = u; res.RemoveAt(j); j = i; }
+                }
+            return res;
+        }
+        static bool Differs(ushort p, ushort q, bool loose)
+        {
+            if (p == q) return false; if (!loose) return true;
+            return Math.Abs((p >> 11) - (q >> 11)) > 1 || Math.Abs((p >> 5 & 63) - (q >> 5 & 63)) > 2 || Math.Abs((p & 31) - (q & 31)) > 1;
+        }
+        static Rectangle Tight(ushort[] a, ushort[] b, int w, int x0, int y0, int x1, int y1, bool loose)
+        {
+            Func<int, bool> row = y => { for (int x = x0; x < x1; x++) if (Differs(a[y * w + x], b[y * w + x], loose)) return true; return false; };
+            while (y0 < y1 - 1 && !row(y0)) y0++; while (y1 > y0 + 1 && !row(y1 - 1)) y1--;
+            return Rectangle.FromLTRB(x0, y0, x1, y1);
+        }
+    }
+
+    public enum LinkState { Searching, Connected, Busy, Error }
+
+    /// Wątek obsługujący ekran: rysuje, porównuje i wysyła. Okno programu nigdy na niego nie czeka.
+    public class ScreenLink : IDisposable
+    {
+        const byte RESET = 101, WHITE = 102, BLACK = 103, OFF = 108, ON = 109, BRIGHT = 110, ORIENT = 121, BITMAP = 197;
+        readonly DataView data; readonly Thread thread; readonly AutoResetEvent wake = new AutoResetEvent(false);
+        readonly object gate = new object();
+        Theme theme; bool themeNew, stop, asleep, reset, flip; int bright; string portCfg;
+        SerialPort port; System.IO.Stream sim; ushort[] shown;
+        public volatile LinkState State = LinkState.Searching;
+        public volatile string Detail = "";
+        public long Sent; // wysłane bajty od startu
+
+        public ScreenLink(DataView d, Theme t, Settings s)
+        {
+            data = d; theme = t.Copy(); bright = s.Brightness; flip = s.Flip; portCfg = s.Port; themeNew = true;
+            thread = new Thread(Loop) { IsBackground = true, Name = "ekran", Priority = ThreadPriority.BelowNormal };
+        }
+        public void Start() { thread.Start(); }
+        public void SetTheme(Theme t) { lock (gate) { theme = t.Copy(); themeNew = true; } wake.Set(); }
+        public void SetBrightness(int b) { lock (gate) bright = b; wake.Set(); }
+        public void SetFlip(bool f) { lock (gate) flip = f; wake.Set(); }
+        public void SetPort(string p) { lock (gate) { portCfg = p; reset = false; } drop = true; wake.Set(); }
+        public void Reset() { lock (gate) reset = true; wake.Set(); }
+        public void Sleep(bool on) { asleep = on; wake.Set(); if (on) Thread.Sleep(700); }
+        volatile bool drop;
+
+        public void Dispose()
+        {
+            stop = true; wake.Set();
+            if (thread.IsAlive) thread.Join(4000);
+        }
+
+        // ---------- wyszukiwanie portu ----------
+
+        public static string FindPort(out bool other)
+        {
+            other = false;
+            var live = SerialPort.GetPortNames();
+            try
+            {
+                using (var root = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Enum\USB"))
+                {
+                    if (root == null) return null;
+                    foreach (var dev in root.GetSubKeyNames())
+                    {
+                        bool vid = dev.IndexOf("VID_1A86&PID_5722", StringComparison.OrdinalIgnoreCase) >= 0;
+                        using (var dk = root.OpenSubKey(dev))
+                            foreach (var inst in dk.GetSubKeyNames())
+                            {
+                                bool name = inst.IndexOf("USB35INCH", StringComparison.OrdinalIgnoreCase) >= 0;
+                                if (!vid && !name) continue;
+                                using (var p = dk.OpenSubKey(inst + @"\Device Parameters"))
+                                {
+                                    string n = p == null ? null : p.GetValue("PortName") as string;
+                                    if (n == null || !live.Contains(n, StringComparer.OrdinalIgnoreCase)) continue;
+                                    if (inst == "2017-2-25") { other = true; continue; } // XuanFang: inny protokół
+                                    return n;
+                                }
+                            }
+                    }
+                }
+            }
+            catch (Exception e) { Log.Add(e); }
+            return null;
+        }
+
+        // ---------- pętla ----------
+
+        void Loop()
+        {
+            Renderer rend = null; Bitmap bmp = null; Graphics g = null;
+            int sentBright = -1, sentOri = -1; bool sentAsleep = false; ushort[] frame = null; Theme t = null; bool animated = false;
+            var sw = Stopwatch.StartNew(); long nextTry = 0, beat = 0; string lastId = null; bool jump = true;
+            while (!stop)
+            {
+                bool fresh, doReset, fl; int br; string cfg;
+                lock (gate) { fresh = themeNew; themeNew = false; if (fresh) t = theme; doReset = reset; reset = false; fl = flip; br = bright; cfg = portCfg; }
+                try
+                {
+                    if (fresh)
+                    {
+                        if (rend == null) rend = new Renderer();
+                        if (bmp == null || bmp.Width != t.Width || bmp.Height != t.Height)
+                        {
+                            lock (Renderer.Gdi) { if (g != null) { g.Dispose(); bmp.Dispose(); } bmp = new Bitmap(t.Width, t.Height, PixelFormat.Format32bppPArgb); g = Graphics.FromImage(bmp); }
+                            frame = new ushort[t.Width * t.Height]; shown = null; sentOri = -1; jump = true;
+                        }
+                        animated = Renderer.NeedsAnimation(t); if (t.Id != lastId) { lastId = t.Id; jump = true; }
+                    }
+                    if (drop) { drop = false; Close(); State = LinkState.Searching; nextTry = 0; }
+                    if (port == null)
+                    {
+                        if (sw.ElapsedMilliseconds < nextTry) { wake.WaitOne(400); continue; }
+                        nextTry = sw.ElapsedMilliseconds + 3000;
+                        if (!Open(cfg)) { wake.WaitOne(1000); continue; }
+                        shown = null; sentBright = sentOri = -1; sentAsleep = false;
+                        Cmd(ON, 0);
+                    }
+                    if (doReset) { Cmd(RESET, 0); Thread.Sleep(200); Close(); State = LinkState.Searching; Detail = "Ekran się restartuje…"; nextTry = sw.ElapsedMilliseconds + 5000; continue; }
+                    if (asleep)
+                    {
+                        if (!sentAsleep) { Cmd(OFF, 0); sentAsleep = true; }
+                        wake.WaitOne(1000); continue;
+                    }
+                    if (sentAsleep) { Cmd(ON, 0); sentAsleep = false; shown = null; sentBright = -1; }
+                    int ori = t.Portrait ? (fl ? 1 : 0) : (fl ? 3 : 2);
+                    if (ori != sentOri) { Orientation(ori, t.Width, t.Height); sentOri = ori; shown = null; }
+                    // powtarzane co 5 s: gdy obraz się nie zmienia, w ten sposób wykrywamy odłączony kabel
+                    if (br != sentBright || sw.ElapsedMilliseconds > beat) { Cmd(BRIGHT, 255 - br * 255 / 100); sentBright = br; beat = sw.ElapsedMilliseconds + 5000; }
+
+                    long t0 = sw.ElapsedMilliseconds;
+                    lock (Renderer.Gdi) { rend.Draw(g, t, data); g.Flush(); To565(bmp, frame); }
+                    int cost = (int)(Rate * RectMs / 1000 / 2);
+                    var rects = Diff.Find(frame, shown, t.Width, t.Height, cost, animated);
+                    if (animated && rects.Count == 0) rects = Diff.Find(frame, shown, t.Width, t.Height, cost);
+                    if (shown == null) shown = new ushort[frame.Length];
+                    // Duża zmiana (nowy motyw, okładka) idzie pasami, zaczynając od drobnych elementów. Co chwilę
+                    // rysujemy świeżą klatkę, więc zegar i pasek nie czekają, aż przejdzie cały obraz.
+                    long total = rects.Sum(q => 2L * q.Width * q.Height); bool left = false;
+                    if (jump && total > Rate * .3)
+                    {
+                        // Nowy motyw: ekran umie sam zamalować się jednym poleceniem. Potem wysyłamy tylko to, co nie jest tłem.
+                        foreach (int fill in new[] { FillBlack ? 1 : 0, FillWhite ? 2 : 0 })
+                        {
+                            if (fill == 0) continue; var flat = new ushort[frame.Length]; if (fill == 2) for (int i = 0; i < flat.Length; i++) flat[i] = 0xFFFF;
+                            var alt = Diff.Find(frame, flat, t.Width, t.Height, cost); long n = alt.Sum(q => 2L * q.Width * q.Height);
+                            if (n < total * .8) { total = n; rects = alt; Fill(fill == 2, ori, t.Width, t.Height); shown = flat; }
+                        }
+                    }
+                    jump = false;
+                    if (total > Rate * .6)
+                    {
+                        rects = ContentFirst(frame, t.Width, rects);
+                        long until = sw.ElapsedMilliseconds + 300;
+                        foreach (var q in rects)
+                        {
+                            if (sw.ElapsedMilliseconds > until || themeNew || stop) { left = true; break; }
+                            Put(frame, t.Width, q, sw);
+                        }
+                    }
+                    else foreach (var q in rects) Put(frame, t.Width, q, sw);
+                    if (State != LinkState.Connected) Log.Add("Pierwszy obraz wysłany");
+                    State = LinkState.Connected;
+
+                    if (hold != 0)
+                    {   // pytanie do użytkownika: czy ekran naprawdę się zamalował
+                        int now = hold; Fill(now == 2, ori, t.Width, t.Height); while (hold == now && !stop) Thread.Sleep(50);
+                        shown = null; continue;
+                    }
+                    if (testWanted) { testWanted = false; RunTest(frame, t.Width, t.Height, sw); shown = null; continue; }
+                    if (left) continue;
+                    int used = (int)(sw.ElapsedMilliseconds - t0);
+                    // animacja tak szybko, jak pozwala łącze (do 20 klatek/s), reszta raz na sekundę tuż po zmianie sekundy
+                    int wait = animated ? Math.Max(5, 50 - used) : Math.Min(1010 - DateTime.Now.Millisecond, Math.Max(5, rend.NextMs - (rend.NextMs <= 100 ? used : 0)));
+                    wake.WaitOne(wait);
+                }
+                catch (Exception e)
+                {
+                    Log.Add("Połączenie: " + e.Message);
+                    Close(); State = LinkState.Searching; Detail = "Połączenie zerwane, łączę ponownie…"; nextTry = sw.ElapsedMilliseconds + 1500;
+                }
+            }
+            try { if (port != null) Cmd(OFF, 0); } catch { }
+            Close();
+            if (rend != null) rend.Dispose();
+        }
+
+        bool Open(string cfg)
+        {
+            bool other = false;
+            string name = cfg == "auto" ? FindPort(out other) : cfg;
+            if (name == null)
+            {
+                State = other ? LinkState.Error : LinkState.Searching;
+                Detail = other ? "To ekran XuanFang (rev. B). Ten program obsługuje ekrany Turing 3.5\"." : "Nie widzę ekranu. Podłącz go kablem USB.";
+                return false;
+            }
+            var p = new SerialPort(name, baud) { WriteTimeout = 3000, ReadTimeout = 1000, WriteBufferSize = 16384 };
+            try
+            {
+                if (name.StartsWith("/")) sim = new System.IO.FileStream(name, System.IO.FileMode.Open, System.IO.FileAccess.Write, System.IO.FileShare.ReadWrite, 1); // symulator w testach
+                else { p.Handshake = rts ? Handshake.RequestToSend : Handshake.None; if (!rts) p.RtsEnable = true; p.DtrEnable = true; p.Open(); GC.SuppressFinalize(p.BaseStream); } // znany błąd .NET: odłączenie kabla zamykało cały program
+            }
+            catch (UnauthorizedAccessException)
+            {
+                p.Dispose(); State = LinkState.Busy;
+                Detail = "Port " + name + " zajmuje inny program. Zamknij program Turing Smart Screen (także przy zegarze)."; return false;
+            }
+            catch (Exception e) { p.Dispose(); baud = 115200; rts = true; chunk = 3840; State = LinkState.Error; Detail = "Nie mogę otworzyć " + name + ": " + e.Message; return false; }
+            port = p; Detail = name; Log.Add("Otwarto port " + name);
+            return true;
+        }
+
+        void Close()
+        {
+            var p = port; port = null; shown = null;
+            if (sim != null) { try { sim.Dispose(); } catch { } sim = null; }
+            if (p == null) return;
+            // Odłączony kabel potrafi zawiesić zamykanie portu, więc robi to osobny wątek.
+            var th = new Thread(() => { try { p.Dispose(); } catch { } }) { IsBackground = true };
+            th.Start(); th.Join(1500);
+        }
+
+        // ---------- szybkość łącza ----------
+
+        public volatile bool FillBlack, FillWhite; volatile int hold;
+        /// 1 czarny, 2 biały, 0 powrót do motywu
+        public void Hold(int what) { hold = what; wake.Set(); }
+        void Fill(bool white, int ori, int w, int h)
+        {
+            if (ori != 0) Orientation(0, 320, 480); // ekran poprawnie czyści się tylko w układzie pionowym
+            Cmd(white ? WHITE : BLACK, 0); if (ori != 0) Orientation(ori, w, h);
+        }
+        /// Najpierw napisy, wykresy i obrazki, na końcu puste tło: treść jest czytelna, zanim przejdzie całość.
+        static List<Rectangle> ContentFirst(ushort[] f, int w, List<Rectangle> rs)
+        {
+            const int T = 16; var rich = new List<Rectangle>(); var flat = new List<Rectangle>();
+            foreach (var r in rs)
+                for (int y = r.Y; y < r.Bottom; y += T)
+                {
+                    int h = Math.Min(T, r.Bottom - y), from = r.X; bool prev = false;
+                    for (int x = r.X; x <= r.Right; x += T)
+                    {
+                        bool end = x >= r.Right, fl = !end && Flat(f, w, x, y, Math.Min(T, r.Right - x), h);
+                        if (x > from && (end || fl != prev)) { (prev ? flat : rich).Add(new Rectangle(from, y, Math.Min(x, r.Right) - from, h)); from = x; }
+                        prev = fl; if (end) break;
+                        if (x + T > r.Right) x = r.Right - T; // ostatni, węższy kawałek
+                    }
+                }
+            rich.AddRange(flat); return rich;
+        }
+        static bool Flat(ushort[] f, int w, int x0, int y0, int tw, int th)
+        {
+            ushort c = f[y0 * w + x0];
+            for (int y = y0; y < y0 + th; y++) for (int x = x0; x < x0 + tw; x++) if (Math.Abs((f[y * w + x] >> 5 & 63) - (c >> 5 & 63)) > 2 || Math.Abs((f[y * w + x] >> 11) - (c >> 11)) > 1 || Math.Abs((f[y * w + x] & 31) - (c & 31)) > 1) return false;
+            return true;
+        }
+
+        /// Zmierzona przepustowość (bajty/s) i koszt jednego polecenia. Startują od wartości typowych dla tego ekranu.
+        public double Rate = 120000, RectMs = 1.5;
+        int chunk = 3840, baud = 115200; bool rts = true;
+        void Put(ushort[] f, int w, Rectangle r, Stopwatch sw)
+        {
+            int n = r.Width * r.Height * 2; double t0 = sw.Elapsed.TotalSeconds; Send(f, w, r); double dt = sw.Elapsed.TotalSeconds - t0;
+            for (int y = r.Y; y < r.Bottom; y++) Array.Copy(f, y * w + r.X, shown, y * w + r.X, r.Width);
+            if (n > 20000 && dt > .01) Rate = Math.Max(30000, Math.Min(3000000, Rate * .7 + n / dt * .3)); // krótkie wysyłki kłamią, bo znikają w buforze
+        }
+
+        volatile bool testWanted; public volatile string TestText; public Action<int, int, bool> TestSaved;
+        public void Tune(int c, int b, bool r) { if (c > 0) chunk = c; if (b > 0) baud = b; rts = r; }
+        public void Test() { if (State != LinkState.Connected) { TestText = "Najpierw podłącz ekran."; return; } TestText = "Mierzę, to potrwa do minuty…"; testWanted = true; wake.Set(); }
+
+        double Speed(ushort[] f, int w, int h, Stopwatch sw)
+        {
+            var all = new Rectangle(0, 0, w, h); Send(f, w, all); // pierwszy obraz zapełnia bufory, mierzony jest drugi
+            double t = sw.Elapsed.TotalSeconds; Send(f, w, all); return w * h * 2 / Math.Max(.001, sw.Elapsed.TotalSeconds - t);
+        }
+        void Reopen() { var n = sim != null ? Detail : port.PortName; Close(); Thread.Sleep(300); if (!Open(n)) throw new System.IO.IOException("Nie mogę ponownie otworzyć " + n); }
+        /// Sprawdza po kolei ustawienia, które mogłyby przyspieszyć łącze, i zostawia najszybsze.
+        void RunTest(ushort[] f, int w, int h, Stopwatch sw)
+        {
+            int c0 = chunk, b0 = baud; bool r0 = rts; var log = new List<string>();
+            try
+            {
+                chunk = 3840; if (baud != 115200 || !rts) { baud = 115200; rts = true; Reopen(); }
+                double basic = Speed(f, w, h, sw), best = basic; int bc = chunk, bb = baud; bool br = rts; log.Add("zwykłe " + (int)(basic / 1024));
+                Action<string> tryIt = n => { double v = Speed(f, w, h, sw); log.Add(n + " " + (int)(v / 1024)); if (v > best * 1.05) { best = v; bc = chunk; bb = baud; br = rts; } };
+                TestText = "Mierzę: większe paczki…"; chunk = 30720; tryIt("większe paczki"); chunk = bc;
+                TestText = "Mierzę: bez RTS/CTS…"; rts = false; Reopen(); tryIt("bez RTS/CTS"); rts = br;
+                TestText = "Mierzę: wyższa prędkość portu…"; baud = 2000000; Reopen(); tryIt("2 Mbaud"); chunk = bc; baud = bb; rts = br; Reopen();
+                double t = sw.Elapsed.TotalSeconds; for (int i = 0; i < 200; i++) Send(f, w, new Rectangle(i % 20 * 8, i / 20 * 8, 8, 8));
+                RectMs = Math.Max(.1, Math.Min(10, ((sw.Elapsed.TotalSeconds - t) - 200 * 128 / best) / 200 * 1000)); Rate = best;
+                log.Add("polecenie " + RectMs.ToString("0.0") + " ms");
+                TestText = "Ekran przyjmuje " + (int)(best / 1024) + " KB/s, cały obraz w " + (w * h * 2 / best).ToString("0.0") + " s. " + (best > basic * 1.05 ? "Znalazłem szybsze ustawienie (+" + (int)(best / basic * 100 - 100) + "%) i je włączyłem." : "Obecne ustawienie jest najszybsze.");
+                if (TestSaved != null) TestSaved(chunk, baud, rts);
+            }
+            catch (Exception e) { chunk = c0; baud = b0; rts = r0; TestText = "Test się nie udał, wracam do poprzednich ustawień."; Log.Add("Test łącza: " + e.Message); throw; }
+            finally { Log.Add("Test łącza (KB/s): " + string.Join(", ", log.ToArray())); }
+        }
+
+        // ---------- protokół ----------
+
+        static byte[] Head(byte cmd, int x, int y, int ex, int ey)
+        {
+            return new[] { (byte)(x >> 2), (byte)(((x & 3) << 6) + (y >> 4)), (byte)(((y & 15) << 4) + (ex >> 6)),
+                           (byte)(((ex & 63) << 2) + (ey >> 8)), (byte)(ey & 255), cmd };
+        }
+        void Write(byte[] b, int off, int n) { if (sim != null) sim.Write(b, off, n); else port.Write(b, off, n); Interlocked.Add(ref Sent, n); }
+        void Cmd(byte c, int x) { Write(Head(c, x, 0, 0, 0), 0, 6); }
+        void Orientation(int o, int w, int h)
+        {
+            var b = new byte[16];
+            b[5] = ORIENT; b[6] = (byte)(100 + o); b[7] = (byte)(w >> 8); b[8] = (byte)(w & 255); b[9] = (byte)(h >> 8); b[10] = (byte)(h & 255);
+            Write(b, 0, 16);
+        }
+        byte[] buf = new byte[0];
+        void Send(ushort[] f, int w, Rectangle r)
+        {
+            int n = r.Width * r.Height * 2;
+            if (buf.Length < n) buf = new byte[n];
+            int k = 0;
+            for (int y = r.Y; y < r.Bottom; y++) for (int x = r.X; x < r.Right; x++) { ushort v = f[y * w + x]; buf[k++] = (byte)v; buf[k++] = (byte)(v >> 8); }
+            Write(Head(BITMAP, r.X, r.Y, r.Right - 1, r.Bottom - 1), 0, 6);
+            for (int o = 0; o < n; o += chunk) Write(buf, o, Math.Min(chunk, n - o));
+        }
+
+        static int[] line = new int[0];
+        public static void To565(Bitmap b, ushort[] f)
+        {
+            int w = b.Width, h = b.Height;
+            var d = b.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadOnly, PixelFormat.Format32bppPArgb);
+            if (line.Length < w) line = new int[w];
+            for (int y = 0; y < h; y++)
+            {
+                Marshal.Copy(new IntPtr(d.Scan0.ToInt64() + (long)y * d.Stride), line, 0, w);
+                for (int x = 0, o = y * w; x < w; x++) { int c = line[x]; f[o + x] = (ushort)(((c >> 8) & 0xF800) | ((c >> 5) & 0x7E0) | ((c >> 3) & 0x1F)); }
+            }
+            b.UnlockBits(d);
+        }
+    }
+}

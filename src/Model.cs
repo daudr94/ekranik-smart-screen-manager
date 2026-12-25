@@ -1,0 +1,251 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Xml.Serialization;
+
+namespace Ekranik
+{
+    public enum Kind { Text, Value, Bar, Ring, Chart, Clock, WeatherIcon, Calendar, Cover, Picture, Panel, Notify }
+
+    public class Element
+    {
+        [XmlAttribute] public Kind Kind;
+        [XmlAttribute] public int X, Y, W = 100, H = 40;
+        [XmlAttribute] public string Source = "";
+        [XmlAttribute] public string Text = "";
+        [XmlAttribute] public string Font = "Barlow";
+        [XmlAttribute] public int Size = 24;
+        [XmlAttribute] public int Align;             // 0 lewo, 1 środek, 2 prawo
+        [XmlAttribute] public string Color = "#FFFFFF";
+        [XmlAttribute] public string Color2 = "#33FFFFFF"; // tło paska, siatka, drugi kolor
+        [XmlAttribute] public string WarnColor = "#FF5A4F";
+        [XmlAttribute] public int Warn;              // 0 = wyłączone
+        [XmlAttribute] public bool Unit = true;
+        [XmlAttribute] public int Thickness = 10;
+        [XmlAttribute] public int Radius;
+        [XmlAttribute] public int Seconds = 20;      // co ile zmienia się zdjęcie z folderu
+        [XmlAttribute] public string Path = "";
+        [XmlAttribute] public int Overflow;          // gdy tekst się nie mieści: 0 po kawałku, 1 płynnie, 2 utnij
+        [XmlAttribute] public int Opacity = 100;     // krycie całego elementu w %
+        [XmlAttribute] public int Show;              // powiadomienia: 0 zawsze, 1 gdy są nieprzeczytane, 2 tylko przez chwilę
+        [XmlAttribute] public bool Sender;           // powiadomienia: pokaż nadawcę
+        public Element Copy() { return (Element)MemberwiseClone(); }
+        [XmlIgnore] public Rectangle Rect { get { return new Rectangle(X, Y, W, H); } }
+    }
+
+    public class Theme
+    {
+        [XmlAttribute] public string Id = "";
+        [XmlAttribute] public string Name = "Motyw";
+        [XmlAttribute] public bool Portrait;
+        [XmlAttribute] public string Back = "#101214";
+        [XmlAttribute] public string Back2 = "";     // pusty = jednolite tło
+        [XmlAttribute] public string BackImage = "";
+        [XmlAttribute] public int Dim;               // przyciemnienie obrazu tła w %
+        public List<Element> Items = new List<Element>();
+        [XmlIgnore] public bool BuiltIn, Modified;
+
+        [XmlIgnore] public int Width { get { return Portrait ? 320 : 480; } }
+        [XmlIgnore] public int Height { get { return Portrait ? 480 : 320; } }
+
+        public Theme Copy()
+        {
+            var t = (Theme)MemberwiseClone();
+            t.Items = Items.Select(i => i.Copy()).ToList();
+            return t;
+        }
+    }
+
+    public class Settings
+    {
+        public string ThemeId = "noc";
+        public int Brightness = 70;
+        public bool Flip;
+        public string Port = "auto";
+        public string City = "Warszawa";
+        public double Lat = 52.2298, Lon = 21.0118;
+        public List<string> Recent = new List<string>(); // ostatnio wybrane kolory
+        public bool FillOn = true, FillBlack, FillWhite, PureBlack = true; // szybkie zamalowywanie ekranu, potwierdzone przez użytkownika
+        public int LinkChunk, LinkBaud; public bool LinkRts = true; // wynik testu łącza
+        public List<string> AlertRules = new List<string>(); // powiadomienia wskazane ręcznie
+        public bool AutoUpdate = true; public string SkipVersion = "";
+        public bool CpuTemp; // włączona temperatura procesora = start jako administrator
+        public bool TrayHintShown;
+    }
+
+    public static class Store
+    {
+        public static string Dir = System.IO.Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Ekranik");
+        static string ThemeDir { get { return System.IO.Path.Combine(Dir, "motywy"); } }
+        static readonly object Gate = new object();
+
+        static T Read<T>(string f) where T : class
+        {
+            try { using (var s = File.OpenRead(f)) return (T)new XmlSerializer(typeof(T)).Deserialize(s); }
+            catch { return null; }
+        }
+
+        // Zapis przez plik tymczasowy: nagłe wyłączenie komputera nie uszkodzi ustawień.
+        static void Write<T>(string f, T o)
+        {
+            lock (Gate)
+            {
+                Directory.CreateDirectory(System.IO.Path.GetDirectoryName(f));
+                string tmp = f + ".tmp";
+                using (var s = File.Create(tmp)) new XmlSerializer(typeof(T)).Serialize(s, o);
+                if (File.Exists(f)) File.Delete(f);
+                File.Move(tmp, f);
+            }
+        }
+
+        static string SettingsFile { get { return System.IO.Path.Combine(Dir, "ustawienia.xml"); } }
+        public static Settings LoadSettings()
+        {
+            return Read<Settings>(SettingsFile) ?? Read<Settings>(SettingsFile + ".tmp") ?? new Settings();
+        }
+        public static void Save(Settings s) { try { Write(SettingsFile, s); } catch (Exception e) { Log.Add(e); } }
+
+        static string FileOf(string id) { return System.IO.Path.Combine(ThemeDir, id + ".xml"); }
+
+        public static List<Theme> LoadThemes()
+        {
+            var list = new List<Theme>();
+            foreach (var b in Builtin.All())
+            {
+                var over = File.Exists(FileOf(b.Id)) ? Read<Theme>(FileOf(b.Id)) : null;
+                var t = over ?? b;
+                t.Id = b.Id; t.BuiltIn = true; t.Modified = over != null;
+                list.Add(t);
+            }
+            if (Directory.Exists(ThemeDir))
+                foreach (var f in Directory.GetFiles(ThemeDir, "*.xml").OrderBy(x => x))
+                {
+                    string id = System.IO.Path.GetFileNameWithoutExtension(f);
+                    if (list.Any(t => t.Id == id)) continue;
+                    var t2 = Read<Theme>(f);
+                    if (t2 != null) { t2.Id = id; list.Add(t2); }
+                }
+            return list;
+        }
+        public static void Save(Theme t) { try { Write(FileOf(t.Id), t); t.Modified = true; } catch (Exception e) { Log.Add(e); } }
+        public static void Delete(Theme t) { try { File.Delete(FileOf(t.Id)); } catch (Exception e) { Log.Add(e); } }
+        public static void Export(Theme t, string file) { Write(file, t); }
+        public static Theme Import(string file)
+        {
+            var t = Read<Theme>(file);
+            if (t != null) t.Id = NewId();
+            return t;
+        }
+        public static string NewId() { return "moj-" + DateTime.Now.ToString("yyyyMMdd-HHmmss-fff"); }
+    }
+
+    public static class Log
+    {
+        static readonly object Gate = new object();
+        static readonly HashSet<string> seen = new HashSet<string>();
+        public static string File { get { return System.IO.Path.Combine(Store.Dir, "dziennik.txt"); } }
+        public static void Add(object o)
+        {
+            lock (Gate)
+            {
+                string s = o.ToString();
+                if (seen.Count > 200 || !seen.Add(s)) return; // ten sam błąd w kółko nie zapełnia dysku
+                try
+                {
+                    Directory.CreateDirectory(Store.Dir);
+                    var fi = new FileInfo(File);
+                    if (fi.Exists && fi.Length > 300000) fi.Delete();
+                    System.IO.File.AppendAllText(File, DateTime.Now.ToString("s") + "  " + s + Environment.NewLine);
+                }
+                catch { }
+            }
+        }
+    }
+
+    public class SourceInfo
+    {
+        public string Id, Group, Name, Unit = "";
+        public double Max = 100, Demo;
+        public string DemoText;
+        public int Decimals;
+        public bool IsNumber { get { return DemoText == null; } }
+    }
+
+    public static class Sources
+    {
+        public static readonly List<SourceInfo> All = new List<SourceInfo>();
+        static readonly Dictionary<string, SourceInfo> Map = new Dictionary<string, SourceInfo>();
+
+        static void N(string id, string g, string n, string u, double max, double demo, int dec = 0)
+        { Put(new SourceInfo { Id = id, Group = g, Name = n, Unit = u, Max = max, Demo = demo, Decimals = dec }); }
+        static void T(string id, string g, string n, string demo)
+        { Put(new SourceInfo { Id = id, Group = g, Name = n, DemoText = demo }); }
+        static void Put(SourceInfo s) { All.Add(s); Map[s.Id] = s; }
+        public static SourceInfo Get(string id) { SourceInfo s; return id != null && Map.TryGetValue(id, out s) ? s : null; }
+
+        static Sources()
+        {
+            N("cpu.load", "Procesor", "Obciążenie procesora", "%", 100, 34);
+            N("cpu.temp", "Procesor", "Temperatura procesora", "°C", 100, 58);
+            N("cpu.clock", "Procesor", "Taktowanie procesora", "GHz", 6, 4.6, 1);
+            N("cpu.power", "Procesor", "Pobór mocy procesora", "W", 200, 71);
+            N("gpu.load", "Karta graficzna", "Obciążenie karty", "%", 100, 72);
+            N("gpu.temp", "Karta graficzna", "Temperatura karty", "°C", 100, 64);
+            N("gpu.clock", "Karta graficzna", "Taktowanie karty", "GHz", 3.5, 2.5, 1);
+            N("gpu.power", "Karta graficzna", "Pobór mocy karty", "W", 400, 186);
+            N("gpu.vram", "Karta graficzna", "Zajęta pamięć karty", "%", 100, 47);
+            N("gpu.vramgb", "Karta graficzna", "Zajęta pamięć karty (GB)", "GB", 24, 5.6, 1);
+            N("ram.load", "Pamięć RAM", "Zajęty RAM", "%", 100, 51);
+            N("ram.used", "Pamięć RAM", "Zajęty RAM (GB)", "GB", 64, 16.3, 1);
+            N("ram.free", "Pamięć RAM", "Wolny RAM (GB)", "GB", 64, 15.6, 1);
+            N("disk.load", "Dysk i sieć", "Zajęty dysk C", "%", 100, 63);
+            N("disk.free", "Dysk i sieć", "Wolne miejsce na dysku C", "GB", 2000, 342);
+            N("net.down", "Dysk i sieć", "Pobieranie", "MB/s", 0, 12.4, 1);
+            N("net.up", "Dysk i sieć", "Wysyłanie", "MB/s", 0, 1.8, 1);
+            T("time", "Czas", "Godzina", "21:47");
+            T("seconds", "Czas", "Sekundy", "08");
+            T("date", "Czas", "Data (25 grudnia)", "25 grudnia");
+            T("weekday", "Czas", "Dzień tygodnia", "piątek");
+            T("datelong", "Czas", "Dzień i data", "piątek, 25 grudnia");
+            T("uptime", "Czas", "Czas pracy komputera", "3 godz. 12 min");
+            N("weather.temp", "Pogoda", "Temperatura", "°", 40, 4);
+            N("weather.feels", "Pogoda", "Temperatura odczuwalna", "°", 40, 1);
+            T("weather.desc", "Pogoda", "Opis pogody", "Lekkie zachmurzenie");
+            T("weather.city", "Pogoda", "Miasto", "Warszawa");
+            N("weather.wind", "Pogoda", "Wiatr", "km/h", 100, 14);
+            N("weather.humidity", "Pogoda", "Wilgotność", "%", 100, 81);
+            for (int i = 0; i < 4; i++)
+            {
+                string w = i == 0 ? "dziś" : i == 1 ? "jutro" : "za " + i + " dni";
+                N("weather.max" + i, "Prognoza", "Najwyższa " + w, "°", 40, new[] { 5, 7, 3, 2 }[i]);
+                N("weather.min" + i, "Prognoza", "Najniższa " + w, "°", 40, new[] { -1, 2, -2, -4 }[i]);
+                T("weather.day" + i, "Prognoza", "Nazwa dnia: " + w, new[] { "pt.", "sob.", "niedz.", "pon." }[i]);
+            }
+            T("music.title", "Muzyka", "Tytuł", "Nocny pociąg");
+            T("music.artist", "Muzyka", "Wykonawca", "Przykładowy Zespół");
+            N("music.progress", "Muzyka", "Postęp utworu", "%", 100, 42);
+            T("music.time", "Muzyka", "Czas utworu", "1:36 / 3:48");
+        }
+    }
+
+    public static class Col
+    {
+        public static Color Parse(string s) { return Parse(s, Color.White); }
+        public static Color Parse(string s, Color dflt)
+        {
+            uint v;
+            if (string.IsNullOrEmpty(s) || !uint.TryParse(s.TrimStart('#'), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out v)) return dflt;
+            if (s.TrimStart('#').Length <= 6) v |= 0xFF000000;
+            return Color.FromArgb(unchecked((int)v));
+        }
+        public static string Hex(Color c)
+        { return c.A == 255 ? "#" + (c.ToArgb() & 0xFFFFFF).ToString("X6") : "#" + unchecked((uint)c.ToArgb()).ToString("X8"); }
+        public static Color Alpha(Color c, int a) { return Color.FromArgb(a, c); }
+        public static Color Mix(Color a, Color b, double t)
+        { return Color.FromArgb((int)(a.A + (b.A - a.A) * t), (int)(a.R + (b.R - a.R) * t), (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t)); }
+    }
+}

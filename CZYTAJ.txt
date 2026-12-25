@@ -1,0 +1,52 @@
+﻿EKRANIK - program do ekranu Turing Smart Screen 3.5"
+
+PIERWSZE URUCHOMIENIE
+0. Żeby Windows nie ostrzegał: kliknij pobrany plik zip prawym przyciskiem > Właściwości,
+   zaznacz "Odblokuj" na dole i kliknij OK. Dopiero potem go rozpakuj.
+1. Rozpakuj plik zip: prawy przycisk myszy > Wyodrębnij wszystkie.
+2. Zamknij dotychczasowy program Turing Smart Screen, także ikonę przy zegarze.
+   Ekran może obsługiwać tylko jeden program naraz. Wyłącz też jego uruchamianie razem z Windows.
+3. Uruchom Ekranik.exe.
+   Windows może pokazać "System Windows ochronił ten komputer", bo program nie ma
+   płatnego podpisu cyfrowego. Kliknij "Więcej informacji", potem "Uruchom mimo to".
+4. U góry okna powinno pojawić się "Ekran połączony". Wybierz motyw po lewej.
+5. Kliknij "Ustawienia", podaj miasto do pogody i włącz uruchamianie razem z Windows.
+
+EDYTOR
+- Kliknij element na podglądzie, żeby go zaznaczyć. Przeciągnij, żeby przesunąć.
+- Białe kropki zmieniają rozmiar. Klawisz Alt wyłącza przyciąganie do linii.
+- Strzałki przesuwają o 1 piksel, z klawiszem Shift o 10. Delete usuwa.
+- Ctrl+Z cofa, Ctrl+Y ponawia, Ctrl+D powiela.
+- Długi tekst pokazuje się po kawałku. Dla każdego elementu możesz wybrać płynne
+  przewijanie albo ucinanie: pole "Gdy tekst się nie mieści".
+- Zmiany zapisują się same. "Przywróć oryginał" cofa zmiany w gotowym motywie.
+
+WIADOMOŚCI Z MESSENGERA, SLACKA I DISCORDA
+W edytorze kliknij "Wiadomości", wybierz aplikację i to, kiedy widget ma się pokazywać.
+- Program czyta powiadomienia Windows, więc aplikacja musi je wysyłać.
+- Messenger: włącz w przeglądarce powiadomienia dla messenger.com albo facebook.com,
+  nie dla obu naraz.
+- Slack: Preferences > Notifications > Deliver notifications via > Windows Action Center.
+- Discord: Ustawienia użytkownika > Powiadomienia > włącz powiadomienia na pulpicie.
+- Nie działa? Zaznacz widget i kliknij "Nie działa? Sprawdź, co widzę".
+- Treść wiadomości nie jest zapisywana ani nigdzie wysyłana.
+
+TEMPERATURA PROCESORA
+Ustawienia > Włącz temperaturę procesora. Program zainstaluje dołączony sterownik PawnIO
+i uruchomi się ponownie jako administrator. Windows zapyta o zgodę.
+Reszta działa bez tego.
+
+AKTUALIZACJE
+Ekranik sam sprawdza nowe wersje na GitHubie (github.com/daudr94/ekranik-smart-screen-manager) i pyta, czy je zainstalować.
+Możesz to wyłączyć albo sprawdzić od razu w Ustawieniach. Motywy i ustawienia zostają.
+
+GDY COŚ NIE DZIAŁA
+- Okno się nie pokazuje: wejdź do folderu %APPDATA%\Ekranik i prześlij plik dziennik.txt.
+- "Port zajmuje inny program": nadal działa program producenta.
+- Obraz przesunięty lub pocięty: Ustawienia > Zrestartuj ekran.
+- Inny problem: Ustawienia > Pokaż dziennik błędów i prześlij jego treść.
+
+USUWANIE
+Wyłącz w Ustawieniach uruchamianie z Windows, zakończ program (ikona przy zegarze,
+prawy przycisk > Zakończ) i usuń pliki. Sterownik PawnIO odinstalujesz osobno:
+Ustawienia Windows > Aplikacje. Motywy i ustawienia są w folderze %APPDATA%\Ekranik.

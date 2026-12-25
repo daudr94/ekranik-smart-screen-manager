@@ -1,0 +1,189 @@
+using System.Collections.Generic;
+
+namespace Ekranik
+{
+    public static class Builtin
+    {
+        static Element T(int x, int y, int w, int h, string text, string font, int size, string col, int al = 0)
+        { return new Element { Kind = Kind.Text, X = x, Y = y, W = w, H = h, Text = text, Font = font, Size = size, Color = col, Align = al }; }
+        static Element V(int x, int y, int w, int h, string src, string font, int size, string col, int al = 0, int warn = 0, string wc = "#FF5A4F")
+        { return new Element { Kind = Kind.Value, X = x, Y = y, W = w, H = h, Source = src, Font = font, Size = size, Color = col, Align = al, Warn = warn, WarnColor = wc }; }
+        static Element B(int x, int y, int w, int h, string src, string col, string track, int warn = 0)
+        { return new Element { Kind = Kind.Bar, X = x, Y = y, W = w, H = h, Source = src, Color = col, Color2 = track, Radius = 4, Warn = warn }; }
+        static Element R(int x, int y, int s, string src, string col, string track, int th, int warn = 0)
+        { return new Element { Kind = Kind.Ring, X = x, Y = y, W = s, H = s, Source = src, Color = col, Color2 = track, Thickness = th, Warn = warn }; }
+        static Element P(int x, int y, int w, int h, string col, int rad = 0)
+        { return new Element { Kind = Kind.Panel, X = x, Y = y, W = w, H = h, Color = col, Radius = rad }; }
+        static Element C(int x, int y, int w, int h, string src, string col, string grid)
+        { return new Element { Kind = Kind.Chart, X = x, Y = y, W = w, H = h, Source = src, Color = col, Color2 = grid }; }
+        static Element W(int x, int y, int s, int day, string col, string col2)
+        { return new Element { Kind = Kind.WeatherIcon, X = x, Y = y, W = s, H = s, Source = day.ToString(), Color = col, Color2 = col2 }; }
+
+        public static List<Theme> All()
+        { return new List<Theme> { Noc(), Kokpit(), Dwa(), Papier(), Plyta(), Pogoda(), Wykresy(), Wieza(), Ramka() }; }
+
+        static Theme Noc()
+        {
+            var t = new Theme { Id = "noc", Name = "Noc", Back = "#0D1218" };
+            var i = t.Items; const string ink = "#F1EEE6", dim = "#7F8C99", acc = "#8FD0C1", tr = "#1E2832";
+            i.Add(V(24, 28, 322, 110, "time", "Barlow Light", 128, ink));
+            i.Add(V(28, 152, 300, 30, "datelong", "Barlow", 24, dim));
+            i.Add(W(372, 26, 72, 0, ink, "#F3C36B"));
+            i.Add(V(352, 100, 112, 44, "weather.temp", "Barlow Light", 46, ink, 1));
+            i.Add(V(352, 152, 112, 30, "weather.city", "Barlow", 19, dim, 1));
+            string[] n = { "Procesor", "Karta", "RAM", "Dysk" }, l = { "cpu.load", "gpu.load", "ram.load", "disk.load" };
+            for (int k = 0; k < 4; k++)
+            {
+                int x = 28 + k * 109;
+                i.Add(T(x, 214, 97, 22, n[k], "Barlow", 17, dim));
+                i.Add(V(x, 240, 97, 32, l[k], "Barlow", 34, ink, 0, k == 3 ? 92 : 90));
+                i.Add(B(x, 284, 97, 6, l[k], acc, tr, k == 3 ? 92 : 90));
+            }
+            return t;
+        }
+
+        static Theme Kokpit()
+        {
+            var t = new Theme { Id = "kokpit", Name = "Kokpit", Back = "#16110C" };
+            var i = t.Items; const string a = "#FFA62B", dim = "#A08A6C", tr = "#33281B", ink = "#FFE9CB";
+            string[] src = { "cpu.load", "gpu.load", "ram.load" }, sub = { "cpu.temp", "gpu.temp", "ram.used" }, n = { "CPU", "GPU", "RAM" };
+            for (int k = 0; k < 3; k++)
+            {
+                int x = 14 + k * 154;
+                i.Add(R(x, 58, 144, src[k], a, tr, 13, 90));
+                i.Add(V(x + 22, 96, 100, 48, src[k], "Chakra Petch", 42, ink, 1));
+                i.Add(T(x + 32, 174, 80, 22, n[k], "Chakra Petch", 20, dim, 1));
+                i.Add(V(x + 12, 206, 120, 34, sub[k], "Chakra Petch", 28, a, 1, k < 2 ? 85 : 0));
+            }
+            i.Add(V(20, 14, 160, 30, "time", "Chakra Petch", 28, ink));
+            i.Add(V(200, 14, 260, 30, "datelong", "Chakra Petch", 19, dim, 2));
+            i.Add(P(20, 256, 440, 1, tr));
+            i.Add(T(20, 272, 90, 30, "Pobieranie", "Barlow", 17, dim));
+            i.Add(V(112, 272, 120, 30, "net.down", "Chakra Petch", 24, ink));
+            i.Add(T(250, 272, 80, 30, "Wysyłanie", "Barlow", 17, dim));
+            i.Add(V(338, 272, 122, 30, "net.up", "Chakra Petch", 24, ink, 2));
+            return t;
+        }
+
+        static Theme Dwa()
+        {
+            var t = new Theme { Id = "dwa", Name = "Dwie liczby", Back = "#F0532D" };
+            var i = t.Items; const string dark = "#1B1240", light = "#FFF3E6";
+            i.Add(P(240, 0, 240, 320, dark));
+            i.Add(T(22, 18, 200, 30, "Procesor", "Barlow Bold", 25, dark));
+            i.Add(V(14, 66, 216, 124, "cpu.temp", "Barlow Condensed Bold", 158, dark, 0, 85, "#FFF3E6"));
+            i.Add(B(22, 222, 196, 14, "cpu.load", dark, "#331B1240"));
+            i.Add(V(22, 252, 196, 42, "cpu.load", "Barlow Condensed Bold", 42, dark));
+            i.Add(T(262, 18, 200, 30, "Karta graficzna", "Barlow Bold", 25, light));
+            i.Add(V(254, 66, 216, 124, "gpu.temp", "Barlow Condensed Bold", 158, light, 0, 85, "#FF7A4D"));
+            i.Add(B(262, 222, 196, 14, "gpu.load", light, "#33FFF3E6"));
+            i.Add(V(262, 252, 196, 42, "gpu.load", "Barlow Condensed Bold", 42, light));
+            return t;
+        }
+
+        static Theme Papier()
+        {
+            var t = new Theme { Id = "papier", Name = "Kartka z kalendarza", Back = "#E4E8E4" };
+            var i = t.Items; const string ink = "#18211E", dim = "#64716C", red = "#C8322B";
+            i.Add(V(24, 26, 210, 74, "time", "DM Serif", 88, ink));
+            i.Add(V(26, 116, 210, 32, "weekday", "DM Serif", 30, red));
+            i.Add(V(26, 148, 210, 28, "date", "Barlow", 23, dim));
+            i.Add(P(26, 192, 196, 1, "#B9C2BD"));
+            i.Add(W(22, 206, 58, 0, "#8C9994", red));
+            i.Add(V(92, 208, 100, 36, "weather.temp", "DM Serif", 38, ink));
+            i.Add(V(92, 246, 136, 44, "weather.desc", "Barlow", 18, dim));
+            i.Add(P(246, 0, 234, 320, "#F6F8F5"));
+            i.Add(new Element { Kind = Kind.Calendar, X = 258, Y = 18, W = 210, H = 284, Font = "Barlow", Size = 21, Color = ink, Color2 = "#8C9994", WarnColor = red });
+            return t;
+        }
+
+        static Theme Plyta()
+        {
+            var t = new Theme { Id = "plyta", Name = "Teraz gra", Back = "#2A1626", Back2 = "#170C16" };
+            var i = t.Items; const string ink = "#FBEFF3", dim = "#B995A8", acc = "#FF8FA3", tr = "#4A2C42";
+            i.Add(new Element { Kind = Kind.Cover, X = 24, Y = 24, W = 196, H = 196, Radius = 10, Color = ink, Color2 = tr });
+            i.Add(V(242, 26, 216, 100, "music.title", "Barlow Bold", 33, ink));
+            i.Add(V(242, 134, 216, 30, "music.artist", "Barlow", 22, dim));
+            i.Add(B(242, 180, 216, 8, "music.progress", acc, tr));
+            i.Add(V(242, 196, 216, 24, "music.time", "Barlow", 17, dim));
+            i.Add(V(24, 246, 150, 52, "time", "Barlow Light", 60, ink));
+            string[] n = { "CPU", "GPU", "RAM" }, s = { "cpu.load", "gpu.load", "ram.load" };
+            for (int k = 0; k < 3; k++)
+            {
+                i.Add(T(242 + k * 76, 246, 64, 20, n[k], "Barlow", 16, dim));
+                i.Add(V(242 + k * 76, 268, 70, 30, s[k], "Barlow", 28, ink, 0, 90));
+            }
+            return t;
+        }
+
+        static Theme Pogoda()
+        {
+            var t = new Theme { Id = "pogoda", Name = "Pogoda", Back = "#1C5D8C", Back2 = "#7DB6CF" };
+            var i = t.Items; const string w = "#FFFFFF", soft = "#D8ECF5", sun = "#FFD766";
+            i.Add(V(24, 18, 250, 28, "weather.city", "Barlow Bold", 24, w));
+            i.Add(V(300, 18, 156, 28, "time", "Barlow Bold", 24, w, 2));
+            i.Add(W(300, 56, 146, 0, w, sun));
+            i.Add(V(18, 62, 250, 94, "weather.temp", "Barlow Light", 124, w));
+            i.Add(V(24, 168, 290, 28, "weather.desc", "Barlow", 22, w));
+            i.Add(P(0, 212, 480, 108, "#38103A5A"));
+            for (int k = 1; k < 4; k++)
+            {
+                int x = 24 + (k - 1) * 150;
+                i.Add(V(x, 222, 76, 24, "weather.day" + k, "Barlow", 18, soft));
+                i.Add(W(x - 4, 248, 60, k, w, sun));
+                i.Add(V(x + 64, 250, 60, 28, "weather.max" + k, "Barlow Bold", 27, w));
+                i.Add(V(x + 64, 280, 60, 24, "weather.min" + k, "Barlow", 20, soft));
+            }
+            return t;
+        }
+
+        static Theme Wykresy()
+        {
+            var t = new Theme { Id = "wykresy", Name = "Wykresy", Back = "#07191B" };
+            var i = t.Items; const string dim = "#7FA3A2", ink = "#E6F5F2", grid = "#17353A";
+            string[] n = { "Procesor", "Karta graficzna", "RAM", "Pobieranie" }, s = { "cpu.load", "gpu.load", "ram.load", "net.down" }, c = { "#4FD6C2", "#F7C548", "#B69CFF", "#FF7F6B" };
+            for (int k = 0; k < 4; k++)
+            {
+                int x = 18 + k % 2 * 232, y = 12 + k / 2 * 156;
+                i.Add(T(x, y + 4, 126, 24, n[k], "Plex Mono", 14, dim));
+                i.Add(V(x + 98, y, 114, 30, s[k], "Plex Mono", 25, ink, 2));
+                i.Add(C(x, y + 38, 212, 96, s[k], c[k], grid));
+            }
+            return t;
+        }
+
+        static Theme Wieza()
+        {
+            var t = new Theme { Id = "wieza", Name = "Wieża (pionowy)", Portrait = true, Back = "#12151F" };
+            var i = t.Items; const string ink = "#F3F4F8", dim = "#8890A6", tr = "#262C3E";
+            i.Add(V(20, 20, 280, 84, "time", "Barlow Condensed Bold", 112, ink, 1));
+            i.Add(V(20, 116, 280, 28, "datelong", "Barlow", 21, dim, 1));
+            string[] n = { "Procesor", "Karta graficzna", "RAM" }, l = { "cpu.load", "gpu.load", "ram.load" }, s = { "cpu.temp", "gpu.temp", "ram.used" }, c = { "#6EA8FF", "#A6E36E", "#FFB86B" };
+            for (int k = 0; k < 3; k++)
+            {
+                int y = 164 + k * 78;
+                i.Add(T(20, y, 170, 24, n[k], "Barlow", 19, dim));
+                i.Add(V(180, y, 120, 24, s[k], "Barlow Bold", 22, c[k], 2, k < 2 ? 85 : 0));
+                i.Add(V(20, y + 28, 92, 34, l[k], "Barlow Bold", 36, ink));
+                i.Add(B(120, y + 38, 180, 14, l[k], c[k], tr, 90));
+            }
+            i.Add(P(20, 400, 280, 1, tr));
+            i.Add(W(16, 412, 56, 0, ink, "#FFD166"));
+            i.Add(V(84, 416, 80, 48, "weather.temp", "Barlow Bold", 42, ink));
+            i.Add(V(160, 412, 140, 56, "weather.desc", "Barlow", 18, dim, 2));
+            return t;
+        }
+
+        static Theme Ramka()
+        {
+            var t = new Theme { Id = "ramka", Name = "Ramka na zdjęcia", Back = "#000000" };
+            var i = t.Items;
+            i.Add(new Element { Kind = Kind.Picture, X = 0, Y = 0, W = 480, H = 320, Seconds = 20 });
+            i.Add(P(18, 226, 214, 76, "#8C0A0C14", 12));
+            i.Add(V(34, 234, 110, 36, "time", "Barlow Bold", 40, "#FFFFFF"));
+            i.Add(V(34, 272, 186, 22, "datelong", "Barlow", 17, "#E3E3EA"));
+            i.Add(V(150, 234, 68, 36, "weather.temp", "Barlow", 32, "#FFFFFF", 2));
+            return t;
+        }
+    }
+}

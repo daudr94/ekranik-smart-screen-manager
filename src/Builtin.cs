@@ -20,7 +20,7 @@ namespace Ekranik
         { return new Element { Kind = Kind.WeatherIcon, X = x, Y = y, W = s, H = s, Source = day.ToString(), Color = col, Color2 = col2 }; }
 
         public static List<Theme> All()
-        { return new List<Theme> { Noc(), Kokpit(), Dwa(), Papier(), Plyta(), Pogoda(), Wykresy(), Wieza(), Ramka() }; }
+        { return new List<Theme> { Noc(), Neon(), Kokpit(), Dwa(), Papier(), Plyta(), Pogoda(), Wykresy(), Wieza(), Ramka() }; }
 
         static Theme Noc()
         {
@@ -39,6 +39,50 @@ namespace Ekranik
                 i.Add(V(x, 240, 97, 32, l[k], "Barlow", 34, ink, 0, k == 3 ? 92 : 90));
                 i.Add(B(x, 284, 97, 6, l[k], acc, tr, k == 3 ? 92 : 90));
             }
+            return t;
+        }
+
+        // ---------- Neonowe miasto: własny projekt w stylu cyberpunk ----------
+
+        public static readonly string[] PaletteNames = { "Żółty", "Czerwony", "Turkusowy", "Różowy" };
+        /// Kolor główny, drugi i ostrzegawczy w każdym wariancie.
+        public static readonly string[][] Palettes = { new[] { "#F7E516", "#35E3EE", "#FF3B55" }, new[] { "#FF3B55", "#F7E516", "#FF8A1F" }, new[] { "#35E3EE", "#FF4FA3", "#FFB020" }, new[] { "#FF4FA3", "#35E3EE", "#FFD21F" } };
+        /// Zamienia tylko kolory z wariantu, więc to, co użytkownik przemalował sam, zostaje.
+        public static void Recolor(Theme t, int to)
+        {
+            if (t.Palette < 1 || t.Palette > Palettes.Length || to < 1 || to > Palettes.Length) return; var a = Palettes[t.Palette - 1]; var b = Palettes[to - 1];
+            System.Func<string, string> M = c => { int k = System.Array.IndexOf(a, c); return k < 0 ? c : b[k]; };
+            foreach (var e in t.Items) { e.Color = M(e.Color); e.Color2 = M(e.Color2); e.WarnColor = M(e.WarnColor); }
+            t.Palette = to;
+        }
+
+        static Theme Neon()
+        {
+            var t = new Theme { Id = "neon", Name = "Neonowe miasto", Back = "#08090D", Palette = 1 };
+            var i = t.Items; const string black = "#08090D", card = "#141821", tr = "#2B313D", ink = "#E8EEF2", dim = "#8B97A6", fn = "Chakra Petch", fb = "Chakra Petch Bold"; string main = Palettes[0][0], sec = Palettes[0][1], bad = Palettes[0][2];
+            System.Func<int, int, int, int, string, int, int, string, Element> Plate = (x, y, w, h, col, cut, style, col2) => new Element { Kind = Kind.Panel, X = x, Y = y, W = w, H = h, Color = col, Color2 = col2, Radius = cut, Cut = true, Style = style, Thickness = 2 };
+            i.Add(Plate(14, 14, 292, 128, main, 18, 0, tr));
+            var clock = V(29, 20, 264, 84, "time", fb, 104, black, 0); clock.Fx = 3; clock.Seconds = 8; i.Add(clock);
+            i.Add(V(32, 106, 256, 26, "datelong", fb, 19, black));
+            i.Add(Plate(316, 14, 150, 128, sec, 18, 1, tr));
+            i.Add(W(328, 24, 58, 0, ink, main));
+            var temp = V(384, 28, 72, 48, "weather.temp", fb, 42, ink, 2); i.Add(temp);
+            i.Add(V(330, 90, 124, 40, "weather.desc", fn, 17, sec));
+            i.Add(Plate(14, 152, 452, 8, main, 0, 2, black));
+            string[] n = { "CPU", "GPU", "RAM" }, s = { "cpu.load", "gpu.load", "ram.load" }, u = { "cpu.temp", "gpu.temp", "ram.used" };
+            for (int k = 0; k < 3; k++)
+            {
+                int x = 14 + k * 153;
+                i.Add(Plate(x, 170, 146, 98, card, 14, 0, tr));
+                i.Add(T(x + 14, 177, 50, 22, n[k], fb, 18, sec));
+                i.Add(V(x + 62, 177, 74, 22, u[k], fn, 18, dim, 2, k < 2 ? 85 : 0, bad));
+                i.Add(V(x + 13, 201, 122, 40, s[k], fb, 42, ink, 0, 90, bad));
+                var bar = B(x + 14, 247, 118, 11, s[k], main, tr, 90); bar.WarnColor = bad; bar.Segments = 14; bar.Cut = true; i.Add(bar);
+            }
+            i.Add(T(18, 280, 92, 26, "Pobieranie", fn, 16, dim));
+            i.Add(V(110, 280, 116, 26, "net.down", fb, 21, ink));
+            i.Add(T(256, 280, 90, 26, "Wysyłanie", fn, 16, dim));
+            i.Add(V(346, 280, 116, 26, "net.up", fb, 21, ink, 2));
             return t;
         }
 

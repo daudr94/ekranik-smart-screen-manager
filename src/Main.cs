@@ -14,7 +14,7 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Ekranik")]
 [assembly: AssemblyCompany("Ekranik")]
 [assembly: AssemblyDescription("App for the Turing Smart Screen 3.5\"")]
-[assembly: AssemblyVersion("1.18.1.0")]
+[assembly: AssemblyVersion("1.19.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2", FrameworkDisplayName = ".NET Framework 4.7.2")]
 
 namespace Ekranik
@@ -560,7 +560,7 @@ namespace Ekranik
         void Apply(Theme o)
         {
             var at = canvas.Sels.Select(x => T.Items.IndexOf(x)).ToList(); var c = o.Copy();
-            T.Name = c.Name; T.Portrait = c.Portrait; T.Back = c.Back; T.Back2 = c.Back2; T.BackImage = c.BackImage; T.Dim = c.Dim; T.Items = c.Items;
+            T.Name = c.Name; T.Portrait = c.Portrait; T.Back = c.Back; T.Back2 = c.Back2; T.BackImage = c.BackImage; T.Dim = c.Dim; T.Palette = c.Palette; T.Items = c.Items;
             canvas.Sels.Clear(); canvas.Sels.AddRange(at.Where(i => i >= 0 && i < T.Items.Count).Select(i => T.Items[i])); lastEdit = null; Changed(); BuildProps(); Arrange();
         }
         void Undo() { if (back.Count == 0) return; fwd.Push(T.Copy()); Apply(back.Pop()); Sync(); }
@@ -683,6 +683,10 @@ namespace Ekranik
             Title(L.T("Motyw")); Label(L.T("Nazwa")); Row(U(32), new Field(T.Title, s => { Set("name", () => T.Name = s); foreach (ThemeCard c in list.Controls) c.Invalidate(); }));
             Label(L.T("Ułożenie ekranu")); Row(U(32), new Btn(L.T("Poziomo"), () => Turn(false)) { Primary = !T.Portrait }, new Btn(L.T("Pionowo"), () => Turn(true)) { Primary = T.Portrait });
             Row(U(30), new Toggle(L.T("Obróć o 180°"), app.Cfg.Flip, v => { app.Cfg.Flip = v; Store.Save(app.Cfg); app.Link.SetFlip(v); }));
+            if (T.Palette > 0)
+            {
+                Label(L.T("Wariant kolorów")); for (int i = 0; i < Builtin.Palettes.Length; i += 2) Row(U(32), Enumerable.Range(i, 2).Select(k => (Control)new Btn(L.T(Builtin.PaletteNames[k]), () => { Set(null, () => Builtin.Recolor(T, k + 1)); BuildProps(); }) { Chip = Col.Parse(Builtin.Palettes[k][0]), Primary = false, Quiet = T.Palette != k + 1 }).ToArray());
+            }
             Label(L.T("Tło")); Row(U(32), Colour(L.T("Kolor"), () => T.Back, s => T.Back = s, false), Colour(L.T("Przejście"), () => T.Back2 == "" ? T.Back : T.Back2, s => T.Back2 = s, false));
             if (T.Back2 != "") Row(U(32), new Btn(L.T("Bez przejścia koloru"), () => { Set(null, () => T.Back2 = ""); BuildProps(); }));
             Row(U(32), new Btn(T.BackImage == "" ? L.T("Wybierz obraz lub GIF") : Path.GetFileName(T.BackImage), () => PickImage(p => { Set(null, () => T.BackImage = p); BuildProps(); }, false)));
@@ -732,6 +736,19 @@ namespace Ekranik
                 Label(L.T("Czcionka")); Row(U(32), Drop(e.Font, m => { foreach (var f in Fonts.Names) { var x = f; m.Item(f, () => { Set(null, () => e.Font = x); BuildProps(); }, e.Font == f); } }));
                 SlideRow(L.T("Wielkość"), 12, 180, e.Size, "", v => { e.Size = v; if (text && e.H < v * 1.05) e.H = (int)(v * 1.05); ShowPos(); });
             }
+            if (text)
+            {
+                var fx = new[] { L.T("Brak"), L.T("Neonowa poświata"), L.T("Rozszczepienie barw"), L.T("Zakłócenia") };
+                Label(L.T("Efekt")); Row(U(32), Drop(fx[Math.Max(0, Math.Min(3, e.Fx))], m => { for (int i = 0; i < 4; i++) { int v = i; m.Item(fx[i], () => { Set(null, () => { e.Fx = v; if (v == 3 && e.Seconds == 20) e.Seconds = 8; }); BuildProps(); }, e.Fx == v); } }));
+                if (e.Fx == 3) SlideRow(L.T("Zakłócenia co"), 3, 60, e.Seconds, L.T(" s"), v => e.Seconds = v);
+            }
+            if (k == Kind.Panel)
+            {
+                var st = new[] { L.T("Pełne"), L.T("Ramka"), L.T("Pasy ostrzegawcze"), L.T("Linie") };
+                Label(L.T("Wypełnienie")); Row(U(32), Drop(st[Math.Max(0, Math.Min(3, e.Style))], m => { for (int i = 0; i < 4; i++) { int v = i; m.Item(st[i], () => { Set(null, () => { e.Style = v; if (v == 1 && e.Thickness == 10) e.Thickness = 2; }); BuildProps(); }, e.Style == v); } }));
+                if (e.Style == 1) SlideRow(L.T("Grubość"), 1, 20, e.Thickness, "", v => e.Thickness = v);
+            }
+            if (k == Kind.Bar) SlideRow(L.T("Liczba klocków (0 = ciągły)"), 0, 40, e.Segments, "", v => e.Segments = v);
             if (text && (src == null || !src.IsNumber))
             {
                 var how = new[] { L.T("Pokazuj po kawałku"), L.T("Przewijaj płynnie"), L.T("Utnij") };
@@ -741,13 +758,18 @@ namespace Ekranik
             if (k != Kind.Picture && k != Kind.Notify)
             {
                 Label(L.T("Kolory"));
-                if (text || k == Kind.Panel) Row(U(32), Colour(L.T("Kolor"), () => e.Color, s => e.Color = s));
+                if (k == Kind.Panel && e.Style > 1) Row(U(32), Colour(L.T("Kolor"), () => e.Color, s => e.Color = s), Colour(L.T("Pasy"), () => e.Color2, s => e.Color2 = s));
+                else if (text || k == Kind.Panel) Row(U(32), Colour(L.T("Kolor"), () => e.Color, s => e.Color = s));
                 else Row(U(32), Colour(k == Kind.WeatherIcon ? L.T("Chmura") : L.T("Główny"), () => e.Color, s => e.Color = s), Colour(k == Kind.WeatherIcon ? L.T("Słońce") : k == Kind.Chart ? L.T("Siatka") : k == Kind.Calendar || k == Kind.Clock ? L.T("Dodatkowy") : L.T("Tło"), () => e.Color2, s => e.Color2 = s));
                 if (k == Kind.Clock || k == Kind.Calendar) Row(U(32), Colour(k == Kind.Clock ? L.T("Sekundnik") : L.T("Dziś i niedziele"), () => e.WarnColor, s => e.WarnColor = s));
             }
             if (k == Kind.Value && src != null && src.Unit != "") Row(U(30), new Toggle(L.T("Pokaż jednostkę"), e.Unit, v => Set(null, () => e.Unit = v)));
             if (k == Kind.Ring) SlideRow(L.T("Grubość"), 3, 40, e.Thickness, "", v => e.Thickness = v);
-            if (k == Kind.Panel || k == Kind.Picture || k == Kind.Cover || k == Kind.Bar || (k == Kind.Notify && e.Sender)) SlideRow(L.T("Zaokrąglenie"), 0, 60, e.Radius, "", v => e.Radius = v);
+            if (k == Kind.Panel || k == Kind.Picture || k == Kind.Cover || k == Kind.Bar || (k == Kind.Notify && e.Sender))
+            {
+                Row(U(30), new Toggle(L.T("Ścięte rogi"), e.Cut, v => { Set(null, () => { e.Cut = v; if (v && e.Radius == 0) e.Radius = 12; }); BuildProps(); }));
+                SlideRow(e.Cut ? L.T("Wielkość ścięcia") : L.T("Zaokrąglenie"), 0, 60, e.Radius, "", v => e.Radius = v);
+            }
             if ((k == Kind.Value && src != null && src.IsNumber && src.Max > 0) || (num && src != null && src.Max > 0))
             {
                 Row(U(30), new Toggle(L.T("Ostrzegaj kolorem"), e.Warn > 0, v => { Set(null, () => e.Warn = v ? (int)(src.Max * .85) : 0); BuildProps(); }));

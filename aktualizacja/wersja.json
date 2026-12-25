@@ -1,9 +1,9 @@
 {
-  "wersja": "1.18.1.0",
-  "plik": "Ekranik-1.18.1.0.exe",
-  "sha256": "5bb7a54c7a4bfa9f8c8d79960da82b5c6732425bc25d1cbd588703b0884e4288",
-  "rozmiar": 11688960,
-  "zmiany": "Nowe wersje widać w programie prawie od razu po wydaniu. Wcześniej trzeba było czekać do kilku minut.",
-  "zmiany_en": "New versions show up in the app almost as soon as they are released. Before, it could take a few minutes.",
-  "zmiany_zh": "新版本发布后几乎立即就能在程序中看到，之前可能需要等待几分钟。"
+  "wersja": "1.19.0.0",
+  "plik": "Ekranik-1.19.0.0.exe",
+  "sha256": "43d5421bf211e7e95c34b251c918769ee6721c3b03a7e9c900dbd9fecfb2513b",
+  "rozmiar": 11778560,
+  "zmiany": "Nowy motyw Neonowe miasto w czterech kolorach. Nowe opcje dla każdego motywu: efekty napisów (poświata, rozszczepienie barw, zakłócenia), ścięte rogi, ramki, pasy ostrzegawcze i paski z klocków.",
+  "zmiany_en": "New Neon city theme in four colors. New options for every theme: text effects (glow, color split, glitch), cut corners, frames, hazard stripes and segmented bars.",
+  "zmiany_zh": "新增“霓虹都市”主题，提供四种配色。所有主题均可使用新选项：文字特效（光晕、色彩分离、故障）、切角、边框、警示条纹和分段进度条。"
 }

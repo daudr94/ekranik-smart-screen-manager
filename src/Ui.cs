@@ -216,7 +216,7 @@ namespace Ekranik
         void Make()
         {
             var b = new Bitmap(Theme.Width, Theme.Height);
-            using (var r = new Renderer()) using (var g = Graphics.FromImage(b)) r.Draw(g, Theme, MainForm.Demo);
+            using (var r = new Renderer { Still = true }) using (var g = Graphics.FromImage(b)) r.Draw(g, Theme, MainForm.Demo);
             int h = Width * 2 / 3 - Ui.U(8), w = h * Theme.Width / Theme.Height;
             var n = new Bitmap(w, h);
             lock (Renderer.Gdi) using (var g = Graphics.FromImage(n)) { g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.PixelOffsetMode = PixelOffsetMode.Half; g.DrawImage(b, new Rectangle(0, 0, w, h)); }

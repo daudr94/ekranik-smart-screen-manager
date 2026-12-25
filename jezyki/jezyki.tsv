@@ -362,3 +362,24 @@ Nie mogę zapisać pliku w folderze programu. Przenieś Ekranik.exe na przykład
 Nie udało się pobrać nowej wersji. Sprawdź internet i spróbuj ponownie.	The new version could not be downloaded. Check your internet connection and try again.	无法下载新版本。请检查网络连接后重试。
 Format godziny	Time format	时间格式
 Pokaż AM/PM	Show AM/PM	显示 AM/PM
+Neonowe miasto	Neon city	霓虹都市
+Żółty	Yellow	黄色
+Czerwony	Red	红色
+Turkusowy	Cyan	青色
+Różowy	Pink	粉色
+Wariant kolorów	Color variant	配色方案
+Efekt	Effect	特效
+Brak	None	无
+Neonowa poświata	Neon glow	霓虹光晕
+Rozszczepienie barw	Color split	色彩分离
+Zakłócenia	Glitch	故障效果
+Zakłócenia co	Glitch every	故障间隔
+Wypełnienie	Fill	填充
+Pełne	Solid	实心
+Ramka	Frame	边框
+Pasy ostrzegawcze	Hazard stripes	警示条纹
+Linie	Lines	线条
+Pasy	Stripes	条纹
+Liczba klocków (0 = ciągły)	Segments (0 = solid)	分段数（0 = 连续）
+Ścięte rogi	Cut corners	切角
+Wielkość ścięcia	Cut size	切角大小

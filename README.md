@@ -4,6 +4,10 @@ A Windows 11 app for the Turing Smart Screen 3.5" (USB). It shows hardware load 
 
 ![Ekranik window](obrazy/window.png)
 
+The Neon city theme in its four color variants:
+
+![Neon city theme](obrazy/neon.png)
+
 **Install:** download `Ekranik-….exe` from the [aktualizacja](aktualizacja) folder, close the vendor's app, and run the file. Windows may warn about an unknown publisher because the app has no paid signature. Later versions are found by the app, which asks before installing them.
 
 Translations are in [jezyki/jezyki.tsv](jezyki/jezyki.tsv).

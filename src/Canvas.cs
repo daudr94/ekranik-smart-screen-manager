@@ -177,7 +177,7 @@ namespace Ekranik
                 int l = R(x + (o.X - orig.X) * kx), t = R(y + (o.Y - orig.Y) * ky), r = R(x + (o.X + o.W - orig.X) * kx), b = R(y + (o.Y + o.H - orig.Y) * ky);
                 e.X = l; e.Y = t; e.W = Math.Max(1, r - l); e.H = Math.Max(1, b - t); e.Size = o.Size; e.Thickness = o.Thickness; e.Radius = o.Radius; if (k == 1) continue;
                 if (o.Kind == Kind.Text || o.Kind == Kind.Value || o.Kind == Kind.Calendar) e.Size = Math.Max(Math.Min(o.Size, 8), Math.Min(300, R(o.Size * k)));
-                if (o.Kind == Kind.Ring) e.Thickness = Math.Max(1, R(o.Thickness * k));
+                if (o.Kind == Kind.Ring || o.Kind == Kind.Panel) e.Thickness = Math.Max(1, R(o.Thickness * k));
                 if (o.Radius > 0) e.Radius = Math.Max(1, R(o.Radius * k)); if (e.Size != o.Size || e.Thickness != o.Thickness || e.Radius != o.Radius) scaled = true;
             }
         }

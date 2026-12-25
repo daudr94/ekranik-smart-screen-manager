@@ -33,6 +33,10 @@ namespace Ekranik
         [XmlAttribute] public int Opacity = 100;     // krycie całego elementu w %
         [XmlAttribute] public int Show;              // powiadomienia: 0 zawsze, 1 gdy są nieprzeczytane, 2 tylko przez chwilę
         [XmlAttribute] public bool Sender;           // powiadomienia: pokaż nadawcę
+        [XmlAttribute] public bool Cut;              // rogi ścięte zamiast zaokrąglonych, segmenty paska pochylone
+        [XmlAttribute] public int Style;             // prostokąt: 0 pełny, 1 ramka, 2 pasy ostrzegawcze, 3 linie
+        [XmlAttribute] public int Segments;          // pasek z klocków; 0 = ciągły
+        [XmlAttribute] public int Fx;                // napis: 0 bez efektu, 1 neon, 2 rozszczepienie barw, 3 zakłócenia co Seconds
         [XmlAttribute] public bool Own;              // użytkownik sam wpisał napis, więc nie jest tłumaczony
         [XmlIgnore] public string Shown { get { return Own ? Text : L.T(Text); } }
         [XmlAttribute] public int Group;             // elementy z tym samym numerem (nie 0) zaznacza się i przesuwa razem
@@ -49,6 +53,7 @@ namespace Ekranik
         [XmlAttribute] public string Back2 = "";     // pusty = jednolite tło
         [XmlAttribute] public string BackImage = "";
         [XmlAttribute] public int Dim;               // przyciemnienie obrazu tła w %
+        [XmlAttribute] public int Palette;           // 0 = motyw bez gotowych wariantów kolorów, inaczej numer wariantu
         public List<Element> Items = new List<Element>();
         [XmlIgnore] public bool BuiltIn, Modified;
         [XmlIgnore] public string Title { get { return BuiltIn ? L.T(Name) : Name; } }

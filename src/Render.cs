@@ -67,6 +67,7 @@ namespace Ekranik
             Embedded("Barlow Condensed", "EkranikNarrow.ttf");
             Embedded("Barlow Condensed Bold", "EkranikNarrowStrong.ttf");
             Embedded("Chakra Petch", "EkranikTech.ttf");
+            Embedded("Chakra Petch Bold", "EkranikTechStrong.ttf");
             Embedded("Plex Mono", "EkranikMono.ttf");
             Embedded("DM Serif", "EkranikSerif.ttf");
             foreach (var n in new[] { "Segoe UI", "Bahnschrift", "Consolas", "Georgia", "Impact" })
@@ -304,6 +305,72 @@ namespace Ekranik
             p.CloseFigure(); return p;
         }
 
+        /// Kształt elementu: rogi zaokrąglone albo ścięte (lewy górny i prawy dolny).
+        static GraphicsPath Shape(RectangleF r, Element e)
+        {
+            if (!e.Cut) return Round(r, e.Radius);
+            float c = Math.Min(e.Radius, Math.Min(r.Width, r.Height) * .7f); var p = new GraphicsPath(); if (c < .5f) { p.AddRectangle(r); return p; }
+            p.AddPolygon(new[] { new PointF(r.X + c, r.Y), new PointF(r.Right, r.Y), new PointF(r.Right, r.Bottom - c), new PointF(r.Right - c, r.Bottom), new PointF(r.X, r.Bottom), new PointF(r.X, r.Y + c) }); return p;
+        }
+
+        static void Panel(Graphics g, Element e, Color c, Color c2)
+        {
+            var r = (RectangleF)e.Rect;
+            if (e.Style == 1) { float th = Math.Max(1, Math.Min(e.Thickness, Math.Min(e.W, e.H) / 2f)); r.Inflate(-th / 2, -th / 2); using (var p = Shape(r, e)) using (var q = new Pen(c, th)) g.DrawPath(q, p); return; }
+            if (e.Style < 2) { using (var p = Shape(r, e)) using (var b = new SolidBrush(c)) g.FillPath(b, p); return; }
+            // wzór jako powtarzany kafelek: krawędzie kształtu zostają czyste, bez przycinania
+            int w = e.Style == 3 ? 2 : (int)Math.Max(6, Math.Min(18, r.Height * .9f)), n = 2 * w;
+            using (var tile = new Bitmap(n, n, PixelFormat.Format32bppPArgb))
+            {
+                using (var t = Graphics.FromImage(tile)) using (var b = new SolidBrush(c2))
+                {
+                    t.Clear(c); t.SmoothingMode = SmoothingMode.AntiAlias; t.PixelOffsetMode = PixelOffsetMode.Half;
+                    if (e.Style == 3) t.FillRectangle(b, 0, w, n, w);
+                    else for (int x = -n; x <= n; x += n) t.FillPolygon(b, new[] { new PointF(x + n, 0), new PointF(x + n + w, 0), new PointF(x + w, n), new PointF(x, n) });
+                }
+                using (var p = Shape(r, e)) using (var b = new TextureBrush(tile, WrapMode.Tile)) { b.TranslateTransform(r.X, r.Y); g.FillPath(b, p); }
+            }
+        }
+
+        static void Blocks(Graphics g, Element e, double k, Color on, Color off)
+        {
+            bool vert = e.H > e.W; float len = vert ? e.H : e.W, side = vert ? e.W : e.H, lean = e.Cut ? Math.Min(side * .5f, len / e.Segments) : 0;
+            int n = Math.Max(1, Math.Min(e.Segments, (int)(len / 3))), lit = k <= .004 ? 0 : Math.Max(1, (int)Math.Round(k * n)); float gap = len / n > 7 ? 2.5f : 1.5f, w = (len - lean - gap * (n - 1)) / n;
+            using (var a = new SolidBrush(on)) using (var b = new SolidBrush(off))
+                for (int i = 0; i < n; i++)
+                {
+                    float p = i * (w + gap); var q = i < lit ? a : b;
+                    if (vert) { float y = e.Y + e.H - p; g.FillPolygon(q, new[] { new PointF(e.X, y), new PointF(e.X + side, y - lean), new PointF(e.X + side, y - lean - w), new PointF(e.X, y - w) }); }
+                    else g.FillPolygon(q, new[] { new PointF(e.X + p + lean, e.Y), new PointF(e.X + p + lean + w, e.Y), new PointF(e.X + p + w, e.Y + side), new PointF(e.X + p, e.Y + side) });
+                }
+        }
+
+        // ---------- efekty napisów ----------
+
+        public bool Still; // miniatury: efekt bez ruchu
+        static readonly Color ShiftA = Color.FromArgb(0xFF, 0x2D, 0x55), ShiftB = Color.FromArgb(0x1F, 0xDD, 0xEE);
+        void Words(Graphics g, string s, string unit, Element e, Color c)
+        {
+            if (string.IsNullOrEmpty(s)) return; if (e.Fx < 1 || e.Fx > 3) { TextIn(g, s, unit, e, c); return; }
+            if (e.Fx == 1)
+            {
+                float d = Math.Max(1.2f, e.Size * .045f);
+                for (int ring = 3; ring > 0; ring--) for (int i = 0; i < 8; i++) Moved(g, d * ring * (float)Math.Cos(i * Math.PI / 4 + ring), d * ring * (float)Math.Sin(i * Math.PI / 4 + ring), () => TextIn(g, s, unit, e, Col.Alpha(c, c.A * 16 / 255)));
+                TextIn(g, s, unit, e, c); return;
+            }
+            float off = (float)Math.Max(1, Math.Round(e.Size * .022f));
+            Action all = () => { Moved(g, -off, 0, () => TextIn(g, s, unit, e, Col.Alpha(ShiftA, c.A * 215 / 255))); Moved(g, off, 0, () => TextIn(g, s, unit, e, Col.Alpha(ShiftB, c.A * 215 / 255))); TextIn(g, s, unit, e, c); };
+            if (e.Fx != 3 || Still) { all(); return; }
+            // Krótka seria trzech klatek co kilka sekund. Przesuwa się tylko kilka cienkich pasków, bo łącze ekranu jest wolne.
+            const int step = 130, frames = 3; long period = Math.Max(3, e.Seconds) * 1000L, now = Millis(), t = now % period; int fr = (int)(t / step);
+            if (fr >= frames) { Next(period - t); all(); return; }
+            Next(step - t % step); var rnd = new Random((int)(now / period % 100000) * 7 + fr); var outer = g.Save(); var bands = new List<KeyValuePair<RectangleF, float>>();
+            for (int i = 0; i < 3; i++) { float h = Math.Max(2, e.Size * (.05f + .09f * (float)rnd.NextDouble())), y = e.Y + (e.H - e.Size * .7f) / 2 + (float)rnd.NextDouble() * (e.Size * .7f - h), dx = Math.Max(3, e.Size * (.05f + .08f * (float)rnd.NextDouble())) * (rnd.Next(2) == 0 ? -1 : 1); bands.Add(new KeyValuePair<RectangleF, float>(new RectangleF(e.X - 12, (float)Math.Round(y), e.W + 24, (float)Math.Round(h)), dx)); }
+            foreach (var b in bands) g.SetClip(b.Key, CombineMode.Exclude); all(); g.Restore(outer);
+            foreach (var b in bands) { var st = g.Save(); g.SetClip(b.Key, CombineMode.Intersect); Moved(g, b.Value, 0, all); g.Restore(st); }
+        }
+        static void Moved(Graphics g, float dx, float dy, Action a) { g.TranslateTransform(dx, dy); try { a(); } finally { g.TranslateTransform(-dx, -dy); } }
+
         static float Ascent(Font f)
         { return Fonts.Ascent(f); }
 
@@ -435,7 +502,7 @@ namespace Ekranik
         {
             float gap = f.Size * 1.6f, speed = Math.Max(30, f.Size * 1.3f); long rest = 3000, move = (long)((full + gap) / speed * 1000), t = Age(e, s) % (rest + move);
             float x = 0; if (t < rest) Next(rest - t); else { x = (float)Math.Round((t - rest) * speed / 1000); Next(50); }
-            g.SetClip(e.Rect); Base(g, s, f, b, e.X - x, y); if (x > 0) Base(g, s, f, b, e.X - x + full + gap, y);
+            g.SetClip(e.Rect, CombineMode.Intersect); Base(g, s, f, b, e.X - x, y); if (x > 0) Base(g, s, f, b, e.X - x + full + gap, y);
         }
 
         /// Dzieli tekst na wiersze; słowo szersze niż pole też jest dzielone, nic nie ginie.
@@ -485,30 +552,31 @@ namespace Ekranik
             var r = e.Rect; var c = Col.Parse(e.Color); var c2 = Col.Parse(e.Color2);
             switch (e.Kind)
             {
-                case Kind.Text: TextIn(g, e.Shown, null, e, c); break;
+                case Kind.Text: Words(g, e.Shown, null, e, c); break;
 
                 case Kind.Value:
                     if (e.Source == "time" && e.H12)
                     {
                         var now = d.Now;
-                        TextIn(g, now.ToString("h:mm", System.Globalization.CultureInfo.InvariantCulture), e.Unit ? now.Hour < 12 ? "AM" : "PM" : null, e, Tone(e, double.NaN)); break;
+                        Words(g, now.ToString("h:mm", System.Globalization.CultureInfo.InvariantCulture), e.Unit ? now.Hour < 12 ? "AM" : "PM" : null, e, Tone(e, double.NaN)); break;
                     }
                     var v = d.Read(e.Source);
-                    TextIn(g, v.Text, e.Unit && v.Text != "–" ? v.Unit : null, e, Tone(e, v.Num));
+                    Words(g, v.Text, e.Unit && v.Text != "–" ? v.Unit : null, e, Tone(e, v.Num));
                     break;
 
                 case Kind.Panel:
-                    using (var p = Round(r, e.Radius)) using (var b = new SolidBrush(c)) g.FillPath(b, p);
+                    Panel(g, e, c, c2);
                     break;
 
                 case Kind.Bar:
                 {
                     double v1 = d.Num(e.Source), k = Part(e.Source, v1, d);
-                    bool vert = e.H > e.W; float rad = e.Radius;
-                    using (var p = Round(r, rad)) using (var b = new SolidBrush(c2)) g.FillPath(b, p);
+                    if (e.Segments > 0) { Blocks(g, e, k, Tone(e, v1), c2); break; }
+                    bool vert = e.H > e.W;
+                    using (var p = Shape(r, e)) using (var b = new SolidBrush(c2)) g.FillPath(b, p);
                     float len = (float)((vert ? e.H : e.W) * k);
                     if (len < 1) break;
-                    using (var p = Round(r, rad))
+                    using (var p = Shape(r, e))
                     {
                         g.SetClip(vert ? new RectangleF(e.X, e.Y + e.H - len, e.W, len) : new RectangleF(e.X, e.Y, len, e.H));
                         using (var b = new SolidBrush(Tone(e, v1))) g.FillPath(b, p);
@@ -540,7 +608,7 @@ namespace Ekranik
 
                 case Kind.Cover:
                 {
-                    using (var p = Round(r, e.Radius))
+                    using (var p = Shape(r, e))
                     {
                         using (var b = new SolidBrush(c2)) g.FillPath(b, p);
                         g.SetClip(p);
@@ -554,7 +622,7 @@ namespace Ekranik
 
                 case Kind.Picture:
                 {
-                    using (var p = Round(r, e.Radius))
+                    using (var p = Shape(r, e))
                     {
                         if (e.Radius > 0) g.SetClip(p); else g.SetClip(r);
                         if (!Cover(g, e.Path, r, e.Seconds)) Scene(g, r);
@@ -575,7 +643,7 @@ namespace Ekranik
             else if (count == 0) dim = .5f;
             bool room = e.Sender && e.W > e.H * 1.5f, wide = room && (count > 0 || Editing); float s = Math.Min(e.W, e.H), pad = room ? s * .14f : s * .1f; Func<Color, Color> F = q => Col.Alpha(q, (int)(q.A * dim));
             var ic = room ? new RectangleF(e.X + pad, e.Y + (e.H - s) / 2 + pad, s - 2 * pad, s - 2 * pad) : new RectangleF(e.X + (e.W - s) / 2f, e.Y + (e.H - s) / 2f + pad, s - pad, s - pad);
-            if (wide) using (var p = Round(e.Rect, e.Radius)) using (var b = new SolidBrush(F(card))) g.FillPath(b, p);
+            if (wide) using (var p = Shape(e.Rect, e)) using (var b = new SolidBrush(F(card))) g.FillPath(b, p);
             Image img = null; if (!string.IsNullOrEmpty(e.Path)) { var q = Load(e.Path); if (q != null) img = q.Img; } if (img == null) img = a.Icon;
             if (img != null)
                 using (var at = new ImageAttributes())

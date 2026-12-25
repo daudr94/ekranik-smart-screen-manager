@@ -3,7 +3,8 @@
 set -e; [ $# -eq 4 ] || { echo "Podaj folder repo i opis zmian w trzech językach: polski, angielski, chiński"; exit 1; }
 cd "$(dirname "$0")"; D="$1/aktualizacja"; mkdir -p "$D"
 V=$(grep -oP 'AssemblyVersion\("\K[0-9.]+' src/Main.cs); F="Ekranik-$V.exe"
-rm -f "$D"/Ekranik-*.exe; cp Ekranik.exe "$D/$F"
+# poprzednia wersja zostaje, bo ktoś może mieć jeszcze jej opis z pamięci GitHuba
+ls "$D"/Ekranik-*.exe 2>/dev/null | grep -v "/$F$" | sort -V | head -n -1 | xargs -r rm -f; cp Ekranik.exe "$D/$F"
 V="$V" F="$F" PL="$2" EN="$3" ZH="$4" python3 - "$D" <<'P'
 import sys,os,json,hashlib
 e=os.environ;d=sys.argv[1];b=open(d+'/'+e['F'],'rb').read()

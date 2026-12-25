@@ -24,9 +24,9 @@ namespace Ekranik
         public static string Short(Version v) { return v.Major + "." + v.Minor + (v.Build > 0 ? "." + v.Build : ""); }
         static string Base { get { return Environment.GetEnvironmentVariable("EKRANIK_AKTUALIZACJE") ?? "https://raw.githubusercontent.com/" + Repo + "/main/aktualizacja/"; } }
 
-        static byte[] Get(string url, long max, Action<int> progress, long expect)
+        static byte[] Get(string url, long max, Action<int> progress, long expect, string accept = null)
         {
-            var r = (HttpWebRequest)WebRequest.Create(url); r.UserAgent = "Ekranik/" + Mine; r.Timeout = 20000; r.ReadWriteTimeout = 30000; r.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore);
+            var r = (HttpWebRequest)WebRequest.Create(url); r.UserAgent = "Ekranik/" + Mine; if (accept != null) r.Accept = accept; r.Timeout = 20000; r.ReadWriteTimeout = 30000; r.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore);
             using (var a = r.GetResponse()) using (var s = a.GetResponseStream())
             {
                 var m = new MemoryStream(); var b = new byte[65536]; int n;
@@ -36,10 +36,18 @@ namespace Ekranik
         }
 
         static string Text(Dictionary<string, object> j, string k) { object v; return j.TryGetValue(k, out v) ? v as string : null; }
+        /// Zwykły adres pliku GitHub trzyma w pamięci do 5 minut po wydaniu, API najwyżej minutę. API ma limit zapytań, więc zwykły adres zostaje w zapasie.
+        static byte[] Description()
+        {
+            if (Environment.GetEnvironmentVariable("EKRANIK_AKTUALIZACJE") == null)
+                try { return Get("https://api.github.com/repos/" + Repo + "/contents/aktualizacja/wersja.json?ref=main", 100000, null, 0, "application/vnd.github.raw"); }
+                catch (WebException e) { Log.Add("Aktualizacje, API: " + e.Message); }
+            return Get(Base + "wersja.json?t=" + DateTime.UtcNow.Ticks, 100000, null, 0);
+        }
         /// null = masz najnowszą
         public static NewVersion Check()
         {
-            var j = (Dictionary<string, object>)Json.Parse(Encoding.UTF8.GetString(Get(Base + "wersja.json?t=" + DateTime.UtcNow.Ticks, 100000, null, 0)).TrimStart('\uFEFF'));
+            var j = (Dictionary<string, object>)Json.Parse(Encoding.UTF8.GetString(Description()).TrimStart('\uFEFF'));
             var v = new NewVersion { Number = Version.Parse((string)j["wersja"]), File = (string)j["plik"], Sha = ((string)j["sha256"]).ToLowerInvariant(), Size = (long)(double)j["rozmiar"], Notes = Text(j, "zmiany_" + L.Code) ?? Text(j, "zmiany") ?? "" };
             if (!Regex.IsMatch(v.File, @"^[A-Za-z0-9][A-Za-z0-9._-]*\.exe$") || !Regex.IsMatch(v.Sha, "^[0-9a-f]{64}$") || v.Size < 1 || v.Size > 60000000) throw new InvalidDataException("Nieprawidłowy opis wersji");
             return v.Number > Mine ? v : null;

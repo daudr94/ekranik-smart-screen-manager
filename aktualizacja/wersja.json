@@ -1,9 +1,9 @@
 {
-  "wersja": "1.18.0.0",
-  "plik": "Ekranik-1.18.0.0.exe",
-  "sha256": "d4272d7305a6e6940221679d3a657642c0b5a2495e1236a80d2acc803fff1282",
-  "rozmiar": 11688448,
-  "zmiany": "Zegar może pokazywać czas w formacie 12-godzinnym, z AM/PM albo bez. Zaznacz godzinę na podglądzie i wybierz format w panelu po prawej.",
-  "zmiany_en": "Clocks can show 12-hour time, with or without AM/PM. Select the time in the preview and choose the format in the panel on the right.",
-  "zmiany_zh": "时钟支持 12 小时制，可选择是否显示 AM/PM。在预览中选中时间，然后在右侧面板中选择格式。"
+  "wersja": "1.18.1.0",
+  "plik": "Ekranik-1.18.1.0.exe",
+  "sha256": "5bb7a54c7a4bfa9f8c8d79960da82b5c6732425bc25d1cbd588703b0884e4288",
+  "rozmiar": 11688960,
+  "zmiany": "Nowe wersje widać w programie prawie od razu po wydaniu. Wcześniej trzeba było czekać do kilku minut.",
+  "zmiany_en": "New versions show up in the app almost as soon as they are released. Before, it could take a few minutes.",
+  "zmiany_zh": "新版本发布后几乎立即就能在程序中看到，之前可能需要等待几分钟。"
 }

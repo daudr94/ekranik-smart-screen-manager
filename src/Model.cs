@@ -37,6 +37,7 @@ namespace Ekranik
         [XmlAttribute] public int Style;             // prostokąt: 0 pełny, 1 ramka, 2 pasy ostrzegawcze, 3 linie
         [XmlAttribute] public int Segments;          // pasek z klocków; 0 = ciągły
         [XmlAttribute] public int Fx;                // napis: 0 bez efektu, 1 neon, 2 rozszczepienie barw, 3 zakłócenia co Seconds
+        [XmlAttribute] public bool Solo;             // zakłócenia niezależne od innych elementów; domyślnie wszystkie naraz
         [XmlAttribute] public bool Own;              // użytkownik sam wpisał napis, więc nie jest tłumaczony
         [XmlIgnore] public string Shown { get { return Own ? Text : L.T(Text); } }
         [XmlAttribute] public int Group;             // elementy z tym samym numerem (nie 0) zaznacza się i przesuwa razem
@@ -60,6 +61,8 @@ namespace Ekranik
 
         [XmlIgnore] public int Width { get { return Portrait ? 320 : 480; } }
         [XmlIgnore] public int Height { get { return Portrait ? 480 : 320; } }
+
+        [XmlIgnore] public List<Element> Glitchy { get { return Items.Where(i => i.Fx == 3 && (i.Kind == Kind.Text || i.Kind == Kind.Value)).ToList(); } }
 
         public Theme Copy()
         {
@@ -140,7 +143,7 @@ namespace Ekranik
             foreach (var b in Builtin.All())
             {
                 var over = File.Exists(FileOf(b.Id)) ? Read<Theme>(FileOf(b.Id)) : null;
-                var t = over ?? b;
+                var t = over ?? b; Builtin.Tidy(t);
                 t.Id = b.Id; t.BuiltIn = true; t.Modified = over != null;
                 list.Add(t);
             }
@@ -150,7 +153,7 @@ namespace Ekranik
                     string id = System.IO.Path.GetFileNameWithoutExtension(f);
                     if (list.Any(t => t.Id == id)) continue;
                     var t2 = Read<Theme>(f);
-                    if (t2 != null) { t2.Id = id; list.Add(t2); }
+                    if (t2 != null) { t2.Id = id; Builtin.Tidy(t2); list.Add(t2); }
                 }
             return list;
         }

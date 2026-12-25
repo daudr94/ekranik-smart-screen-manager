@@ -14,7 +14,7 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Ekranik")]
 [assembly: AssemblyCompany("Ekranik")]
 [assembly: AssemblyDescription("App for the Turing Smart Screen 3.5\"")]
-[assembly: AssemblyVersion("1.19.1.0")]
+[assembly: AssemblyVersion("1.20.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2", FrameworkDisplayName = ".NET Framework 4.7.2")]
 
 namespace Ekranik
@@ -739,8 +739,13 @@ namespace Ekranik
             if (text)
             {
                 var fx = new[] { L.T("Brak"), L.T("Neonowa poświata"), L.T("Rozszczepienie barw"), L.T("Zakłócenia") };
-                Label(L.T("Efekt")); Row(U(32), Drop(fx[Math.Max(0, Math.Min(3, e.Fx))], m => { for (int i = 0; i < 4; i++) { int v = i; m.Item(fx[i], () => { Set(null, () => { e.Fx = v; if (v == 3 && e.Seconds == 20) e.Seconds = 8; }); BuildProps(); }, e.Fx == v); } }));
-                if (e.Fx == 3) SlideRow(L.T("Zakłócenia co"), 3, 60, e.Seconds, L.T(" s"), v => e.Seconds = v);
+                Label(L.T("Efekt")); Row(U(32), Drop(fx[Math.Max(0, Math.Min(3, e.Fx))], m => { for (int i = 0; i < 4; i++) { int v = i; m.Item(fx[i], () => { Set(null, () => { var o = T.Glitchy.Find(x => x != e && !x.Solo); e.Fx = v; if (v == 3) { if (!e.Solo && o != null) e.Seconds = o.Seconds; else if (e.Seconds == 20) e.Seconds = 8; } }); BuildProps(); }, e.Fx == v); } }));
+                if (e.Fx == 3)
+                {
+                    // elementy, które zakłócają się razem, mają wspólną częstotliwość
+                    SlideRow(L.T("Zakłócenia co"), 3, 60, e.Seconds, L.T(" s"), v => { e.Seconds = v; if (!e.Solo) foreach (var x in T.Glitchy) if (!x.Solo) x.Seconds = v; });
+                    if (T.Glitchy.Count > 1) Row(U(30), new Toggle(L.T("Razem z innymi elementami"), !e.Solo, v => { Set(null, () => { e.Solo = !v; var o = T.Glitchy.Find(x => x != e && !x.Solo); if (v && o != null) e.Seconds = o.Seconds; }); BuildProps(); }));
+                }
             }
             if (k == Kind.Panel)
             {

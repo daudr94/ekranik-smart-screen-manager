@@ -22,6 +22,18 @@ namespace Ekranik
         public static List<Theme> All()
         { return new List<Theme> { Noc(), Neon(), Kokpit(), Dwa(), Papier(), Plyta(), Pogoda(), Wykresy(), Wieza(), Ramka() }; }
 
+        /// Poprawka układu z 1.20: w motywach zapisanych wcześniej zbliża "Wysyłanie" do liczby, o ile nikt tych pól nie ruszał.
+        public static void Tidy(Theme t)
+        {
+            System.Func<Element, int[], bool> At = (e, r) => e.X == r[0] && e.Y == r[1] && e.W == r[2] && e.H == r[3];
+            System.Action<Element, int[], int> Put = (e, r, al) => { e.X = r[0]; e.Y = r[1]; e.W = r[2]; e.H = r[3]; e.Align = al; };
+            foreach (var m in new[] { new[] { new[] { 256, 280, 90, 26 }, new[] { 346, 280, 116, 26 }, new[] { 252, 280, 99, 26 }, new[] { 364, 280, 102, 26 } }, new[] { new[] { 250, 272, 80, 30 }, new[] { 338, 272, 122, 30 }, new[] { 240, 272, 96, 30 }, new[] { 348, 272, 116, 30 } } })
+            {
+                var a = t.Items.Find(e => e.Kind == Kind.Text && e.Align == 0 && At(e, m[0])); var b = t.Items.Find(e => e.Kind == Kind.Value && e.Source == "net.up" && e.Align == 2 && At(e, m[1]));
+                if (a != null && b != null) { Put(a, m[2], 2); Put(b, m[3], 0); }
+            }
+        }
+
         static Theme Noc()
         {
             var t = new Theme { Id = "noc", Name = "Noc", Back = "#0D1218" };
@@ -81,8 +93,8 @@ namespace Ekranik
             }
             i.Add(T(18, 280, 92, 26, "Pobieranie", fn, 16, dim));
             i.Add(V(110, 280, 116, 26, "net.down", fb, 21, ink));
-            i.Add(T(256, 280, 90, 26, "Wysyłanie", fn, 16, dim));
-            i.Add(V(346, 280, 116, 26, "net.up", fb, 21, ink, 2));
+            i.Add(T(252, 280, 99, 26, "Wysyłanie", fn, 16, dim, 2));
+            i.Add(V(364, 280, 102, 26, "net.up", fb, 21, ink));
             return t;
         }
 
@@ -104,8 +116,8 @@ namespace Ekranik
             i.Add(P(20, 256, 440, 1, tr));
             i.Add(T(20, 272, 90, 30, "Pobieranie", "Barlow", 17, dim));
             i.Add(V(112, 272, 120, 30, "net.down", "Chakra Petch", 24, ink));
-            i.Add(T(250, 272, 80, 30, "Wysyłanie", "Barlow", 17, dim));
-            i.Add(V(338, 272, 122, 30, "net.up", "Chakra Petch", 24, ink, 2));
+            i.Add(T(240, 272, 96, 30, "Wysyłanie", "Barlow", 17, dim, 2));
+            i.Add(V(348, 272, 116, 30, "net.up", "Chakra Petch", 24, ink));
             return t;
         }
 

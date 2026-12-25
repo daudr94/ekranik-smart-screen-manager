@@ -206,7 +206,7 @@ namespace Ekranik
                     }
                     if (testWanted) { testWanted = false; RunTest(frame, t.Width, t.Height, sw); shown = null; continue; }
                     if (left) continue;
-                    if (total < Rate * .15) Glitch(rend, bmp, g, t, frame, sw);
+                    if (total < Rate * .3) Glitch(rend, bmp, g, t, frame, sw);
                     int used = (int)(sw.ElapsedMilliseconds - t0);
                     // animacja tak szybko, jak pozwala łącze (do 20 klatek/s), reszta raz na sekundę tuż po zmianie sekundy
                     int wait = animated ? Math.Max(5, 50 - used) : Math.Min(1010 - DateTime.Now.Millisecond, Math.Max(5, rend.NextMs - (rend.NextMs <= 100 ? used : 0)));
@@ -230,29 +230,32 @@ namespace Ekranik
         /// i mieści się w możliwościach łącza; następna klatka rusza, gdy poprzednia dotarła i chwilę postała. Reszta ekranu wtedy czeka.
         void Glitch(Renderer rend, Bitmap bmp, Graphics g, Theme t, ushort[] frame, Stopwatch sw)
         {
-            const int send = 70, stay = 85;
-            long now = sw.ElapsedMilliseconds; int pick = -1;
-            for (int i = 0; i < t.Items.Count; i++)
+            const int stay = 85;
+            long now = sw.ElapsedMilliseconds; int pick = -2; // -1 = wszystkie, które mają iść razem, 0.. = pojedynczy, niezależny element
+            var all = t.Glitchy; var together = all.Where(x => !x.Solo).ToList();
+            for (int i = -1; i < all.Count; i++)
             {
-                var x = t.Items[i]; if (x.Fx != 3 || (x.Kind != Kind.Text && x.Kind != Kind.Value)) continue; long at;
-                if (!due.TryGetValue(i, out at) || at > now + 61000) { due[i] = now + 2000; continue; }
-                if (now >= at && (pick < 0 || at < due[pick])) pick = i;
+                if (i < 0 ? together.Count == 0 : !all[i].Solo) continue; long at;
+                if (!due.TryGetValue(i, out at) || at > now + 61000) { due[i] = now + 2000 + (i + 1) * 1700; continue; }
+                if (now >= at && (pick < -1 || at < due[pick])) pick = i;
             }
             // tylko tuż po zmianie sekundy: seria kończy się, zanim zmienią się kolejne wartości
-            if (pick < 0 || DateTime.Now.Millisecond > 300) return;
-            var e = t.Items[pick]; due[pick] = now + Math.Max(3, e.Seconds) * 1000L - 300;
-            int w = t.Width, h = t.Height, wide = Math.Max(20, Math.Min(w, e.W + Renderer.Burst.Reach(e)));
-            var b = new Renderer.Burst(e, ++bursts, (int)(Rate * send / 1000 / 2 / wide)); var steps = new List<ushort[]>();
+            if (pick < -1 || DateTime.Now.Millisecond > 400) return;
+            var es = pick < 0 ? together : new List<Element> { all[pick] }; due[pick] = now + Math.Max(3, es.Min(x => x.Seconds)) * 1000L - 300;
+            // wspólna seria dzieli łącze między elementy, więc klatka może iść trochę dłużej, za to wszystkie skaczą w jednym kroku
+            int send = es.Count == 1 ? 70 : 110, w = t.Width, h = t.Height, wide = es.Sum(x => Math.Max(20, Math.Min(w, x.W + Renderer.Burst.Reach(x)))), rows = (int)(Rate * send / 1000 / 2 / wide);
+            var set = es.Select(x => new Renderer.Burst(x, ++bursts, rows)).ToList(); var steps = new List<ushort[]>();
             try
             {
-                for (b.Frame = 0; b.Frame < Renderer.Burst.Frames; b.Frame++) { rend.Play = b; var f = new ushort[frame.Length]; lock (Renderer.Gdi) { rend.Draw(g, t, data); g.Flush(); To565(bmp, f); } steps.Add(f); }
+                rend.Play = set;
+                for (int k = 0; k < Renderer.Burst.Frames; k++) { foreach (var b in set) b.Frame = k; var f = new ushort[frame.Length]; lock (Renderer.Gdi) { rend.Draw(g, t, data); g.Flush(); To565(bmp, f); } steps.Add(f); }
             }
             finally { rend.Play = null; }
             steps.Add(frame); // na koniec czysty napis
             foreach (var f in steps)
             {
                 if (stop || drop || asleep || themeNew) break; long sent = sw.ElapsedMilliseconds;
-                foreach (var band in b.Bands) { var q = Changed(f, w, h, band); if (q.Width > 0) Put(f, w, q, sw); }
+                foreach (var b in set) foreach (var band in b.Bands) { var q = Changed(f, w, h, band); if (q.Width > 0) Put(f, w, q, sw); }
                 if (f != frame) { int rest = (int)Math.Max(stay, send + stay - (sw.ElapsedMilliseconds - sent)); Thread.Sleep(rest); }
             }
         }

@@ -1,9 +1,9 @@
 {
-  "wersja": "1.19.1.0",
-  "plik": "Ekranik-1.19.1.0.exe",
-  "sha256": "331cfb031dcebf1e9318ff30c1827e21b03d0d41b5877c46a35539615d292292",
-  "rozmiar": 11780096,
-  "zmiany": "Płynniejsze zakłócenia napisów: tempo animacji dopasowuje się do szybkości połączenia z ekranem.",
-  "zmiany_en": "Smoother text glitch: the animation now follows the speed of the connection to the screen.",
-  "zmiany_zh": "文字故障效果更流畅：动画节奏会根据屏幕连接速度自动调整。"
+  "wersja": "1.20.0.0",
+  "plik": "Ekranik-1.20.0.0.exe",
+  "sha256": "d5b4bfc75706f8307296f175d9d92d419878f947a0e4772057711e249541e7f4",
+  "rozmiar": 11783680,
+  "zmiany": "Zakłócenia na kilku elementach mogą iść razem albo niezależnie. Wysyłanie stoi bliżej swojej liczby w motywach Neonowe miasto i Kokpit.",
+  "zmiany_en": "Glitch on several elements can run together or independently. Upload now sits closer to its number in the Neon city and Cockpit themes.",
+  "zmiany_zh": "多个元素的故障效果可以同步或独立运行。“霓虹都市”和“座舱”主题中的上传标签更靠近数值。"
 }

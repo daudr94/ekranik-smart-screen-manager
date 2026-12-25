@@ -361,18 +361,18 @@ namespace Ekranik
             float off = (float)Math.Max(1, Math.Round(e.Size * .022f));
             Action all = () => { Moved(g, -off, 0, () => TextIn(g, s, unit, e, Col.Alpha(ShiftA, c.A * 215 / 255))); Moved(g, off, 0, () => TextIn(g, s, unit, e, Col.Alpha(ShiftB, c.A * 215 / 255))); TextIn(g, s, unit, e, c); };
             if (e.Fx != 3 || Still) { all(); return; }
-            var hit = Play; // na ekranie tempo dyktuje łącze (ScreenLink.Glitch), w podglądzie zwykły zegar
+            var hit = Play == null ? null : Play.Find(b => b.E == e); // na ekranie tempo dyktuje łącze (ScreenLink.Glitch), w podglądzie zwykły zegar
             if (!Paced)
             {
-                const int step = 160; long period = Math.Max(3, e.Seconds) * 1000L, now = Millis(), t = now % period; int fr = (int)(t / step);
+                const int step = 160; long period = Math.Max(3, e.Seconds) * 1000L, now = Millis() + (e.Solo ? (e.X * 37 + e.Y * 101) * 13L : 0), t = now % period; int fr = (int)(t / step);
                 if (fr >= Burst.Frames) { Next(period - t); hit = null; } else { Next(step - t % step); hit = new Burst(e, (int)(now / period % 100000), 16) { Frame = fr }; }
             }
-            if (hit == null || hit.E != e) { all(); return; }
+            if (hit == null) { all(); return; }
             var outer = g.Save(); foreach (var b in hit.Bands) g.SetClip(b, CombineMode.Exclude); all(); g.Restore(outer);
             for (int i = 0; i < hit.Bands.Length; i++) { var st = g.Save(); g.SetClip(hit.Bands[i], CombineMode.Intersect); Moved(g, hit.Shift(i), 0, all); g.Restore(st); }
         }
 
-        public bool Paced; public Burst Play;
+        public bool Paced; public List<Burst> Play;
         /// Jedna seria zakłóceń. Wszystkie klatki ruszają te same wiersze, więc nie trzeba osobno naprawiać miejsc po poprzedniej.
         public class Burst
         {

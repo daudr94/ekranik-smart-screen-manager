@@ -135,6 +135,22 @@ namespace Ekranik
         }
         public static void Save(Settings s) { try { Write(SettingsFile, s); } catch (Exception e) { Log.Add(e); } }
 
+        static string SetsFile { get { return System.IO.Path.Combine(Dir, "zestawy.xml"); } }
+        public static SetFile LoadSets() { return Read<SetFile>(SetsFile) ?? Read<SetFile>(SetsFile + ".tmp") ?? new SetFile(); }
+        public static void Save(SetFile s) { try { Write(SetsFile, s); } catch (Exception e) { Log.Add(e); } }
+        /// Jednorazowa kopia ustawień i motywów sprzed zestawów.
+        public static void Backup()
+        {
+            try
+            {
+                string to = System.IO.Path.Combine(Dir, "kopia-1.20"); if (Directory.Exists(to) || File.Exists(SetsFile) || !File.Exists(SettingsFile)) return;
+                Directory.CreateDirectory(System.IO.Path.Combine(to, "motywy")); File.Copy(SettingsFile, System.IO.Path.Combine(to, "ustawienia.xml"));
+                if (Directory.Exists(ThemeDir)) foreach (var f in Directory.GetFiles(ThemeDir, "*.xml")) File.Copy(f, System.IO.Path.Combine(to, "motywy", System.IO.Path.GetFileName(f)));
+                Log.Add("Kopia ustawień i motywów: " + to);
+            }
+            catch (Exception e) { Log.Add(e); }
+        }
+
         static string FileOf(string id) { return System.IO.Path.Combine(ThemeDir, id + ".xml"); }
 
         public static List<Theme> LoadThemes()

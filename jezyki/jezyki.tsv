@@ -384,3 +384,71 @@ Liczba klocków (0 = ciągły)	Segments (0 = solid)	分段数（0 = 连续）
 Ścięte rogi	Cut corners	切角
 Wielkość ścięcia	Cut size	切角大小
 Razem z innymi elementami	Together with other elements	与其他元素同步
+Gra muzyka	Music is playing	正在播放音乐
+Gra na pełnym ekranie	Full-screen game	全屏游戏
+ od 	 from 	 高于 
+Wybierz program	Choose an app	选择程序
+ na wierzchu	 in front	 在最前
+ działa	 is running	 正在运行
+dni robocze	weekdays	工作日
+weekend	weekend	周末
+Automatyka wyłączona	Automation off	自动切换已关闭
+Zestaw motywów	Theme set	主题组合
+Przełączaj automatycznie	Switch automatically	自动切换
+Dodaj motyw z warunkiem	Add theme with condition	添加带条件的主题
+Usuń zestaw	Delete set	删除组合
+Usunąć zestaw? Motywy zostaną.	Delete the set? The themes stay.	要删除此组合吗？主题会保留。
+Teraz nic nie pasuje, więc motyw się nie zmieni.	Nothing matches now, so the theme won't change.	目前没有匹配项，主题不会更改。
+Teraz pasuje: 	Matches now: 	当前匹配：
+Uwaga: w zestawie są motywy poziome i pionowe. Ekran stoi w jednej pozycji, więc część będzie obrócona.	Note: this set mixes landscape and portrait themes. The screen stays in one position, so some will look rotated.	注意：此组合同时包含横屏和竖屏主题。屏幕位置固定，部分主题会显示为旋转状态。
+W pozostałych przypadkach	In all other cases	其他情况
+Zmień na	Change to	更换为
++ Motyw	+ Theme	+ 主题
++ Warunek	+ Condition	+ 条件
+Na zmianę co 	Rotate every 	轮换间隔 
+wystarczy dowolny	any one is enough	满足任一即可
+wymagane wszystkie	all are required	需全部满足
+Bez warunku ten motyw się nie pokaże.	Without a condition this theme won't show.	没有条件，此主题不会显示。
+Warunek	Condition	条件
+Obciążenie lub temperatura	Load or temperature	占用率或温度
+Wybrany program	Selected app	指定程序
+Godziny i dni	Hours and days	时间和日期
+Liczy się każdy odtwarzacz, który Windows pokazuje przy suwaku głośności, także film w przeglądarce.	Counts any player that Windows shows by the volume slider, including browser video.	包括 Windows 音量面板中显示的所有播放器，浏览器视频也算在内。
+Znika po pauzie dłuższej niż	Disappears after a pause longer than	暂停超过此时间后消失
+Gra to program na pełnym ekranie, przy którym pracuje karta graficzna. Po wyjściu motyw zostaje jeszcze 20 s, więc Alt+Tab go nie zmienia.	A game is a full-screen app that keeps the graphics card busy. The theme stays for 20 s after you leave, so Alt+Tab doesn't change it.	游戏是指占用显卡的全屏程序。离开后主题会再保留 20 秒，因此 Alt+Tab 不会触发切换。
+Zawsze traktuj jako grę (np. gry w oknie)	Always treat as a game (e.g. windowed games)	始终视为游戏（例如窗口化游戏）
+Nigdy nie traktuj jako gry	Never treat as a game	从不视为游戏
+Odczyt	Reading	读数
+Od wartości	From value	阈值
+Utrzymuje się przez	Lasts for	持续时间
+Motyw znika, gdy wartość spadnie wyraźnie poniżej progu na 20 s.	The theme disappears when the value stays clearly below the threshold for 20 s.	数值明显低于阈值并持续 20 秒后，主题会消失。
+Nazwa programu, np. photoshop	App name, e.g. photoshop	程序名称，例如 photoshop
+Tylko gdy jest na wierzchu	Only when it is in front	仅当在最前时
+Od i do, np. 22:00 i 7:00	From and to, e.g. 22:00 and 7:00	起止时间，例如 22:00 和 7:00
+Wpisz godzinę w postaci 22:00.	Enter the time as 22:00.	请按 22:00 的格式输入时间。
+Dni	Days	日期
+Dowolna	Any	任意
+Pokazuj przez	Show for	显示时长
+Usuń warunek	Delete condition	删除条件
+Teraz spełniony	Met now	当前已满足
+Teraz niespełniony	Not met now	当前未满足
+brak odczytu	no reading	无读数
+Ostatnio na wierzchu: 	Last in front: 	最近在最前的程序：
+To gra.	It is a game.	是游戏。
+To nie gra.	It is not a game.	不是游戏。
+ Karta: 	 Graphics: 	 显卡：
+, pełny ekran	, full screen	，全屏
+, w oknie	, windowed	，窗口
+Nie ma otwartych okien	No open windows	没有打开的窗口
+Automatycznie	Automatic	自动
+Czeka, aż skończysz zmiany	Waiting until you finish editing	等待您完成编辑
+Nic nie pasuje	Nothing matches	无匹配项
+Na zmianę	Rotating	轮换中
+Praca, muzyka, granie	Work, music, gaming	工作、音乐、游戏
+Mój zestaw	My set	我的组合
+Automatycznie: 	Automatic: 	自动：
+Pozostałe motywy	Other themes	其他主题
+Otwórz zestaw	Open set	打开组合
+Gotowy zestaw: praca, muzyka, granie	Ready-made set: work, music, gaming	现成组合：工作、音乐、游戏
+Nowy zestaw	New set	新建组合
+Zestawy	Sets	组合

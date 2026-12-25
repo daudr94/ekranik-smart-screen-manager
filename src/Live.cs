@@ -43,6 +43,10 @@ namespace Ekranik
         public void Start() { fast.Start(); slow.Start(); }
         public void Dispose() { stop = true; wakeFast.Set(); wakeSlow.Set(); if (fast.IsAlive) fast.Join(2500); }
 
+        volatile string[] extra; /// Odczyty potrzebne warunkom zestawu, niezależnie od motywu na ekranie.
+        public void SetExtra(IEnumerable<string> ids) { extra = ids == null ? null : ids.ToArray(); }
+        public bool Playing { get { lock (gate) return playing; } }
+        public List<string> AlertApps() { lock (gate) return need.Where(x => x.StartsWith("alert.")).Select(x => x.Substring(6)).ToList(); }
         public void SetNeeds(params Theme[] ts)
         {
             var n = new HashSet<string>();
@@ -54,7 +58,7 @@ namespace Ekranik
                     case Kind.Cover: n.Add("music.cover"); break;
                     case Kind.Notify: n.Add("alert." + e.Source); break;
                 }
-            lock (gate) need = n;
+            var x = extra; if (x != null) n.UnionWith(x); lock (gate) need = n;
             wakeFast.Set(); wakeSlow.Set();
         }
         public void SetPlace(string c, double la, double lo) { lock (gate) { city = c; lat = la; lon = lo; } weatherDirty = true; wakeSlow.Set(); }

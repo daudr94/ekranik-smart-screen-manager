@@ -1,9 +1,9 @@
 {
-  "wersja": "1.20.0.0",
-  "plik": "Ekranik-1.20.0.0.exe",
-  "sha256": "d5b4bfc75706f8307296f175d9d92d419878f947a0e4772057711e249541e7f4",
-  "rozmiar": 11783680,
-  "zmiany": "Zakłócenia na kilku elementach mogą iść razem albo niezależnie. Wysyłanie stoi bliżej swojej liczby w motywach Neonowe miasto i Kokpit.",
-  "zmiany_en": "Glitch on several elements can run together or independently. Upload now sits closer to its number in the Neon city and Cockpit themes.",
-  "zmiany_zh": "多个元素的故障效果可以同步或独立运行。“霓虹都市”和“座舱”主题中的上传标签更靠近数值。"
+  "wersja": "1.21.0.0",
+  "plik": "Ekranik-1.21.0.0.exe",
+  "sha256": "79705c5b4697720e1d3a60d23bd6aa31ace179b16537adfdae33a0f555acba2b",
+  "rozmiar": 11833856,
+  "zmiany": "Zestawy motywów: ekran sam zmienia motyw co wybrany czas albo zależnie od tego, co robisz (gra, muzyka, obciążenie, program, godziny, wiadomość). Zacznij od: Nowy motyw > Gotowy zestaw.",
+  "zmiany_en": "Theme sets: the screen changes themes on a timer or based on what you do (game, music, load, app, hours, message). Start with New theme > Ready-made set.",
+  "zmiany_zh": "主题组合：屏幕可按时间或根据您的活动（游戏、音乐、占用率、程序、时间、消息）自动切换主题。从“新建主题 > 现成组合”开始。"
 }

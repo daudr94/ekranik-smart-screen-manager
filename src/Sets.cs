@@ -92,6 +92,20 @@ namespace Ekranik
     public class ThemeSet
     {
         [XmlAttribute] public string Id = "", Name = ""; [XmlAttribute] public bool Closed;
+        [XmlAttribute] public string Stamp = ""; // tylko wzór: odcisk listy z chwili utworzenia; zgodny = nikt go nie zmieniał i można go odświeżyć
+        public const string TemplateId = "wzor"; [XmlIgnore] public bool IsTemplate { get { return Id == TemplateId; } }
+        [XmlIgnore] public string Title { get { return IsTemplate ? L.T(Name) : Name; } }
+        public string Print() { return string.Join("|", All.Select(c => string.Join(",", c.Themes.ToArray()) + ";" + c.Any + c.Every + ";" + string.Join(",", c.Rules.Select(r => r.Kind + r.Source + r.Value + "/" + r.Seconds + r.Front + r.From + r.To + r.Days + r.Off).ToArray())).ToArray()); }
+        /// Wbudowany wzór: po jednym przykładzie każdego sposobu przełączania.
+        public static ThemeSet Template()
+        {
+            Func<string, string> T = id => TemplateId + "-" + id; var s = new ThemeSet { Id = TemplateId, Name = "Neon: wzór", Closed = true };
+            s.Cases.Add(new Case { Themes = { T("neon-gra") }, Rules = { Rule.New(When.Game), Rule.New(When.Load) } });
+            s.Cases.Add(new Case { Themes = { T("neon-wiadomosc") }, Rules = { Rule.New(When.Message) } });
+            s.Cases.Add(new Case { Themes = { T("neon-muzyka") }, Rules = { Rule.New(When.Music) } });
+            var night = Rule.New(When.Time); night.From = "23:00"; night.To = "6:00"; s.Cases.Add(new Case { Themes = { T("neon-noc") }, Rules = { night } });
+            s.Rest = new Case { Themes = { T("neon"), T("neon-pogoda") }, Every = 30 }; s.Stamp = s.Print(); return s;
+        }
         public List<Case> Cases = new List<Case>(); public Case Rest = new Case();
         [XmlIgnore] public IEnumerable<Case> All { get { return Cases.Concat(new[] { Rest }); } }
         public bool Has(string theme) { return All.Any(c => c.Themes.Contains(theme)); }

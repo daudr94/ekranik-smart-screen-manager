@@ -56,6 +56,9 @@ namespace Ekranik
         }
     }
 
+    /// Przykładowe odczyty do pokazu zestawu, z prawdziwą godziną.
+    public class TourData : DemoData { public override DateTime Now { get { return DateTime.Now; } } }
+
     public class DemoData : DataView
     {
         static readonly Bitmap cover = MakeCover();

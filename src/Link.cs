@@ -64,7 +64,7 @@ namespace Ekranik
         Theme theme; bool themeNew, stop, asleep, reset, flip; int bright; string portCfg;
         SerialPort port; System.IO.Stream sim; ushort[] shown;
         public volatile LinkState State = LinkState.Searching;
-        public volatile string Detail = "";
+        public volatile string Detail = ""; public volatile DataView Sample; // przykładowe odczyty na czas pokazu
         public long Sent; // wysłane bajty od startu
 
         public ScreenLink(DataView d, Theme t, Settings s)
@@ -166,7 +166,7 @@ namespace Ekranik
                     if (br != sentBright || sw.ElapsedMilliseconds > beat) { Cmd(BRIGHT, 255 - br * 255 / 100); sentBright = br; beat = sw.ElapsedMilliseconds + 5000; }
 
                     long t0 = sw.ElapsedMilliseconds;
-                    lock (Renderer.Gdi) { rend.Draw(g, t, data); g.Flush(); To565(bmp, frame); }
+                    lock (Renderer.Gdi) { rend.Draw(g, t, Sample ?? data); g.Flush(); To565(bmp, frame); }
                     int cost = (int)(Rate * RectMs / 1000 / 2);
                     var rects = Diff.Find(frame, shown, t.Width, t.Height, cost, animated);
                     if (animated && rects.Count == 0) rects = Diff.Find(frame, shown, t.Width, t.Height, cost);
@@ -248,7 +248,7 @@ namespace Ekranik
             try
             {
                 rend.Play = set;
-                for (int k = 0; k < Renderer.Burst.Frames; k++) { foreach (var b in set) b.Frame = k; var f = new ushort[frame.Length]; lock (Renderer.Gdi) { rend.Draw(g, t, data); g.Flush(); To565(bmp, f); } steps.Add(f); }
+                for (int k = 0; k < Renderer.Burst.Frames; k++) { foreach (var b in set) b.Frame = k; var f = new ushort[frame.Length]; lock (Renderer.Gdi) { rend.Draw(g, t, Sample ?? data); g.Flush(); To565(bmp, f); } steps.Add(f); }
             }
             finally { rend.Play = null; }
             steps.Add(frame); // na koniec czysty napis

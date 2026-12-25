@@ -4,7 +4,7 @@ A Windows 11 app for the Turing Smart Screen 3.5" (USB). It shows hardware load 
 
 ![Ekranik window](obrazy/window.png)
 
-The Neon city theme in its four color variants:
+The built-in Neon template: six themes that switch by game, message, music, time of day and rotation. Open it and press Demo to see them all:
 
 ![Neon city theme](obrazy/neon.png)
 

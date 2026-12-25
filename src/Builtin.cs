@@ -20,7 +20,7 @@ namespace Ekranik
         { return new Element { Kind = Kind.WeatherIcon, X = x, Y = y, W = s, H = s, Source = day.ToString(), Color = col, Color2 = col2 }; }
 
         public static List<Theme> All()
-        { return new List<Theme> { Noc(), Neon(), NeonGra(), NeonMuzyka(), NeonPogoda(), Kokpit(), Dwa(), Papier(), Plyta(), Pogoda(), Wykresy(), Wieza(), Ramka() }; }
+        { return new List<Theme> { Noc(), Neon(), NeonGra(), NeonMuzyka(), NeonPogoda(), NeonWiadomosc(), NeonNoc(), Kokpit(), Dwa(), Papier(), Plyta(), Pogoda(), Wykresy(), Wieza(), Ramka() }; }
 
         /// Poprawka układu z 1.20: w motywach zapisanych wcześniej zbliża "Wysyłanie" do liczby, o ile nikt tych pól nie ruszał.
         public static void Tidy(Theme t)
@@ -129,6 +129,24 @@ namespace Ekranik
             i.Add(Plate(14, 228, 452, 8, main, 0, 2)); i.Add(Plate(14, 246, 202, 60, main, 16)); i.Add(V(32, 251, 172, 50, "time", NB, 54, NK));
             string[] n = { "CPU", "GPU", "RAM" }, s = { "cpu.load", "gpu.load", "ram.load" };
             for (int k = 0; k < 3; k++) { int x = 232 + k * 80; i.Add(T(x, 248, 72, 20, n[k], NB, 16, sec)); i.Add(V(x, 272, 74, 32, s[k], NB, 29, NI, 0, 92, bad)); }
+            return t;
+        }
+
+        static Theme NeonWiadomosc()
+        {
+            var t = new Theme { Id = "neon-wiadomosc", Name = "Neon: wiadomości", Back = NK, Palette = 1 }; var i = t.Items; string main = Palettes[0][0], sec = Palettes[0][1], bad = Palettes[0][2];
+            i.Add(Plate(14, 14, 452, 48, main, 16)); i.Add(Glitch(T(32, 20, 280, 36, "Wiadomości", NB, 28, NK))); i.Add(V(330, 20, 118, 36, "time", NB, 28, NK, 2));
+            string[] s = { "discord", "messenger", "slack" };
+            for (int k = 0; k < 3; k++) i.Add(new Element { Kind = Kind.Notify, Source = s[k], X = 14, Y = 72 + k * 66, W = 452, H = 58, Sender = true, Cut = true, Radius = 14, Color = NI, Color2 = NC, WarnColor = bad });
+            i.Add(Plate(14, 272, 452, 8, main, 0, 2)); i.Add(V(18, 286, 300, 24, "datelong", NF, 17, sec)); i.Add(V(380, 286, 84, 24, "weather.temp", NB, 20, NI, 2));
+            return t;
+        }
+
+        /// Spokojny, ciemny ekran na noc: bez zakłóceń i bez jasnych płaszczyzn.
+        static Theme NeonNoc()
+        {
+            var t = new Theme { Id = "neon-noc", Name = "Neon: noc", Back = "#050508" }; var i = t.Items;
+            i.Add(Plate(14, 14, 452, 292, "#3A1820", 28, 1)); i.Add(V(30, 66, 420, 120, "time", NB, 136, "#B8324A", 1)); i.Add(V(30, 206, 420, 32, "datelong", NF, 23, "#8A4A57", 1)); i.Add(Plate(170, 258, 140, 7, "#3A1820", 0, 2, "#050508"));
             return t;
         }
 

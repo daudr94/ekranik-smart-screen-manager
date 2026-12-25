@@ -70,21 +70,36 @@ namespace Ekranik
     /// Okno zestawu: lista motywów sprawdzana od góry i warunki, kiedy je pokazać.
     public class SetForm : Form
     {
-        readonly App app; readonly ThemeSet set; readonly Timer tm = new Timer { Interval = 500 }; Lbl now; readonly List<RuleChip> lights = new List<RuleChip>(); readonly Panel body; public bool Removed;
+        readonly App app; readonly ThemeSet set; readonly Timer tm = new Timer { Interval = 500 }; Lbl now; readonly List<RuleChip> lights = new List<RuleChip>(); readonly Panel body; public bool Removed, Twin, Reset;
         static int U(int v) { return Ui.U(v); }
         const int W = 640;
+        // ---------- pokaz: po kolei każdy motyw zestawu, z powodem, dla którego by się pojawił ----------
+        readonly Timer walk = new Timer { Interval = 5000 }; Btn show; int step = -1;
+        List<KeyValuePair<Theme, Case>> Stops() { return set.All.SelectMany(c => c.Themes.Select(id => new KeyValuePair<Theme, Case>(Find(id), c))).Where(p => p.Key != null && (p.Value == set.Rest || p.Value.Live.Count > 0)).ToList(); }
+        void Tour() { if (step >= 0) { Stop(); return; } step = 0; show.Text = L.T("Zatrzymaj"); walk.Start(); Now(); }
+        void Stop() { step = -1; walk.Stop(); show.Text = L.T("Pokaz"); app.Tour(null); Live(); }
+        void Step() { step++; if (step >= Stops().Count) Stop(); else Now(); }
+        void Now()
+        {
+            var all = Stops(); if (step >= all.Count) { Stop(); return; } var p = all[step]; app.Tour(p.Key);
+            string why = p.Value == set.Rest ? L.T("W pozostałych przypadkach") : string.Join(p.Value.Any ? L.T(" lub ") : " + ", p.Value.Live.Select(r => r.Text()).ToArray());
+            now.Tint = Ui.Acc; now.Text = L.T("Pokaz ") + (step + 1) + "/" + all.Count + ": " + p.Key.Title + "  ·  " + why;
+        }
         public SetForm(App a, ThemeSet s)
         {
             app = a; set = s; Text = L.T("Zestaw motywów"); Icon = App.AppIcon(); BackColor = Ui.Side; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false; StartPosition = FormStartPosition.CenterParent; ShowInTaskbar = false; AutoScaleMode = AutoScaleMode.None; Ui.DarkTitle(this); KeyPreview = true; KeyDown += (q, e) => { if (e.KeyCode == Keys.Escape) { e.Handled = true; Close(); } };
             int h = Math.Min(U(680), Screen.FromPoint(Cursor.Position).WorkingArea.Height - U(60)), x = U(22), w = U(W); ClientSize = new Size(w + 2 * x, h);
-            var name = new Field(set.Name, v => { set.Name = v; app.SetsChanged(); }) { Bounds = new Rectangle(x, U(18), U(330), U(32)) }; Controls.Add(name);
+            var name = new Field(set.Title, v => { set.Name = v; app.SetsChanged(); }) { Bounds = new Rectangle(x, U(18), U(330), U(32)) }; Controls.Add(name);
             Toggle au = null; au = new Toggle(L.T("Przełączaj automatycznie"), app.Auto == set, v => { app.SetAuto(v ? set : null); }) { Bounds = new Rectangle(x + w - U(260), U(19), U(260), U(30)) }; Controls.Add(au);
             now = new Lbl("", 15) { Tint = Ui.Good, Bounds = new Rectangle(x, U(58), w, U(24)) }; Controls.Add(now);
             body = new Panel { BackColor = Ui.Side, AutoScroll = true, Bounds = new Rectangle(x, U(88), w + U(18), h - U(88) - U(60)) }; Ui.DarkScroll(body); Controls.Add(body);
-            Btn add = null; add = new Btn(L.T("Dodaj motyw z warunkiem"), () => Pick(add, t => { set.Cases.Add(new Case { Themes = { app.CopyInto(set, t).Id } }); Changed(); })) { Bounds = new Rectangle(x, h - U(48), U(220), U(34)) }; Controls.Add(add);
-            Controls.Add(new Btn(L.T("Usuń zestaw"), () => { if (!app.AskDrop(this, set)) return; Removed = true; Close(); }) { Quiet = true, Bounds = new Rectangle(x + U(230), h - U(48), U(130), U(34)) });
-            Controls.Add(new Btn(L.T("Gotowe"), Close) { Primary = true, Bounds = new Rectangle(x + w - U(150), h - U(48), U(150), U(34)) });
-            app.Inspect(set, true); tm.Tick += (s2, e) => Live(); tm.Start(); FormClosed += (s2, e) => { tm.Dispose(); app.Inspect(set, false); }; Build(); Live();
+            Btn add = null; add = new Btn(L.T("Dodaj motyw z warunkiem"), () => Pick(add, t => { set.Cases.Add(new Case { Themes = { app.CopyInto(set, t).Id } }); Changed(); })) { Bounds = new Rectangle(x, h - U(48), U(200), U(34)) }; Controls.Add(add);
+            show = new Btn(L.T("Pokaz"), Tour) { Bounds = new Rectangle(x + U(206), h - U(48), U(84), U(34)) }; Controls.Add(show);
+            Controls.Add(new Btn(L.T("Powiel"), () => { Twin = true; Close(); }) { Bounds = new Rectangle(x + U(296), h - U(48), U(88), U(34)) });
+            if (set.IsTemplate) Controls.Add(new Btn(L.T("Przywróć wzór"), () => { if (MessageBox.Show(this, L.T("Przywrócić wzór? Zmiany w nim przepadną."), "Ekranik", MessageBoxButtons.OKCancel) != DialogResult.OK) return; Reset = true; Close(); }) { Quiet = true, Bounds = new Rectangle(x + U(388), h - U(48), U(126), U(34)) });
+            else Controls.Add(new Btn(L.T("Usuń zestaw"), () => { if (!app.AskDrop(this, set)) return; Removed = true; Close(); }) { Quiet = true, Bounds = new Rectangle(x + U(388), h - U(48), U(126), U(34)) });
+            Controls.Add(new Btn(L.T("Gotowe"), Close) { Primary = true, Bounds = new Rectangle(x + w - U(120), h - U(48), U(120), U(34)) });
+            app.Inspect(set, true); tm.Tick += (s2, e) => Live(); tm.Start(); walk.Tick += (s2, e) => Step(); FormClosed += (s2, e) => { tm.Dispose(); walk.Dispose(); app.Tour(null); app.Inspect(set, false); }; Build(); Live();
         }
         void Changed() { app.Tidy(set); app.SetsChanged(); BeginInvoke((Action)Build); }
         void Pick(Control under, Action<Theme> got) { var m = new DarkMenu(); Choices(m, null, null, got); m.Under(under); }
@@ -100,6 +115,7 @@ namespace Ekranik
         void Live()
         {
             var f = app.Facts; if (f == null) return; foreach (var l in lights) { bool c = l.Rule.Now(f, false); if (l.Lit != c) { l.Lit = c; l.Invalidate(); } }
+            if (step >= 0) return;
             var best = set.Cases.FirstOrDefault(c => c.Live.Count > 0 && c.Themes.Any(t => Find(t) != null) && (c.Any ? c.Live.Any(r => r.Now(f, false)) : c.Live.All(r => r.Now(f, false))));
             var pick = best ?? set.Rest; var th = pick.Themes.Select(Find).Where(t => t != null).ToList(); string s = th.Count == 0 ? L.T("Teraz nic nie pasuje, więc motyw się nie zmieni.") : L.T("Teraz pasuje: ") + string.Join(", ", th.Select(t => t.Title).ToArray());
             if (now.Text != s) { now.Text = s; now.Tint = th.Count == 0 ? Ui.Bad : Ui.Good; }
@@ -108,6 +124,7 @@ namespace Ekranik
         void Build()
         {
             if (IsDisposed) return; int at = -body.AutoScrollPosition.Y; body.SuspendLayout(); body.AutoScrollPosition = Point.Empty; var old = body.Controls.Cast<Control>().ToArray(); body.Controls.Clear(); lights.Clear(); int y = 0;
+            if (set.IsTemplate) { var l = new Lbl(L.T("To wzór, który zawsze tu jest. Pokaz przejdzie po kolei przez wszystkie motywy. Powiel zrobi z niego Twój własny zestaw."), 14) { Wrap = true, Tint = Ui.Ink }; int h = l.Fit(U(W)); l.Bounds = new Rectangle(0, y, U(W), h); body.Controls.Add(l); y += h + U(10); }
             for (int i = 0; i < set.Cases.Count; i++) y = One(set.Cases[i], i, y); y = One(set.Rest, -1, y);
             var used = set.All.SelectMany(c => c.Themes).Select(Find).Where(t => t != null).ToList();
             if (used.Any(t => t.Portrait) && used.Any(t => !t.Portrait)) { var l = new Lbl(L.T("Uwaga: w zestawie są motywy poziome i pionowe. Ekran stoi w jednej pozycji, więc część będzie obrócona."), 14) { Wrap = true, Tint = Ui.Bad }; int h = l.Fit(U(W)); l.Bounds = new Rectangle(0, y, U(W), h); body.Controls.Add(l); y += h + U(8); }

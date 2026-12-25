@@ -21,10 +21,17 @@ namespace Ekranik
         static readonly Dictionary<string, HashSet<int>> cover = new Dictionary<string, HashSet<int>>();
         static readonly Dictionary<Font, string> names = new Dictionary<Font, string>();
         public static string Id(Font f) { string n; return names.TryGetValue(f, out n) ? n : ""; }
-        public static bool Has(Font f, int cp) { HashSet<int> c; return cover.TryGetValue(Id(f), out c) ? c.Contains(cp) : cp < 0x2190; }
+        public static bool Has(Font f, int cp) { HashSet<int> c; string id = Id(f); return cover.TryGetValue(id, out c) ? c.Contains(cp) : cp < 0x2190 || cp >= 0x2E80 && cp < 0xAC00 && id.StartsWith(Cjk); }
         /// Czcionka Windows dla znaków, których nie ma wybrana (cyrylica, strzałki, pismo azjatyckie).
         public static Font Spare(Font f, string s)
-        { return Get(s.Any(c => c >= 0x2010 && c < 0x2C00) ? "*Segoe UI Symbol" : "*Segoe UI", f.Size); }
+        {
+            string id = Id(f);
+            if (s.Any(c => c >= 0xAC00 && c < 0xD7B0 || c >= 0x1100 && c < 0x1200)) return Get("*Malgun Gothic", f.Size);
+            if (s.Any(c => c >= 0x2E80)) return Get(id.Contains("Bold") || id == "Impact" ? Cjk + "|b" : id.Contains("Light") ? Cjk + " Light" : Cjk, f.Size);
+            return Get(s.Any(c => c >= 0x2010 && c < 0x2C00) ? "*Segoe UI Symbol" : "*Segoe UI", f.Size);
+        }
+        /// Pismo chińskie i japońskie; jest w każdym Windows 10 i 11.
+        public const string Cjk = "*Microsoft YaHei UI";
 
         static void Embedded(string name, string file)
         {
@@ -77,9 +84,13 @@ namespace Ekranik
                 Font f;
                 if (cache.TryGetValue(key, out f)) return f;
                 FontFamily fam;
-                if (name != null && name.StartsWith("*") && !map.ContainsKey(name)) { try { map[name] = new FontFamily(name.Substring(1)); } catch { map[name] = FontFamily.GenericSansSerif; } }
+                if (name != null && name.StartsWith("*") && !map.ContainsKey(name)) 
+                {
+                    string n = name.Substring(1).Split('|')[0]; if (Path.DirectorySeparatorChar == '/' && n.StartsWith("Microsoft YaHei")) n = "Noto Sans CJK SC"; // test na Linuksie
+                    try { map[name] = new FontFamily(n); } catch { map[name] = FontFamily.GenericSansSerif; }
+                }
                 if (!map.TryGetValue(name ?? "", out fam) && !map.TryGetValue("Barlow", out fam)) fam = FontFamily.GenericSansSerif;
-                var st = fam.IsStyleAvailable(FontStyle.Regular) ? FontStyle.Regular : FontStyle.Bold;
+                var st = name != null && name.EndsWith("|b") && fam.IsStyleAvailable(FontStyle.Bold) ? FontStyle.Bold : fam.IsStyleAvailable(FontStyle.Regular) ? FontStyle.Regular : FontStyle.Bold;
                 f = new Font(fam, Math.Max(1, px), st, GraphicsUnit.Pixel);
                 float k;
                 try { k = (float)fam.GetCellAscent(st) / fam.GetEmHeight(st); }
@@ -301,10 +312,10 @@ namespace Ekranik
         public static float Measure(Graphics g, string s, Font f) { NeedLock(); var p = Glyphs.Split(s, f); return p == null ? g.MeasureString(s, f, 100000, Fmt).Width : p.Sum(x => Glyphs.Width(g, x, f, Fmt)); }
 
         /// Tekst ustawiony na linii bazowej: liczby o różnej wielkości równo stoją obok siebie.
-        static void Base(Graphics g, string s, Font f, Brush b, float x, float baseline)
+        internal static void Base(Graphics g, string s, Font f, Brush b, float x, float baseline)
         { var p = Glyphs.Split(s, f); if (p == null) g.DrawString(s, f, b, x, baseline - Ascent(f), Fmt); else Glyphs.Draw(g, p, f, b, x, baseline, Fmt); }
 
-        static string Fit(Graphics g, string s, Font f, float w)
+        internal static string Fit(Graphics g, string s, Font f, float w)
         {
             if (Measure(g, s, f) <= w + 1) return s;
             int lo = 0, hi = s.Length;
@@ -474,7 +485,7 @@ namespace Ekranik
             var r = e.Rect; var c = Col.Parse(e.Color); var c2 = Col.Parse(e.Color2);
             switch (e.Kind)
             {
-                case Kind.Text: TextIn(g, e.Text, null, e, c); break;
+                case Kind.Text: TextIn(g, e.Shown, null, e, c); break;
 
                 case Kind.Value:
                     var v = d.Read(e.Source);
@@ -555,7 +566,7 @@ namespace Ekranik
             bool visible = e.Show == 0 || (e.Show == 1 ? a.Count > 0 : left > 0);
             if (e.Show == 2 && left > 0) { Next((long)(left * 1000) + 20); count = Math.Max(1, count); }
             float dim = 1;
-            if (!visible) { if (!Editing) return; dim = .35f; count = 1; from = "Nadawca"; }
+            if (!visible) { if (!Editing) return; dim = .35f; count = 1; from = L.T("Nadawca"); }
             else if (count == 0) dim = .5f;
             bool room = e.Sender && e.W > e.H * 1.5f, wide = room && (count > 0 || Editing); float s = Math.Min(e.W, e.H), pad = room ? s * .14f : s * .1f; Func<Color, Color> F = q => Col.Alpha(q, (int)(q.A * dim));
             var ic = room ? new RectangleF(e.X + pad, e.Y + (e.H - s) / 2 + pad, s - 2 * pad, s - 2 * pad) : new RectangleF(e.X + (e.W - s) / 2f, e.Y + (e.H - s) / 2f + pad, s - pad, s - pad);
@@ -578,7 +589,7 @@ namespace Ekranik
             if (!wide) return;
             float tx = ic.Right + pad * 1.3f, tw = e.X + e.W - pad - tx, z = (float)Math.Round(e.H * .27f); var f1 = Fonts.Get("Barlow Bold", z); var f2 = Fonts.Get("Barlow", z); float my = e.Y + e.H / 2f;
             using (var b = new SolidBrush(F(text))) Base(g, Fit(g, Alerts.Label(e.Source), f1, tw), f1, b, tx, my - z * .22f);
-            using (var b = new SolidBrush(F(Col.Alpha(text, text.A * 180 / 255)))) Base(g, Fit(g, from == "" ? "Nowa wiadomość" : from, f2, tw), f2, b, tx, my + z * .95f);
+            using (var b = new SolidBrush(F(Col.Alpha(text, text.A * 180 / 255)))) Base(g, Fit(g, from == "" ? L.T("Nowa wiadomość") : from, f2, tw), f2, b, tx, my + z * .95f);
         }
         /// Własny, neutralny znak: dymek z pierwszą literą nazwy.
         static void Bubble(Graphics g, RectangleF r, string name, Color c, Color ink)
@@ -634,7 +645,7 @@ namespace Ekranik
             int lead = ((int)first.DayOfWeek + 6) % 7, days = DateTime.DaysInMonth(now.Year, now.Month), rows = (lead + days + 6) / 7;
             float cw = e.W / 7f, ch = e.H / (rows + 1f);
             var f = Fonts.Get(e.Font, Math.Min(e.Size, ch * .92f)); var fs = Fonts.Get(e.Font, Math.Min(e.Size * .8f, ch * .8f));
-            var names = new[] { "pn", "wt", "śr", "cz", "pt", "sb", "nd" };
+            var names = new[] { L.T("pn"), L.T("wt"), L.T("śr"), L.T("cz"), L.T("pt"), L.T("sb"), L.T("nd") };
             var mark = Col.Parse(e.WarnColor);
             for (int i = 0; i < 7; i++) Center(g, names[i], fs, c2, e.X + cw * (i + .5f), e.Y + ch * .5f);
             for (int i = 1; i <= days; i++)

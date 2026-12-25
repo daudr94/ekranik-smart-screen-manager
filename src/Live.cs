@@ -81,15 +81,15 @@ namespace Ekranik
             {
                 long m = Stopwatch.GetTimestamp() / Stopwatch.Frequency / 60;
                 try { m = (long)(GetTickCount64() / 60000); } catch { }
-                return m >= 1440 ? m / 1440 + " d " + m % 1440 / 60 + " godz." : m / 60 + " godz. " + m % 60 + " min";
+                return m >= 1440 ? string.Format(L.T("{0} d {1} godz."), m / 1440, m % 1440 / 60) : string.Format(L.T("{0} godz. {1} min"), m / 60, m % 60);
             }
             lock (gate)
             {
                 if (id == "weather.city") return city;
                 if (id == "music.time") return musicLen > 0 ? Ms(Pos()) + " / " + Ms(musicLen) : "";
-                string s; if (strs.TryGetValue(id, out s) && s != null) return s;
+                string s; if (strs.TryGetValue(id, out s) && s != null) return id.StartsWith("weather.") ? L.T(s) : s;
             }
-            return id == "music.title" ? "Nic nie gra" : id == "music.artist" ? "" : "–";
+            return id == "music.title" ? L.T("Nic nie gra") : id == "music.artist" ? "" : "–";
         }
         public override double[] History(string id)
         {
@@ -307,18 +307,24 @@ namespace Ekranik
             using (var a = r.GetResponse()) using (var s = new StreamReader(a.GetResponseStream(), Encoding.UTF8)) return s.ReadToEnd();
         }
 
-        public class Place { public string Name, Full; public double Lat, Lon; }
-        public static List<Place> FindPlaces(string q)
+        public class Place { public int Id; public string Name, Full; public double Lat, Lon; }
+        public static List<Place> FindPlaces(string q, string lang)
         {
-            string j = Http("https://geocoding-api.open-meteo.com/v1/search?count=6&language=pl&format=json&name=" + Uri.EscapeDataString(q));
+            string j = Http("https://geocoding-api.open-meteo.com/v1/search?count=6&format=json&language=" + lang + "&name=" + Uri.EscapeDataString(q));
             var root = Json.Parse(j) as Dictionary<string, object>; var list = new List<Place>();
             object res; if (root == null || !root.TryGetValue("results", out res)) return list;
             foreach (Dictionary<string, object> o in (List<object>)res)
             {
                 Func<string, string> S = k => { object v; return o.TryGetValue(k, out v) ? v as string : null; };
-                list.Add(new Place { Name = S("name"), Full = string.Join(", ", new[] { S("name"), S("admin1"), S("country") }.Where(x => !string.IsNullOrEmpty(x)).ToArray()), Lat = (double)o["latitude"], Lon = (double)o["longitude"] });
+                list.Add(new Place { Id = (int)(double)o["id"], Name = S("name"), Full = string.Join(", ", new[] { S("name"), S("admin1"), S("country") }.Where(x => !string.IsNullOrEmpty(x)).ToArray()), Lat = (double)o["latitude"], Lon = (double)o["longitude"] });
             }
             return list;
+        }
+
+        public static string PlaceName(int id, string lang)
+        {
+            var o = Json.Parse(Http("https://geocoding-api.open-meteo.com/v1/get?id=" + id + "&language=" + lang)) as Dictionary<string, object>; object n;
+            return o != null && o.TryGetValue("name", out n) ? n as string : null;
         }
 
         void ReadWeather()

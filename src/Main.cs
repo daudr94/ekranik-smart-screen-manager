@@ -13,8 +13,8 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("Ekranik")]
 [assembly: AssemblyProduct("Ekranik")]
 [assembly: AssemblyCompany("Ekranik")]
-[assembly: AssemblyDescription("Program do ekranu Turing Smart Screen 3.5\"")]
-[assembly: AssemblyVersion("1.16.0.0")]
+[assembly: AssemblyDescription("App for the Turing Smart Screen 3.5\"")]
+[assembly: AssemblyVersion("1.17.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2", FrameworkDisplayName = ".NET Framework 4.7.2")]
 
 namespace Ekranik
@@ -42,7 +42,8 @@ namespace Ekranik
                     }
                 }
             };
-            if (args.Length == 2 && args[0] == "--render") { Dev.RenderAll(args[1]); return; }
+            if (args.Length > 1 && args[0] == "--render") { if (args.Length > 2) L.Set(args[2]); Dev.RenderAll(args[1]); return; }
+            Store.ChooseLanguage();
             bool first; var mutex = OneMutex(out first); var show = Signal("pokaz");
             if (!first)
             {
@@ -53,7 +54,7 @@ namespace Ekranik
                     var ok = Signal("jestem");
                     if (show != null) show.Set();
                     if (ok != null && ok.WaitOne(5000)) return; // działający program pokazał okno
-                    if (MessageBox.Show("Poprzednie uruchomienie Ekranika nie odpowiada. Zakończyć je i uruchomić program od nowa?", "Ekranik", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+                    if (MessageBox.Show(L.T("Poprzednie uruchomienie Ekranika nie odpowiada. Zakończyć je i uruchomić program od nowa?"), "Ekranik", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
                     int me = Process.GetCurrentProcess().Id;
                     foreach (var p in Process.GetProcessesByName(Process.GetCurrentProcess().ProcessName)) if (p.Id != me) try { p.Kill(); p.WaitForExit(3000); } catch (Exception x) { Log.Add(x); }
                     try { mutex.WaitOne(3000); } catch (AbandonedMutexException) { }
@@ -123,7 +124,7 @@ namespace Ekranik
         {
             Log.Add(e); if (told) return; told = true;
             string t = e.ToString(); if (t.Length > 1500) t = t.Substring(0, 1500);
-            try { MessageBox.Show((fatal ? "Ekranik musi się zamknąć przez błąd." : "Wystąpił błąd, ale Ekranik działa dalej.") + "\nNaciśnij Ctrl+C, aby skopiować tę wiadomość.\n\n" + t, "Ekranik – błąd"); } catch { }
+            try { MessageBox.Show((fatal ? L.T("Ekranik musi się zamknąć przez błąd.") : L.T("Wystąpił błąd, ale Ekranik działa dalej.")) + L.T("\nNaciśnij Ctrl+C, aby skopiować tę wiadomość.\n\n") + t, L.T("Ekranik – błąd")); } catch { }
         }
     }
 
@@ -161,16 +162,16 @@ namespace Ekranik
             ThreadPool.QueueUserWorkItem(_ =>
             {
                 NewVersion v = null; string msg = null;
-                try { v = Updater.Check(); if (v == null) msg = "Masz najnowszą wersję " + Updater.Short(Updater.Mine) + "."; }
-                catch (System.Net.WebException e) { var r = e.Response as System.Net.HttpWebResponse; Log.Add("Aktualizacje: " + e.Message); msg = r != null && r.StatusCode == System.Net.HttpStatusCode.NotFound ? "Repozytorium z aktualizacjami jeszcze nie istnieje." : "Nie mogę sprawdzić. Brak połączenia z GitHubem."; }
-                catch (Exception e) { Log.Add("Aktualizacje: " + e.Message); msg = "Opis nowej wersji jest nieprawidłowy."; }
+                try { v = Updater.Check(); if (v == null) msg = L.T("Masz najnowszą wersję ") + Updater.Short(Updater.Mine) + "."; }
+                catch (System.Net.WebException e) { var r = e.Response as System.Net.HttpWebResponse; Log.Add("Aktualizacje: " + e.Message); msg = r != null && r.StatusCode == System.Net.HttpStatusCode.NotFound ? L.T("Repozytorium z aktualizacjami jeszcze nie istnieje.") : L.T("Nie mogę sprawdzić. Brak połączenia z GitHubem."); }
+                catch (Exception e) { Log.Add("Aktualizacje: " + e.Message); msg = L.T("Opis nowej wersji jest nieprawidłowy."); }
                 try
                 {
                     ui.BeginInvoke((Action)(() =>
                     {
                         if (tell != null) tell(msg ?? ""); if (v == null || quitting || (!manual && Cfg.SkipVersion == v.Number.ToString())) return;
                         if (manual || (win != null && win.Visible && Form.ActiveForm == win)) { ShowUpdate(v); return; }
-                        waiting = v; tray.ShowBalloonTip(10000, "Nowa wersja Ekranika " + Updater.Short(v.Number), "Kliknij, aby zobaczyć zmiany i zaktualizować.", ToolTipIcon.None);
+                        waiting = v; tray.ShowBalloonTip(10000, L.T("Nowa wersja Ekranika ") + Updater.Short(v.Number), L.T("Kliknij, aby zobaczyć zmiany i zaktualizować."), ToolTipIcon.None);
                     }));
                 }
                 catch { }
@@ -179,28 +180,54 @@ namespace Ekranik
         void ShowUpdate(NewVersion v) { if (asking) return; asking = true; waiting = null; try { using (var f = new UpdateForm(this, v)) { if (win != null && win.Visible) f.ShowDialog(Form.ActiveForm ?? win); else f.ShowDialog(); } } finally { asking = false; } }
         public void Relaunch()
         {
-            try { Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--restart") { UseShellExecute = false }); } catch (Exception e) { Log.Add(e); MessageBox.Show("Nowa wersja jest gotowa. Uruchom Ekranik ponownie.", "Ekranik"); }
+            try { Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--restart") { UseShellExecute = false }); } catch (Exception e) { Log.Add(e); MessageBox.Show(L.T("Nowa wersja jest gotowa. Uruchom Ekranik ponownie."), "Ekranik"); }
             Quit(); Environment.Exit(0); // otwarte okna nie mogą zatrzymać starej wersji, bo trzyma port ekranu
         }
         static void Answer() { try { using (var a = Program.Signal("jestem")) { a.Set(); Thread.Sleep(50); } } catch { } }
 
         void Menu(DarkMenu m)
         {
-            m.Items.Clear(); m.Item("Otwórz Ekranik", Open);
-            var t = m.Item("Motyw", null); foreach (var x in Themes) { var y = x; m.Item(x.Name, () => Use(y), x == Current, t); }
-            if (waiting != null) { var v = waiting; m.Item("Zaktualizuj do " + Updater.Short(v.Number) + "…", () => ShowUpdate(v)); }
-            m.Items.Add(new ToolStripSeparator()); m.Item("Zakończ", Quit);
+            m.Items.Clear(); m.Item(L.T("Otwórz Ekranik"), Open);
+            var t = m.Item(L.T("Motyw"), null); foreach (var x in Themes) { var y = x; m.Item(x.Title, () => Use(y), x == Current, t); }
+            if (waiting != null) { var v = waiting; m.Item(L.T("Zaktualizuj do ") + Updater.Short(v.Number) + "…", () => ShowUpdate(v)); }
+            m.Items.Add(new ToolStripSeparator()); m.Item(L.T("Zakończ"), Quit);
         }
-        public void Open()
+        public void Open() { Open(null); }
+        void Open(MainForm old)
         {
-            if (win == null) { win = new MainForm(this); win.FormClosed += (s, e) => { win = null; Hint(); GC.Collect(); }; win.Show(); }
+            if (win == null) { win = new MainForm(this); if (old != null) win.Take(old); win.FormClosed += (s, e) => { if (s != win) return; win = null; Hint(); GC.Collect(); }; win.Show(); }
             if (win.WindowState == FormWindowState.Minimized) win.WindowState = FormWindowState.Normal;
             win.Activate();
+        }
+        /// Zmiana języka od razu: nowe okno staje w miejscu starego, z tym samym zaznaczeniem i historią cofania.
+        public void SetLang(string code)
+        {
+            if (code == L.Code) return; string from = L.Code;
+            ui.BeginInvoke((Action)(() =>
+            {
+                L.Set(code); Cfg.Lang = code; Store.Save(Cfg); Link.TestText = null; if (Cfg.City == "Warszawa" || Cfg.City == "Warsaw" || Cfg.City == "华沙") { Cfg.City = L.T("Warszawa"); Cfg.CityId = 756135; Store.Save(Cfg); Data.SetPlace(Cfg.City, Cfg.Lat, Cfg.Lon); } else MoveCity(from, code);
+                var old = win; if (old != null) { win = null; Open(old); old.Close(); old.Dispose(); } Edited();
+            }));
+        }
+        /// Nazwa miasta w nowym języku. Bez internetu zostaje poprzednia.
+        void MoveCity(string from, string to)
+        {
+            int id = Cfg.CityId; string city = Cfg.City; double la = Cfg.Lat, lo = Cfg.Lon;
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                try
+                {
+                    if (id == 0) { var p = LiveData.FindPlaces(city, from).FirstOrDefault(x => Math.Abs(x.Lat - la) < .05 && Math.Abs(x.Lon - lo) < .05); if (p == null) return; id = p.Id; }
+                    string n = LiveData.PlaceName(id, to); if (string.IsNullOrEmpty(n)) return;
+                    ui.BeginInvoke((Action)(() => { if (L.Code != to || Cfg.Lat != la || Cfg.Lon != lo) return; Cfg.City = n; Cfg.CityId = id; Store.Save(Cfg); Data.SetPlace(n, la, lo); }));
+                }
+                catch (Exception e) { Log.Add("Nazwa miasta: " + e.Message); }
+            });
         }
         void Hint()
         {
             if (quitting || Cfg.TrayHintShown) return; Cfg.TrayHintShown = true; Store.Save(Cfg);
-            tray.ShowBalloonTip(6000, "Ekranik działa dalej", "Znajdziesz go przy zegarze. Aby go wyłączyć, kliknij ikonę prawym przyciskiem i wybierz „Zakończ”.", ToolTipIcon.None);
+            tray.ShowBalloonTip(6000, L.T("Ekranik działa dalej"), L.T("Znajdziesz go przy zegarze. Aby go wyłączyć, kliknij ikonę prawym przyciskiem i wybierz „Zakończ”."), ToolTipIcon.None);
         }
         public void SetFill() { Link.FillBlack = Cfg.FillOn && Cfg.FillBlack; Link.FillWhite = Cfg.FillOn && Cfg.FillWhite; Renderer.PureBlack = Link.FillBlack && Cfg.PureBlack; }
         public void Use(Theme t) { Current = t; Cfg.ThemeId = t.Id; Store.Save(Cfg); Data.SetNeeds(t); Link.SetTheme(t); if (win != null) win.ThemeChanged(); }
@@ -362,16 +389,16 @@ namespace Ekranik
                         using (var p = Process.Start(new ProcessStartInfo(f, "-install -silent") { UseShellExecute = false }))
                         {
                             bool done = p.WaitForExit(120000); Log.Add("Instalator PawnIO: " + (done ? "kod " + p.ExitCode : "nie zakończył się w 2 minuty"));
-                            if (done && p.ExitCode == 3010) MessageBox.Show("Sterownik jest zainstalowany. Uruchom ponownie komputer, żeby zobaczyć temperaturę procesora.", "Ekranik");
+                            if (done && p.ExitCode == 3010) MessageBox.Show(L.T("Sterownik jest zainstalowany. Uruchom ponownie komputer, żeby zobaczyć temperaturę procesora."), "Ekranik");
                         }
                     }
                     finally { try { File.Delete(f); } catch { } }
                 }
-                if (!Admin.PawnIo) { MessageBox.Show("Nie udało się zainstalować sterownika PawnIO. Reszta programu działa normalnie.\nSzczegóły są w Ustawieniach, w dzienniku błędów.", "Ekranik"); return; }
+                if (!Admin.PawnIo) { MessageBox.Show(L.T("Nie udało się zainstalować sterownika PawnIO. Reszta programu działa normalnie.\nSzczegóły są w Ustawieniach, w dzienniku błędów."), "Ekranik"); return; }
                 var s = Store.LoadSettings(); s.CpuTemp = true; Store.Save(s);
                 Log.Add("Tryb administratora: " + App.SetAdminMode(true));
             }
-            catch (Exception e) { Log.Add(e); MessageBox.Show("Nie udało się włączyć temperatury procesora.\n" + e.Message, "Ekranik"); }
+            catch (Exception e) { Log.Add(e); MessageBox.Show(L.T("Nie udało się włączyć temperatury procesora.\n") + e.Message, "Ekranik"); }
         }
     }
 
@@ -379,7 +406,7 @@ namespace Ekranik
     {
         public static readonly DemoData Demo = new DemoData();
         readonly App app; readonly Canvas canvas; readonly Panel left, right, list, mid, head; readonly FlowLayoutPanel tools;
-        readonly Lbl status, brText; readonly Slider bright; readonly Btn undo, redo, restore, gear, newBtn, more;
+        readonly Lbl status, brText; readonly Slider bright; readonly Btn undo, redo, restore, gear, lang, newBtn, more;
         readonly System.Windows.Forms.Timer tick = new System.Windows.Forms.Timer(), save = new System.Windows.Forms.Timer();
         readonly Stack<Theme> back = new Stack<Theme>(), fwd = new Stack<Theme>(); NumField nx, ny, nw, nh; bool dirty; string lastEdit; DateTime lastEditAt; Color statusCol = Ui.Dim;
         Theme T { get { return app.Current; } }
@@ -392,32 +419,33 @@ namespace Ekranik
 
             head = new Panel { BackColor = Ui.Side }; left = new Panel { BackColor = Ui.Side }; right = new Panel { BackColor = Ui.Side, AutoScroll = true }; list = new Panel { BackColor = Ui.Side, AutoScroll = true }; mid = new Panel { BackColor = Ui.Bg };
             Ui.DarkScroll(right); Ui.DarkScroll(list);
-            status = new Lbl("", 15) { Tint = Ui.Ink }; gear = new Btn("Ustawienia", () => { using (var s = new SettingsForm(app)) s.ShowDialog(this); }) { Quiet = true };
-            head.Controls.AddRange(new Control[] { status, gear });
+            status = new Lbl("", 15) { Tint = Ui.Ink }; gear = new Btn(L.T("Ustawienia"), () => { using (var s = new SettingsForm(app)) s.ShowDialog(this); }) { Quiet = true };
+            lang = new Btn(L.Name(L.Code), () => { var m = new DarkMenu(); foreach (var c in L.Codes) { var k = c; m.Item(L.Name(c), () => app.SetLang(k), c == L.Code); } m.Under(lang); }) { Quiet = true, Left = true, Arrow = true }; lang.Width += U(14);
+            head.Controls.AddRange(new Control[] { status, lang, gear });
             head.Paint += (s, e) => { lock (Renderer.Gdi) { Ui.Quality(e.Graphics); using (var b = new SolidBrush(statusCol)) e.Graphics.FillEllipse(b, U(20), head.Height / 2f - U(4), U(9), U(9)); } };
-            newBtn = new Btn("Nowy motyw", NewTheme); more = new Btn("Więcej", ThemeMenu) { Arrow = false };
+            newBtn = new Btn(L.T("Nowy motyw"), NewTheme); more = new Btn(L.T("Więcej"), ThemeMenu) { Arrow = false };
             left.Controls.AddRange(new Control[] { list, newBtn, more });
 
             canvas = new Canvas { Data = app.View, Theme = T, Picked = BuildProps, Before = () => Snapshot(null), Moved = () => { ShowPos(); app.Edited(); Mark(); }, Commit = () => { }, Context = ElementMenu };
             tools = new FlowLayoutPanel { BackColor = Ui.Bg, WrapContents = true };
-            tools.Controls.Add(new Lbl("Dodaj:", 15) { Tint = Ui.Dim, BackColor = Ui.Bg, Width = U(48), Height = U(32), Margin = new Padding(0, 0, U(4), U(6)) });
-            Add("Wartość", () => new Element { Kind = Kind.Value, Source = "cpu.load", W = 120, H = 44, Size = 40 });
-            Add("Pasek", () => new Element { Kind = Kind.Bar, Source = "cpu.load", W = 180, H = 12, Radius = 6 });
-            Add("Pierścień", () => new Element { Kind = Kind.Ring, Source = "gpu.load", W = 120, H = 120, Thickness = 12 });
-            Add("Wykres", () => new Element { Kind = Kind.Chart, Source = "cpu.load", W = 200, H = 90 });
-            Add("Zegar", () => new Element { Kind = Kind.Value, Source = "time", W = 200, H = 70, Size = 76 });
-            Add("Tarcza", () => new Element { Kind = Kind.Clock, W = 160, H = 160, Color2 = "#66FFFFFF" });
-            Add("Pogoda", () => new Element { Kind = Kind.WeatherIcon, Source = "0", W = 90, H = 90, Color2 = "#FFD166" });
-            Add("Kalendarz", () => new Element { Kind = Kind.Calendar, W = 210, H = 200, Size = 19, Color2 = "#99FFFFFF" });
-            Add("Okładka", () => new Element { Kind = Kind.Cover, W = 140, H = 140, Radius = 10 });
-            Add("Obraz lub GIF", () => new Element { Kind = Kind.Picture, W = 200, H = 134 });
-            Add("Napis", () => new Element { Kind = Kind.Text, Text = "Napis", W = 140, H = 34, Size = 26 });
-            Add("Wiadomości", () => new Element { Kind = Kind.Notify, Source = "messenger", W = 72, H = 72, Seconds = 6, Radius = 14, Color2 = "#F0262A30", WarnColor = "#E8372F" });
-            Add("Prostokąt", () => new Element { Kind = Kind.Panel, W = 160, H = 90, Color = "#33FFFFFF", Radius = 10 });
-            undo = new Btn("Cofnij", Undo) { BackColor = Ui.Bg, Quiet = true }; redo = new Btn("Ponów", Redo) { BackColor = Ui.Bg, Quiet = true }; restore = new Btn("Przywróć oryginał", Restore) { BackColor = Ui.Bg, Quiet = true };
+            tools.Controls.Add(new Lbl(L.T("Dodaj:"), 15) { Tint = Ui.Dim, BackColor = Ui.Bg, Width = Math.Max(U(48), Ui.TextW(L.T("Dodaj:"), Ui.F(15)) + U(6)), Height = U(32), Margin = new Padding(0, 0, U(4), U(6)) });
+            Add(L.T("Wartość"), () => new Element { Kind = Kind.Value, Source = "cpu.load", W = 120, H = 44, Size = 40 });
+            Add(L.T("Pasek"), () => new Element { Kind = Kind.Bar, Source = "cpu.load", W = 180, H = 12, Radius = 6 });
+            Add(L.T("Pierścień"), () => new Element { Kind = Kind.Ring, Source = "gpu.load", W = 120, H = 120, Thickness = 12 });
+            Add(L.T("Wykres"), () => new Element { Kind = Kind.Chart, Source = "cpu.load", W = 200, H = 90 });
+            Add(L.T("Zegar"), () => new Element { Kind = Kind.Value, Source = "time", W = 200, H = 70, Size = 76 });
+            Add(L.T("Tarcza"), () => new Element { Kind = Kind.Clock, W = 160, H = 160, Color2 = "#66FFFFFF" });
+            Add(L.T("Pogoda"), () => new Element { Kind = Kind.WeatherIcon, Source = "0", W = 90, H = 90, Color2 = "#FFD166" });
+            Add(L.T("Kalendarz"), () => new Element { Kind = Kind.Calendar, W = 210, H = 200, Size = 19, Color2 = "#99FFFFFF" });
+            Add(L.T("Okładka"), () => new Element { Kind = Kind.Cover, W = 140, H = 140, Radius = 10 });
+            Add(L.T("Obraz lub GIF"), () => new Element { Kind = Kind.Picture, W = 200, H = 134 });
+            Add(L.T("Napis"), () => new Element { Kind = Kind.Text, Text = "Napis", W = 140, H = 34, Size = 26 });
+            Add(L.T("Wiadomości"), () => new Element { Kind = Kind.Notify, Source = "messenger", W = 72, H = 72, Seconds = 6, Radius = 14, Color2 = "#F0262A30", WarnColor = "#E8372F" });
+            Add(L.T("Prostokąt"), () => new Element { Kind = Kind.Panel, W = 160, H = 90, Color = "#33FFFFFF", Radius = 10 });
+            undo = new Btn(L.T("Cofnij"), Undo) { BackColor = Ui.Bg, Quiet = true }; redo = new Btn(L.T("Ponów"), Redo) { BackColor = Ui.Bg, Quiet = true }; restore = new Btn(L.T("Przywróć oryginał"), Restore) { BackColor = Ui.Bg, Quiet = true };
             brText = new Lbl("", 15) { BackColor = Ui.Bg, Al = StringAlignment.Far };
-            bright = new Slider(5, 100, app.Cfg.Brightness, v => { app.Cfg.Brightness = v; brText.Text = "Jasność " + v + "%"; app.Link.SetBrightness(v); }) { BackColor = Ui.Bg, Done = v => Store.Save(app.Cfg) };
-            brText.Text = "Jasność " + app.Cfg.Brightness + "%";
+            bright = new Slider(5, 100, app.Cfg.Brightness, v => { app.Cfg.Brightness = v; brText.Text = L.T("Jasność ") + v + "%"; app.Link.SetBrightness(v); }) { BackColor = Ui.Bg, Done = v => Store.Save(app.Cfg) };
+            brText.Text = L.T("Jasność ") + app.Cfg.Brightness + "%";
             mid.Controls.AddRange(new Control[] { canvas, tools, undo, redo, restore, brText, bright });
             Controls.AddRange(new Control[] { head, left, right, mid });
 
@@ -426,6 +454,12 @@ namespace Ekranik
             Resize += (s, e) => Arrange(); BuildList(); BuildProps(); ShowStatus(); Arrange(); Sync();
         }
         protected override void OnShown(EventArgs e) { base.OnShown(e); canvas.Focus(); }
+        /// Przejmuje miejsce i stan poprzedniego okna.
+        public void Take(MainForm o)
+        {
+            o.Flush(); StartPosition = FormStartPosition.Manual; Bounds = o.WindowState == FormWindowState.Normal ? o.Bounds : o.RestoreBounds; if (o.WindowState == FormWindowState.Maximized) WindowState = FormWindowState.Maximized;
+            foreach (var t in o.back.Reverse()) back.Push(t); foreach (var t in o.fwd.Reverse()) fwd.Push(t); canvas.Sels.AddRange(o.canvas.Sels); BuildProps(); Sync();
+        }
         protected override void OnFormClosing(FormClosingEventArgs e) { Flush(); tick.Stop(); save.Stop(); base.OnFormClosing(e); }
         protected override void Dispose(bool d) { if (d) { tick.Dispose(); save.Dispose(); } base.Dispose(d); }
 
@@ -444,7 +478,7 @@ namespace Ekranik
         void Arrange()
         {
             int W = ClientSize.Width, H = ClientSize.Height, hh = U(50), lw = U(212), rw = U(300);
-            head.SetBounds(0, 0, W, hh); gear.SetBounds(W - gear.Width - U(12), U(9), gear.Width, U(32)); status.SetBounds(U(38), 0, W - U(38) - gear.Width - U(30), hh);
+            head.SetBounds(0, 0, W, hh); gear.SetBounds(W - gear.Width - U(12), U(9), gear.Width, U(32)); lang.SetBounds(gear.Location.X - lang.Width - U(4), U(9), lang.Width, U(32)); status.SetBounds(U(38), 0, lang.Location.X - U(48), hh);
             left.SetBounds(0, hh + 1, lw, H - hh - 1); newBtn.SetBounds(U(14), left.Height - U(44), U(112), U(32)); more.SetBounds(U(132), left.Height - U(44), U(66), U(32)); list.SetBounds(0, 0, lw, left.Height - U(54));
             right.SetBounds(W - rw, hh + 1, rw, H - hh - 1); mid.SetBounds(lw, hh + 1, W - lw - rw, H - hh - 1);
             int mw = mid.Width, mh = mid.Height, p = U(18); tools.Width = mw - 2 * p; int th = tools.GetPreferredSize(new Size(tools.Width, 0)).Height;
@@ -458,11 +492,11 @@ namespace Ekranik
             string s; Color c;
             switch (app.Link.State)
             {
-                case LinkState.Connected: s = "Ekran połączony (" + app.Link.Detail + ")"; c = Ui.Good; break;
+                case LinkState.Connected: s = L.T("Ekran połączony (") + app.Link.Detail + ")"; c = Ui.Good; break;
                 case LinkState.Busy: case LinkState.Error: s = app.Link.Detail; c = Ui.Bad; break;
-                default: s = app.Link.Detail == "" ? "Szukam ekranu…" : app.Link.Detail; c = Ui.Bad; break;
+                default: s = app.Link.Detail == "" ? L.T("Szukam ekranu…") : app.Link.Detail; c = Ui.Bad; break;
             }
-            if (app.Data.WeatherError != null && T.Items.Any(i => i.Kind == Kind.WeatherIcon || (i.Source ?? "").StartsWith("weather."))) s += "   ·   " + app.Data.WeatherError;
+            if (app.Data.WeatherError != null && T.Items.Any(i => i.Kind == Kind.WeatherIcon || (i.Source ?? "").StartsWith("weather."))) s += "   ·   " + L.T(app.Data.WeatherError);
             if (s != status.Text) status.Text = s; if (c != statusCol) { statusCol = c; head.Invalidate(); }
             int iv = Renderer.NeedsAnimation(T) ? 100 : Math.Max(100, Math.Min(1000, canvas.NextMs)); if (tick.Interval != iv) tick.Interval = iv;
         }
@@ -491,19 +525,19 @@ namespace Ekranik
         void NewTheme()
         {
             var m = new DarkMenu();
-            m.Item("Pusty, poziomy", () => AddTheme(new Theme { Id = Store.NewId(), Name = "Mój motyw" })); m.Item("Pusty, pionowy", () => AddTheme(new Theme { Id = Store.NewId(), Name = "Mój motyw", Portrait = true }));
-            m.Item("Kopia bieżącego motywu", Duplicate); m.Show(newBtn, new Point(0, -m.PreferredSize.Height - 4));
+            m.Item(L.T("Pusty, poziomy"), () => AddTheme(new Theme { Id = Store.NewId(), Name = L.T("Mój motyw") })); m.Item(L.T("Pusty, pionowy"), () => AddTheme(new Theme { Id = Store.NewId(), Name = L.T("Mój motyw"), Portrait = true }));
+            m.Item(L.T("Kopia bieżącego motywu"), Duplicate); m.Show(newBtn, new Point(0, -m.PreferredSize.Height - 4));
         }
-        void Duplicate() { var t = T.Copy(); t.Id = Store.NewId(); t.Name = T.Name + " (kopia)"; t.BuiltIn = false; AddTheme(t); }
+        void Duplicate() { var t = T.Copy(); t.Id = Store.NewId(); t.Name = T.Title + L.T(" (kopia)"); t.BuiltIn = false; AddTheme(t); }
         void ThemeMenu()
         {
-            var m = new DarkMenu(); m.Item("Powiel motyw", Duplicate);
-            m.Item("Zapisz motyw do pliku…", () => { using (var d = new SaveFileDialog { Filter = "Motyw Ekranika|*.ekranik", FileName = string.Concat(T.Name.Split(Path.GetInvalidFileNameChars())) + ".ekranik" }) if (d.ShowDialog(this) == DialogResult.OK) try { Store.Export(T, d.FileName); } catch (Exception e) { Say("Nie udało się zapisać pliku.\n" + e.Message); } });
-            m.Item("Wczytaj motyw z pliku…", () => { using (var d = new OpenFileDialog { Filter = "Motyw Ekranika|*.ekranik" }) if (d.ShowDialog(this) == DialogResult.OK) { var t = Store.Import(d.FileName); if (t == null) Say("Ten plik nie jest motywem Ekranika."); else AddTheme(t); } });
+            var m = new DarkMenu(); m.Item(L.T("Powiel motyw"), Duplicate);
+            m.Item(L.T("Zapisz motyw do pliku…"), () => { using (var d = new SaveFileDialog { Filter = L.T("Motyw Ekranika|*.ekranik"), FileName = string.Concat(T.Title.Split(Path.GetInvalidFileNameChars())) + ".ekranik" }) if (d.ShowDialog(this) == DialogResult.OK) try { Store.Export(T, d.FileName); } catch (Exception e) { Say(L.T("Nie udało się zapisać pliku.\n") + e.Message); } });
+            m.Item(L.T("Wczytaj motyw z pliku…"), () => { using (var d = new OpenFileDialog { Filter = L.T("Motyw Ekranika|*.ekranik") }) if (d.ShowDialog(this) == DialogResult.OK) { var t = Store.Import(d.FileName); if (t == null) Say(L.T("Ten plik nie jest motywem Ekranika.")); else AddTheme(t); } });
             m.Items.Add(new ToolStripSeparator());
-            var del = m.Item("Usuń motyw", () =>
+            var del = m.Item(L.T("Usuń motyw"), () =>
             {
-                if (MessageBox.Show(this, "Usunąć motyw „" + T.Name + "”? Tego nie da się cofnąć.", "Ekranik", MessageBoxButtons.OKCancel, MessageBoxIcon.None, MessageBoxDefaultButton.Button2) != DialogResult.OK) return;
+                if (MessageBox.Show(this, L.T("Usunąć motyw „") + T.Title + L.T("”? Tego nie da się cofnąć."), "Ekranik", MessageBoxButtons.OKCancel, MessageBoxIcon.None, MessageBoxDefaultButton.Button2) != DialogResult.OK) return;
                 dirty = false; var t = T; int i = app.Themes.IndexOf(t); app.Themes.Remove(t); Store.Delete(t); app.Use(app.Themes[Math.Max(0, i - 1)]); BuildList();
             }); del.Enabled = !T.BuiltIn;
             m.Show(Cursor.Position);
@@ -562,8 +596,8 @@ namespace Ekranik
         void Solo(Element x) { canvas.Sels.Clear(); canvas.Sels.Add(x); BuildProps(); canvas.Invalidate(); canvas.Focus(); }
         void ElementMenu(Point p)
         {
-            if (canvas.Sels.Count == 0) return; var m = new DarkMenu(); if (CanGroup) m.Item("Zgrupuj", Join); if (CanUngroup) m.Item("Rozgrupuj", Split); if (m.Items.Count > 0) m.Items.Add(new ToolStripSeparator());
-            m.Item("Powiel", Clone); m.Item("Na wierzch", () => Order(true)); m.Item("Pod spód", () => Order(false)); m.Items.Add(new ToolStripSeparator()); m.Item("Usuń", Delete); m.Show(canvas, p);
+            if (canvas.Sels.Count == 0) return; var m = new DarkMenu(); if (CanGroup) m.Item(L.T("Zgrupuj"), Join); if (CanUngroup) m.Item(L.T("Rozgrupuj"), Split); if (m.Items.Count > 0) m.Items.Add(new ToolStripSeparator());
+            m.Item(L.T("Powiel"), Clone); m.Item(L.T("Na wierzch"), () => Order(true)); m.Item(L.T("Pod spód"), () => Order(false)); m.Items.Add(new ToolStripSeparator()); m.Item(L.T("Usuń"), Delete); m.Show(canvas, p);
         }
         protected override bool ProcessCmdKey(ref Message msg, Keys k)
         {
@@ -614,8 +648,8 @@ namespace Ekranik
         }
         void PickImage(Action<string> set, bool folder)
         {
-            if (folder) using (var d = new FolderBrowserDialog { Description = "Wybierz folder ze zdjęciami" }) { if (d.ShowDialog(this) == DialogResult.OK) set(d.SelectedPath); }
-            else using (var d = new OpenFileDialog { Filter = "Obrazy i animacje|*.jpg;*.jpeg;*.png;*.bmp;*.gif" }) if (d.ShowDialog(this) == DialogResult.OK) set(d.FileName);
+            if (folder) using (var d = new FolderBrowserDialog { Description = L.T("Wybierz folder ze zdjęciami") }) { if (d.ShowDialog(this) == DialogResult.OK) set(d.SelectedPath); }
+            else using (var d = new OpenFileDialog { Filter = L.T("Obrazy i animacje|*.jpg;*.jpeg;*.png;*.bmp;*.gif") }) if (d.ShowDialog(this) == DialogResult.OK) set(d.FileName);
         }
         void SourceMenu(DarkMenu m, Element e, bool numbers)
         {
@@ -630,8 +664,8 @@ namespace Ekranik
             var s = Sources.Get(e.Source); string n = s == null ? "" : s.Name;
             switch (e.Kind)
             {
-                case Kind.Text: return "Napis: " + e.Text; case Kind.Value: return n; case Kind.Bar: return "Pasek: " + n; case Kind.Ring: return "Pierścień: " + n; case Kind.Chart: return "Wykres: " + n;
-                case Kind.Notify: return "Wiadomości: " + Alerts.Label(e.Source); case Kind.Clock: return "Tarcza zegara"; case Kind.WeatherIcon: return "Ikona pogody"; case Kind.Calendar: return "Kalendarz"; case Kind.Cover: return "Okładka albumu"; case Kind.Picture: return "Obraz"; default: return "Prostokąt";
+                case Kind.Text: return L.T("Napis: ") + e.Shown; case Kind.Value: return n; case Kind.Bar: return L.T("Pasek: ") + n; case Kind.Ring: return L.T("Pierścień: ") + n; case Kind.Chart: return L.T("Wykres: ") + n;
+                case Kind.Notify: return L.T("Wiadomości: ") + Alerts.Label(e.Source); case Kind.Clock: return L.T("Tarcza zegara"); case Kind.WeatherIcon: return L.T("Ikona pogody"); case Kind.Calendar: return L.T("Kalendarz"); case Kind.Cover: return L.T("Okładka albumu"); case Kind.Picture: return L.T("Obraz"); default: return L.T("Prostokąt");
             }
         }
 
@@ -646,15 +680,15 @@ namespace Ekranik
 
         void ThemeProps()
         {
-            Title("Motyw"); Label("Nazwa"); Row(U(32), new Field(T.Name, s => { Set("name", () => T.Name = s); foreach (ThemeCard c in list.Controls) c.Invalidate(); }));
-            Label("Ułożenie ekranu"); Row(U(32), new Btn("Poziomo", () => Turn(false)) { Primary = !T.Portrait }, new Btn("Pionowo", () => Turn(true)) { Primary = T.Portrait });
-            Row(U(30), new Toggle("Obróć o 180°", app.Cfg.Flip, v => { app.Cfg.Flip = v; Store.Save(app.Cfg); app.Link.SetFlip(v); }));
-            Label("Tło"); Row(U(32), Colour("Kolor", () => T.Back, s => T.Back = s, false), Colour("Przejście", () => T.Back2 == "" ? T.Back : T.Back2, s => T.Back2 = s, false));
-            if (T.Back2 != "") Row(U(32), new Btn("Bez przejścia koloru", () => { Set(null, () => T.Back2 = ""); BuildProps(); }));
-            Row(U(32), new Btn(T.BackImage == "" ? "Wybierz obraz lub GIF" : Path.GetFileName(T.BackImage), () => PickImage(p => { Set(null, () => T.BackImage = p); BuildProps(); }, false)));
-            if (T.BackImage != "") { SlideRow("Przyciemnienie", 0, 90, T.Dim, "%", v => T.Dim = v); Row(U(32), new Btn("Usuń obraz tła", () => { Set(null, () => T.BackImage = ""); BuildProps(); })); }
-            if (Renderer.IsAnimated(T.BackImage)) Note("Pełnoekranowa animacja odświeża się wolno, bo ekran ma powolne łącze. Mniejszy GIF jako element będzie płynniejszy.");
-            Label("Elementy (kliknij, aby zaznaczyć)");
+            Title(L.T("Motyw")); Label(L.T("Nazwa")); Row(U(32), new Field(T.Title, s => { Set("name", () => T.Name = s); foreach (ThemeCard c in list.Controls) c.Invalidate(); }));
+            Label(L.T("Ułożenie ekranu")); Row(U(32), new Btn(L.T("Poziomo"), () => Turn(false)) { Primary = !T.Portrait }, new Btn(L.T("Pionowo"), () => Turn(true)) { Primary = T.Portrait });
+            Row(U(30), new Toggle(L.T("Obróć o 180°"), app.Cfg.Flip, v => { app.Cfg.Flip = v; Store.Save(app.Cfg); app.Link.SetFlip(v); }));
+            Label(L.T("Tło")); Row(U(32), Colour(L.T("Kolor"), () => T.Back, s => T.Back = s, false), Colour(L.T("Przejście"), () => T.Back2 == "" ? T.Back : T.Back2, s => T.Back2 = s, false));
+            if (T.Back2 != "") Row(U(32), new Btn(L.T("Bez przejścia koloru"), () => { Set(null, () => T.Back2 = ""); BuildProps(); }));
+            Row(U(32), new Btn(T.BackImage == "" ? L.T("Wybierz obraz lub GIF") : Path.GetFileName(T.BackImage), () => PickImage(p => { Set(null, () => T.BackImage = p); BuildProps(); }, false)));
+            if (T.BackImage != "") { SlideRow(L.T("Przyciemnienie"), 0, 90, T.Dim, "%", v => T.Dim = v); Row(U(32), new Btn(L.T("Usuń obraz tła"), () => { Set(null, () => T.BackImage = ""); BuildProps(); })); }
+            if (Renderer.IsAnimated(T.BackImage)) Note(L.T("Pełnoekranowa animacja odświeża się wolno, bo ekran ma powolne łącze. Mniejszy GIF jako element będzie płynniejszy."));
+            Label(L.T("Elementy (kliknij, aby zaznaczyć)"));
             for (int i = T.Items.Count - 1; i >= 0; i--) { var x = T.Items[i]; Row(U(28), new Btn(KindName(x), () => { canvas.Sel = x; BuildProps(); canvas.Invalidate(); canvas.Focus(); }) { Left = true, Quiet = true }); py -= U(6); }
         }
         void Turn(bool p)
@@ -666,79 +700,79 @@ namespace Ekranik
 
         void ManyProps()
         {
-            var p = Picks; bool one = !CanGroup; Title(one ? "Grupa" : "Zaznaczono " + p.Count);
-            if (one) Row(U(32), new Btn("Rozgrupuj", Split)); else if (CanUngroup) Row(U(32), new Btn("Zgrupuj", Join) { Primary = true }, new Btn("Rozgrupuj", Split)); else Row(U(32), new Btn("Zgrupuj", Join) { Primary = true });
-            Note(one ? "Przesuwaj i skaluj całość myszą. Dwuklik na podglądzie wybiera jeden element z grupy." : "Możesz je razem przesuwać i skalować. Grupa zapamięta, że należą do siebie.");
-            Note("Alt przy przeciąganiu kropki zachowuje proporcje.");
-            Row(U(32), new Btn("Na wierzch", () => Order(true)), new Btn("Pod spód", () => Order(false))); Row(U(32), new Btn("Powiel", Clone), new Btn("Usuń", Delete));
-            Label("Elementy (kliknij, aby zmienić jeden)");
+            var p = Picks; bool one = !CanGroup; Title(one ? L.T("Grupa") : L.T("Zaznaczono ") + p.Count);
+            if (one) Row(U(32), new Btn(L.T("Rozgrupuj"), Split)); else if (CanUngroup) Row(U(32), new Btn(L.T("Zgrupuj"), Join) { Primary = true }, new Btn(L.T("Rozgrupuj"), Split)); else Row(U(32), new Btn(L.T("Zgrupuj"), Join) { Primary = true });
+            Note(one ? L.T("Przesuwaj i skaluj całość myszą. Dwuklik na podglądzie wybiera jeden element z grupy.") : L.T("Możesz je razem przesuwać i skalować. Grupa zapamięta, że należą do siebie."));
+            Note(L.T("Alt przy przeciąganiu kropki zachowuje proporcje."));
+            Row(U(32), new Btn(L.T("Na wierzch"), () => Order(true)), new Btn(L.T("Pod spód"), () => Order(false))); Row(U(32), new Btn(L.T("Powiel"), Clone), new Btn(L.T("Usuń"), Delete));
+            Label(L.T("Elementy (kliknij, aby zmienić jeden)"));
             for (int i = p.Count - 1; i >= 0; i--) { var x = p[i]; Row(U(28), new Btn(KindName(x), () => Solo(x)) { Left = true, Quiet = true }); py -= U(6); }
         }
 
         void ElementProps(Element e)
         {
-            var k = e.Kind; var src = Sources.Get(e.Source); Title(k == Kind.Value ? "Wartość" : KindName(e).Split(':')[0]);
+            var k = e.Kind; var src = Sources.Get(e.Source); Title(k == Kind.Value ? L.T("Wartość") : KindName(e).Split(':')[0]);
             bool text = k == Kind.Text || k == Kind.Value, num = k == Kind.Bar || k == Kind.Ring || k == Kind.Chart;
-            if (k == Kind.Text) { Label("Treść"); Row(U(32), new Field(e.Text, s => Set("text", () => e.Text = s))); }
-            if (k == Kind.Value || num) { Label("Co pokazuje"); Row(U(32), Drop(src == null ? "Wybierz" : src.Name, m => SourceMenu(m, e, num))); if (e.Source == "cpu.temp" || e.Source == "cpu.power") if (!(Admin.IsAdmin && Admin.PawnIo)) Note("Włącz ten odczyt w Ustawieniach, jednym przyciskiem."); }
-            if (k == Kind.WeatherIcon) { var d = new[] { "Teraz", "Jutro", "Za 2 dni", "Za 3 dni" }; int n; int.TryParse(e.Source, out n); Label("Dzień"); Row(U(32), Drop(d[Math.Min(3, n)], m => { for (int i = 0; i < 4; i++) { string v = i.ToString(); m.Item(d[i], () => { Set(null, () => e.Source = v); BuildProps(); }, e.Source == v); } })); }
+            if (k == Kind.Text) { Label(L.T("Treść")); Row(U(32), new Field(e.Shown, s => Set("text", () => { e.Text = s; e.Own = true; }))); }
+            if (k == Kind.Value || num) { Label(L.T("Co pokazuje")); Row(U(32), Drop(src == null ? L.T("Wybierz") : src.Name, m => SourceMenu(m, e, num))); if (e.Source == "cpu.temp" || e.Source == "cpu.power") if (!(Admin.IsAdmin && Admin.PawnIo)) Note(L.T("Włącz ten odczyt w Ustawieniach, jednym przyciskiem.")); }
+            if (k == Kind.WeatherIcon) { var d = new[] { L.T("Teraz"), L.T("Jutro"), L.T("Za 2 dni"), L.T("Za 3 dni") }; int n; int.TryParse(e.Source, out n); Label(L.T("Dzień")); Row(U(32), Drop(d[Math.Min(3, n)], m => { for (int i = 0; i < 4; i++) { string v = i.ToString(); m.Item(d[i], () => { Set(null, () => e.Source = v); BuildProps(); }, e.Source == v); } })); }
             if (k == Kind.Notify) NotifyProps(e);
             if (k == Kind.Picture)
             {
-                Label("Plik lub folder"); if (e.Path != "") Note(Path.GetFileName(e.Path.TrimEnd('\\', '/'))); Row(U(32), new Btn("Obraz lub GIF", () => PickImage(p => { Set(null, () => e.Path = p); BuildProps(); }, false)), new Btn("Folder zdjęć", () => PickImage(p => { Set(null, () => e.Path = p); BuildProps(); }, true)));
-                if (e.Path != "" && !Path.HasExtension(e.Path)) SlideRow("Zmiana zdjęcia co", 5, 300, e.Seconds, " s", v => e.Seconds = v);
+                Label(L.T("Plik lub folder")); if (e.Path != "") Note(Path.GetFileName(e.Path.TrimEnd('\\', '/'))); Row(U(32), new Btn(L.T("Obraz lub GIF"), () => PickImage(p => { Set(null, () => e.Path = p); BuildProps(); }, false)), new Btn(L.T("Folder zdjęć"), () => PickImage(p => { Set(null, () => e.Path = p); BuildProps(); }, true)));
+                if (e.Path != "" && !Path.HasExtension(e.Path)) SlideRow(L.T("Zmiana zdjęcia co"), 5, 300, e.Seconds, L.T(" s"), v => e.Seconds = v);
             }
             if (text || k == Kind.Calendar)
             {
-                Label("Czcionka"); Row(U(32), Drop(e.Font, m => { foreach (var f in Fonts.Names) { var x = f; m.Item(f, () => { Set(null, () => e.Font = x); BuildProps(); }, e.Font == f); } }));
-                SlideRow("Wielkość", 12, 180, e.Size, "", v => { e.Size = v; if (text && e.H < v * 1.05) e.H = (int)(v * 1.05); ShowPos(); });
+                Label(L.T("Czcionka")); Row(U(32), Drop(e.Font, m => { foreach (var f in Fonts.Names) { var x = f; m.Item(f, () => { Set(null, () => e.Font = x); BuildProps(); }, e.Font == f); } }));
+                SlideRow(L.T("Wielkość"), 12, 180, e.Size, "", v => { e.Size = v; if (text && e.H < v * 1.05) e.H = (int)(v * 1.05); ShowPos(); });
             }
             if (text && (src == null || !src.IsNumber))
             {
-                var how = new[] { "Pokazuj po kawałku", "Przewijaj płynnie", "Utnij" };
-                Label("Gdy tekst się nie mieści"); Row(U(32), Drop(how[Math.Max(0, Math.Min(2, e.Overflow))], m => { for (int i = 0; i < 3; i++) { int v = i; m.Item(how[i], () => { Set(null, () => e.Overflow = v); BuildProps(); }, e.Overflow == v); } }));
+                var how = new[] { L.T("Pokazuj po kawałku"), L.T("Przewijaj płynnie"), L.T("Utnij") };
+                Label(L.T("Gdy tekst się nie mieści")); Row(U(32), Drop(how[Math.Max(0, Math.Min(2, e.Overflow))], m => { for (int i = 0; i < 3; i++) { int v = i; m.Item(how[i], () => { Set(null, () => e.Overflow = v); BuildProps(); }, e.Overflow == v); } }));
             }
-            if (text) { Label("Wyrównanie"); Row(U(32), Enumerable.Range(0, 3).Select(i => (Control)new Btn(new[] { "Lewo", "Środek", "Prawo" }[i], () => { Set(null, () => e.Align = i); BuildProps(); }) { Primary = e.Align == i }).ToArray()); }
+            if (text) { Label(L.T("Wyrównanie")); Row(U(32), Enumerable.Range(0, 3).Select(i => (Control)new Btn(new[] { L.T("Lewo"), L.T("Środek"), L.T("Prawo") }[i], () => { Set(null, () => e.Align = i); BuildProps(); }) { Primary = e.Align == i }).ToArray()); }
             if (k != Kind.Picture && k != Kind.Notify)
             {
-                Label("Kolory");
-                if (text || k == Kind.Panel) Row(U(32), Colour("Kolor", () => e.Color, s => e.Color = s));
-                else Row(U(32), Colour(k == Kind.WeatherIcon ? "Chmura" : "Główny", () => e.Color, s => e.Color = s), Colour(k == Kind.WeatherIcon ? "Słońce" : k == Kind.Chart ? "Siatka" : k == Kind.Calendar || k == Kind.Clock ? "Dodatkowy" : "Tło", () => e.Color2, s => e.Color2 = s));
-                if (k == Kind.Clock || k == Kind.Calendar) Row(U(32), Colour(k == Kind.Clock ? "Sekundnik" : "Dziś i niedziele", () => e.WarnColor, s => e.WarnColor = s));
+                Label(L.T("Kolory"));
+                if (text || k == Kind.Panel) Row(U(32), Colour(L.T("Kolor"), () => e.Color, s => e.Color = s));
+                else Row(U(32), Colour(k == Kind.WeatherIcon ? L.T("Chmura") : L.T("Główny"), () => e.Color, s => e.Color = s), Colour(k == Kind.WeatherIcon ? L.T("Słońce") : k == Kind.Chart ? L.T("Siatka") : k == Kind.Calendar || k == Kind.Clock ? L.T("Dodatkowy") : L.T("Tło"), () => e.Color2, s => e.Color2 = s));
+                if (k == Kind.Clock || k == Kind.Calendar) Row(U(32), Colour(k == Kind.Clock ? L.T("Sekundnik") : L.T("Dziś i niedziele"), () => e.WarnColor, s => e.WarnColor = s));
             }
-            if (k == Kind.Value && src != null && src.Unit != "") Row(U(30), new Toggle("Pokaż jednostkę", e.Unit, v => Set(null, () => e.Unit = v)));
-            if (k == Kind.Ring) SlideRow("Grubość", 3, 40, e.Thickness, "", v => e.Thickness = v);
-            if (k == Kind.Panel || k == Kind.Picture || k == Kind.Cover || k == Kind.Bar || (k == Kind.Notify && e.Sender)) SlideRow("Zaokrąglenie", 0, 60, e.Radius, "", v => e.Radius = v);
+            if (k == Kind.Value && src != null && src.Unit != "") Row(U(30), new Toggle(L.T("Pokaż jednostkę"), e.Unit, v => Set(null, () => e.Unit = v)));
+            if (k == Kind.Ring) SlideRow(L.T("Grubość"), 3, 40, e.Thickness, "", v => e.Thickness = v);
+            if (k == Kind.Panel || k == Kind.Picture || k == Kind.Cover || k == Kind.Bar || (k == Kind.Notify && e.Sender)) SlideRow(L.T("Zaokrąglenie"), 0, 60, e.Radius, "", v => e.Radius = v);
             if ((k == Kind.Value && src != null && src.IsNumber && src.Max > 0) || (num && src != null && src.Max > 0))
             {
-                Row(U(30), new Toggle("Ostrzegaj kolorem", e.Warn > 0, v => { Set(null, () => e.Warn = v ? (int)(src.Max * .85) : 0); BuildProps(); }));
-                if (e.Warn > 0) Row(U(32), new NumField("Od", e.Warn, 1, 10000, v => Set("warn", () => e.Warn = v)), Colour("Kolor", () => e.WarnColor, s => e.WarnColor = s));
+                Row(U(30), new Toggle(L.T("Ostrzegaj kolorem"), e.Warn > 0, v => { Set(null, () => e.Warn = v ? (int)(src.Max * .85) : 0); BuildProps(); }));
+                if (e.Warn > 0) Row(U(32), new NumField(L.T("Od"), e.Warn, 1, 10000, v => Set("warn", () => e.Warn = v)), Colour(L.T("Kolor"), () => e.WarnColor, s => e.WarnColor = s));
             }
-            SlideRow("Krycie elementu", 5, 100, e.Opacity, "%", v => e.Opacity = v);
-            Label("Położenie i rozmiar");
+            SlideRow(L.T("Krycie elementu"), 5, 100, e.Opacity, "%", v => e.Opacity = v);
+            Label(L.T("Położenie i rozmiar"));
             nx = new NumField("X", e.X, -480, 480, v => Set("x", () => e.X = v)); ny = new NumField("Y", e.Y, -480, 480, v => Set("y", () => e.Y = v));
-            nw = new NumField("Szer.", e.W, 1, 480, v => Set("w", () => e.W = v)); nh = new NumField("Wys.", e.H, 1, 480, v => Set("h", () => e.H = v));
+            nw = new NumField(L.T("Szer."), e.W, 1, 480, v => Set("w", () => e.W = v)); nh = new NumField(L.T("Wys."), e.H, 1, 480, v => Set("h", () => e.H = v));
             Row(U(32), nx, ny); Row(U(32), nw, nh);
-            Note("Alt przy przeciąganiu kropki zachowuje proporcje. Ctrl i kliknięcie zaznacza kilka elementów.");
-            Row(U(32), new Btn("Na wierzch", () => Order(true)), new Btn("Pod spód", () => Order(false))); Row(U(32), new Btn("Powiel", Clone), new Btn("Usuń", Delete));
-            if (e.Group != 0) Row(U(32), new Btn("Cała grupa", () => { canvas.Sel = e; BuildProps(); canvas.Invalidate(); canvas.Focus(); }), new Btn("Wyjmij z grupy", Split));
+            Note(L.T("Alt przy przeciąganiu kropki zachowuje proporcje. Ctrl i kliknięcie zaznacza kilka elementów."));
+            Row(U(32), new Btn(L.T("Na wierzch"), () => Order(true)), new Btn(L.T("Pod spód"), () => Order(false))); Row(U(32), new Btn(L.T("Powiel"), Clone), new Btn(L.T("Usuń"), Delete));
+            if (e.Group != 0) Row(U(32), new Btn(L.T("Cała grupa"), () => { canvas.Sel = e; BuildProps(); canvas.Invalidate(); canvas.Focus(); }), new Btn(L.T("Wyjmij z grupy"), Split));
         }
         void NotifyProps(Element e)
         {
-            bool other = e.Source != "messenger" && e.Source != "slack" && e.Source != "discord"; Label("Aplikacja");
-            Row(U(32), Drop(other ? "Inna aplikacja" : Alerts.Label(e.Source), m => { foreach (var v in new[] { "messenger", "slack", "discord", "" }) { var x = v; m.Item(x == "" ? "Inna aplikacja" : Alerts.Label(x), () => { Set(null, () => e.Source = x); BuildProps(); }, x == "" ? other : e.Source == x); } }));
-            if (other) { Label("Nazwa z powiadomień, np. WhatsApp"); Row(U(32), new Field(e.Source, s => Set("app", () => e.Source = s.Trim()))); }
-            var how = new[] { "Zawsze", "Gdy są nieprzeczytane", "Tylko przez chwilę" }; Label("Kiedy pokazywać");
+            bool other = e.Source != "messenger" && e.Source != "slack" && e.Source != "discord"; Label(L.T("Aplikacja"));
+            Row(U(32), Drop(other ? L.T("Inna aplikacja") : Alerts.Label(e.Source), m => { foreach (var v in new[] { "messenger", "slack", "discord", "" }) { var x = v; m.Item(x == "" ? L.T("Inna aplikacja") : Alerts.Label(x), () => { Set(null, () => e.Source = x); BuildProps(); }, x == "" ? other : e.Source == x); } }));
+            if (other) { Label(L.T("Nazwa z powiadomień, np. WhatsApp")); Row(U(32), new Field(e.Source, s => Set("app", () => e.Source = s.Trim()))); }
+            var how = new[] { L.T("Zawsze"), L.T("Gdy są nieprzeczytane"), L.T("Tylko przez chwilę") }; Label(L.T("Kiedy pokazywać"));
             Row(U(32), Drop(how[Math.Max(0, Math.Min(2, e.Show))], m => { for (int i = 0; i < 3; i++) { int v = i; m.Item(how[i], () => { Set(null, () => e.Show = v); BuildProps(); }, e.Show == v); } }));
-            if (e.Show == 2) SlideRow("Znika po", 2, 30, e.Seconds, " s", v => e.Seconds = v);
-            Row(U(30), new Toggle("Pokaż nadawcę", e.Sender, v => { Set(null, () => { e.Sender = v; if (v && e.W < e.H * 2) { e.W = Math.Min(T.Width, e.H * 7 / 2); e.X = Math.Max(0, Math.Min(e.X, T.Width - e.W)); } else if (!v) e.W = e.H; }); BuildProps(); }));
-            Row(U(32), Colour("Kółko", () => e.WarnColor, s => e.WarnColor = s)); if (e.Sender) Row(U(32), Colour("Napisy", () => e.Color, s => e.Color = s), Colour("Tło", () => e.Color2, s => e.Color2 = s));
-            Label("Ikona"); Row(U(32), new Btn(e.Path == "" ? "Własny obrazek" : Path.GetFileName(e.Path), () => PickImage(p => { Set(null, () => e.Path = p); BuildProps(); }, false)), new Btn("Domyślna", () => { Set(null, () => e.Path = ""); BuildProps(); }) { Enabled = e.Path != "" });
-            Note("Liczy wiadomości, które przyszły, odkąd ostatnio otwierałeś aplikację.");
-            Row(U(32), new Btn("Pokaż próbną wiadomość", () => { app.Data.Alerts.Test(e.Source); app.Edited(); canvas.Invalidate(); }));
-            Row(U(32), new Btn("Nie działa? Sprawdź, co widzę", () => { using (var f = new AlertsForm(app, e.Source)) f.ShowDialog(this); }));
-            if (app.Data.Alerts.Problem != null) { Note(app.Data.Alerts.Problem + " Włącz dostęp aplikacji do powiadomień."); Row(U(32), new Btn("Otwórz ustawienia Windows", () => { try { Process.Start("ms-settings:privacy-notifications"); } catch (Exception x) { Log.Add(x); } })); }
-            if (e.Source == "messenger") Note("Messenger działa dziś przez przeglądarkę, więc włącz powiadomienia dla messenger.com albo facebook.com, nie dla obu naraz.");
+            if (e.Show == 2) SlideRow(L.T("Znika po"), 2, 30, e.Seconds, L.T(" s"), v => e.Seconds = v);
+            Row(U(30), new Toggle(L.T("Pokaż nadawcę"), e.Sender, v => { Set(null, () => { e.Sender = v; if (v && e.W < e.H * 2) { e.W = Math.Min(T.Width, e.H * 7 / 2); e.X = Math.Max(0, Math.Min(e.X, T.Width - e.W)); } else if (!v) e.W = e.H; }); BuildProps(); }));
+            Row(U(32), Colour(L.T("Kółko"), () => e.WarnColor, s => e.WarnColor = s)); if (e.Sender) Row(U(32), Colour(L.T("Napisy"), () => e.Color, s => e.Color = s), Colour(L.T("Tło"), () => e.Color2, s => e.Color2 = s));
+            Label(L.T("Ikona")); Row(U(32), new Btn(e.Path == "" ? L.T("Własny obrazek") : Path.GetFileName(e.Path), () => PickImage(p => { Set(null, () => e.Path = p); BuildProps(); }, false)), new Btn(L.T("Domyślna"), () => { Set(null, () => e.Path = ""); BuildProps(); }) { Enabled = e.Path != "" });
+            Note(L.T("Liczy wiadomości, które przyszły, odkąd ostatnio otwierałeś aplikację."));
+            Row(U(32), new Btn(L.T("Pokaż próbną wiadomość"), () => { app.Data.Alerts.Test(e.Source); app.Edited(); canvas.Invalidate(); }));
+            Row(U(32), new Btn(L.T("Nie działa? Sprawdź, co widzę"), () => { using (var f = new AlertsForm(app, e.Source)) f.ShowDialog(this); }));
+            if (app.Data.Alerts.Problem != null) { Note(L.T(app.Data.Alerts.Problem) + L.T(" Włącz dostęp aplikacji do powiadomień.")); Row(U(32), new Btn(L.T("Otwórz ustawienia Windows"), () => { try { Process.Start("ms-settings:privacy-notifications"); } catch (Exception x) { Log.Add(x); } })); }
+            if (e.Source == "messenger") Note(L.T("Messenger działa dziś przez przeglądarkę, więc włącz powiadomienia dla messenger.com albo facebook.com, nie dla obu naraz."));
         }
         void ShowPos() { var s = canvas.Sel; if (s == null || nx == null) return; nx.Show(s.X); ny.Show(s.Y); nw.Show(s.W); nh.Show(s.H); }
     }
@@ -750,30 +784,30 @@ namespace Ekranik
         static int U(int v) { return Ui.U(v); }
         public AlertsForm(App a, string k)
         {
-            app = a; key = k; Text = "Co widzi Ekranik"; Icon = App.AppIcon(); BackColor = Ui.Side; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false; StartPosition = FormStartPosition.CenterParent; ShowInTaskbar = false; AutoScaleMode = AutoScaleMode.None; Ui.DarkTitle(this);
+            app = a; key = k; Text = L.T("Co widzi Ekranik"); Icon = App.AppIcon(); BackColor = Ui.Side; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false; StartPosition = FormStartPosition.CenterParent; ShowInTaskbar = false; AutoScaleMode = AutoScaleMode.None; Ui.DarkTitle(this);
             int w = U(560), x = U(20); ClientSize = new Size(w + 2 * x, U(520));
             state = new Lbl("", 15) { Tint = Ui.Ink, Bounds = new Rectangle(x, U(16), w, U(24)) }; front = new Lbl("", 14) { Bounds = new Rectangle(x, U(42), w, U(22)) };
-            var tip = new Lbl("Poproś kogoś o wiadomość i patrz na listę. Jeśli się pojawi, ale nie jest liczona jako " + Alerts.Label(key) + ", kliknij przycisk obok niej.", 14) { Wrap = true, Bounds = new Rectangle(x, U(70), w, U(40)) };
+            var tip = new Lbl(L.T("Poproś kogoś o wiadomość i patrz na listę. Jeśli się pojawi, ale nie jest liczona jako ") + Alerts.Label(key) + L.T(", kliknij przycisk obok niej."), 14) { Wrap = true, Bounds = new Rectangle(x, U(70), w, U(40)) };
             list = new Panel { BackColor = Ui.Side, AutoScroll = true, Bounds = new Rectangle(x, U(118), w, U(340)) }; Ui.DarkScroll(list);
             Controls.AddRange(new Control[] { state, front, tip, list });
-            Controls.Add(new Btn("Kopiuj raport", () => { try { Clipboard.SetText(app.Data.Alerts.Report()); } catch (Exception e) { Log.Add(e); } }) { Bounds = new Rectangle(x, U(472), U(150), U(32)) });
-            Controls.Add(new Btn("Gotowe", Close) { Primary = true, Bounds = new Rectangle(x + w - U(150), U(472), U(150), U(32)) });
+            Controls.Add(new Btn(L.T("Kopiuj raport"), () => { try { Clipboard.SetText(app.Data.Alerts.Report()); } catch (Exception e) { Log.Add(e); } }) { Bounds = new Rectangle(x, U(472), U(150), U(32)) });
+            Controls.Add(new Btn(L.T("Gotowe"), Close) { Primary = true, Bounds = new Rectangle(x + w - U(150), U(472), U(150), U(32)) });
             tm.Tick += (s, e) => Fill(); tm.Start(); FormClosed += (s, e) => tm.Dispose(); Fill();
         }
         void Fill()
         {
-            var al = app.Data.Alerts; state.Text = al.Problem ?? (al.InCenter < 0 ? "Czekam na odpowiedź Windows…" : "Dostęp do powiadomień działa. W centrum powiadomień: " + al.InCenter);
-            front.Text = "Nowych: " + al.Get(key).Count; var rs = al.Recent().Take(20).ToList();
+            var al = app.Data.Alerts; state.Text = L.T(al.Problem) ?? (al.InCenter < 0 ? L.T("Czekam na odpowiedź Windows…") : L.T("Dostęp do powiadomień działa. W centrum powiadomień: ") + al.InCenter);
+            front.Text = L.T("Nowych: ") + al.Get(key).Count; var rs = al.Recent().Take(20).ToList();
             string now = string.Join(";", rs.Select(r => r.T.Id + ":" + Alerts.Matches(key, r.T)).ToArray()); if (now == last) return; last = now;
             var old = list.Controls.Cast<Control>().ToArray(); list.Controls.Clear(); foreach (var o in old) o.Dispose(); int y = 0, w = list.Width - U(22);
-            if (rs.Count == 0) list.Controls.Add(new Lbl("Na razie nic. Jeśli wiadomość przyszła, a powiadomienie Windows nie wyskoczyło w rogu ekranu, trzeba je włączyć w przeglądarce i w Windows.", 15) { Wrap = true, Bounds = new Rectangle(0, U(10), w, U(60)) });
+            if (rs.Count == 0) list.Controls.Add(new Lbl(L.T("Na razie nic. Jeśli wiadomość przyszła, a powiadomienie Windows nie wyskoczyło w rogu ekranu, trzeba je włączyć w przeglądarce i w Windows."), 15) { Wrap = true, Bounds = new Rectangle(0, U(10), w, U(60)) });
             foreach (var r in rs)
             {
-                var t = r.T; string site = Alerts.Site(t), name = string.IsNullOrEmpty(t.App) ? (t.AppId == "" ? "Nieznana aplikacja" : t.AppId) : t.App; bool hit = Alerts.Matches(key, t); string rule = Alerts.Rule(key, t);
+                var t = r.T; string site = Alerts.Site(t), name = string.IsNullOrEmpty(t.App) ? (t.AppId == "" ? L.T("Nieznana aplikacja") : t.AppId) : t.App; bool hit = Alerts.Matches(key, t); string rule = Alerts.Rule(key, t);
                 list.Controls.Add(new Lbl(r.At.ToString("HH:mm:ss") + "   " + name + (site == "" ? "" : "  ·  " + site), 15) { Tint = hit ? Ui.Good : Ui.Ink, Bounds = new Rectangle(0, y, w - U(200), U(32)) });
-                if (!hit) list.Controls.Add(new Btn("Licz jako " + Alerts.Label(key), () => Save(rule, true)) { Bounds = new Rectangle(w - U(190), y, U(190), U(32)) });
-                else if (Alerts.Rules.Contains(rule)) list.Controls.Add(new Btn("Przestań liczyć", () => Save(rule, false)) { Bounds = new Rectangle(w - U(190), y, U(190), U(32)) });
-                else list.Controls.Add(new Lbl("liczone", 14) { Tint = Ui.Good, Al = StringAlignment.Far, Bounds = new Rectangle(w - U(190), y, U(180), U(32)) });
+                if (!hit) list.Controls.Add(new Btn(L.T("Licz jako ") + Alerts.Label(key), () => Save(rule, true)) { Bounds = new Rectangle(w - U(190), y, U(190), U(32)) });
+                else if (Alerts.Rules.Contains(rule)) list.Controls.Add(new Btn(L.T("Przestań liczyć"), () => Save(rule, false)) { Bounds = new Rectangle(w - U(190), y, U(190), U(32)) });
+                else list.Controls.Add(new Lbl(L.T("liczone"), 14) { Tint = Ui.Good, Al = StringAlignment.Far, Bounds = new Rectangle(w - U(190), y, U(180), U(32)) });
                 y += U(38);
             }
         }
@@ -785,7 +819,7 @@ namespace Ekranik
         readonly App app; int y; static int U(int v) { return Ui.U(v); }
         public SettingsForm(App a)
         {
-            app = a; Text = "Ustawienia"; Icon = App.AppIcon(); BackColor = Ui.Side; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false; StartPosition = FormStartPosition.CenterParent; ShowInTaskbar = false; AutoScaleMode = AutoScaleMode.None; Ui.DarkTitle(this); Build();
+            app = a; Text = L.T("Ustawienia"); Icon = App.AppIcon(); BackColor = Ui.Side; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false; StartPosition = FormStartPosition.CenterParent; ShowInTaskbar = false; AutoScaleMode = AutoScaleMode.None; Ui.DarkTitle(this); Build();
         }
         void Put(Control c, int h, int x = 0, int w = 0) { c.SetBounds(U(22) + x, y, w > 0 ? w : U(416), h); Controls.Add(c); }
         void Head(string s) { y += U(12); Put(new Lbl(s, 17, true) { Tint = Ui.Ink }, U(24)); y += U(28); }
@@ -794,59 +828,59 @@ namespace Ekranik
 
         void Build()
         {
-            AutoScrollPosition = Point.Empty; y = U(6); Head("Pogoda");
-            var f = new Field(app.Cfg.City, null); Btn go = null; go = new Btn("Szukaj miasta", () => Search(f.Box.Text, go)); Put(f, U(32), 0, U(284)); Put(go, U(32), U(292), U(124)); f.Box.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; Search(f.Box.Text, go); } }; y += U(38);
-            Note("Dane z serwisu Open-Meteo. Program wysyła tam tylko nazwę wyszukiwanego miasta i jego współrzędne.");
+            AutoScrollPosition = Point.Empty; y = U(6); Head(L.T("Pogoda"));
+            var f = new Field(app.Cfg.City, null); Btn go = null; go = new Btn(L.T("Szukaj miasta"), () => Search(f.Box.Text, go)); Put(f, U(32), 0, U(284)); Put(go, U(32), U(292), U(124)); f.Box.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; Search(f.Box.Text, go); } }; y += U(38);
+            Note(L.T("Dane z serwisu Open-Meteo. Program wysyła tam tylko nazwę wyszukiwanego miasta i jego współrzędne."));
 
-            Head("Uruchamianie"); Toggle t = null; t = new Toggle("Uruchamiaj razem z Windows", App.AutoStart, v => { if (!App.SetAutoStart(v)) { MessageBox.Show(this, "Nie udało się zmienić tego ustawienia. Uruchom program jako administrator i spróbuj ponownie.", "Ekranik"); t.On = App.AutoStart; t.Invalidate(); } }); Put(t, U(30)); y += U(34);
-            Note("Po włączeniu Ekranik widać też w Ustawieniach Windows: Aplikacje > Autostart.");
+            Head(L.T("Uruchamianie")); Toggle t = null; t = new Toggle(L.T("Uruchamiaj razem z Windows"), App.AutoStart, v => { if (!App.SetAutoStart(v)) { MessageBox.Show(this, L.T("Nie udało się zmienić tego ustawienia. Uruchom program jako administrator i spróbuj ponownie."), "Ekranik"); t.On = App.AutoStart; t.Invalidate(); } }); Put(t, U(30)); y += U(34);
+            Note(L.T("Po włączeniu Ekranik widać też w Ustawieniach Windows: Aplikacje > Autostart."));
 
-            Head("Aktualizacje"); Put(new Toggle("Sprawdzaj nowe wersje automatycznie", app.Cfg.AutoUpdate, v => { app.Cfg.AutoUpdate = v; Store.Save(app.Cfg); }), U(30)); y += U(34);
-            var ver = new Lbl("Masz wersję " + Updater.Short(Updater.Mine) + ".", 14) { Wrap = true }; Put(ver, U(38), U(162), U(254)); Put(new Btn("Sprawdź teraz", () => { ver.Text = "Sprawdzam…"; app.CheckUpdate(true, m => { if (!ver.IsDisposed) ver.Text = m == "" ? "Jest nowa wersja." : m; }); }), U(32), 0, U(150)); y += U(40);
+            Head(L.T("Aktualizacje")); Put(new Toggle(L.T("Sprawdzaj nowe wersje automatycznie"), app.Cfg.AutoUpdate, v => { app.Cfg.AutoUpdate = v; Store.Save(app.Cfg); }), U(30)); y += U(34);
+            var ver = new Lbl(L.T("Masz wersję ") + Updater.Short(Updater.Mine) + ".", 14) { Wrap = true }; Put(ver, U(38), U(162), U(254)); Put(new Btn(L.T("Sprawdź teraz"), () => { ver.Text = L.T("Sprawdzam…"); app.CheckUpdate(true, m => { if (!ver.IsDisposed) ver.Text = m == "" ? L.T("Jest nowa wersja.") : m; }); }), U(32), 0, U(150)); y += U(40);
 
-            Head("Temperatura procesora"); bool adm = Admin.IsAdmin, drv = Admin.PawnIo;
+            Head(L.T("Temperatura procesora")); bool adm = Admin.IsAdmin, drv = Admin.PawnIo;
             if (adm && drv)
             {
-                Note("Włączona. Ekranik działa jako administrator, bo Windows tego wymaga.");
-                if (app.Cfg.CpuTemp) { Put(new Btn("Wyłącz od następnego uruchomienia", () => { app.DisableCpuTemp(); App.SetAdminMode(false); Rebuild(); }), U(32)); y += U(38); }
-                else Note("Wyłączona od następnego uruchomienia. Sterownik PawnIO usuniesz w Ustawieniach Windows, w sekcji Aplikacje.");
+                Note(L.T("Włączona. Ekranik działa jako administrator, bo Windows tego wymaga."));
+                if (app.Cfg.CpuTemp) { Put(new Btn(L.T("Wyłącz od następnego uruchomienia"), () => { app.DisableCpuTemp(); App.SetAdminMode(false); Rebuild(); }), U(32)); y += U(38); }
+                else Note(L.T("Wyłączona od następnego uruchomienia. Sterownik PawnIO usuniesz w Ustawieniach Windows, w sekcji Aplikacje."));
             }
             else
             {
-                Note("Do jej odczytu potrzebny jest sterownik PawnIO. Jeden przycisk zainstaluje go i uruchomi Ekranik ponownie jako administrator. Windows zapyta o zgodę.");
-                Put(new Btn("Włącz temperaturę procesora", () => { if (app.EnableCpuTemp()) { DialogResult = DialogResult.OK; Close(); app.Quit(); } }) { Primary = true }, U(32)); y += U(38);
+                Note(L.T("Do jej odczytu potrzebny jest sterownik PawnIO. Jeden przycisk zainstaluje go i uruchomi Ekranik ponownie jako administrator. Windows zapyta o zgodę."));
+                Put(new Btn(L.T("Włącz temperaturę procesora"), () => { if (app.EnableCpuTemp()) { DialogResult = DialogResult.OK; Close(); app.Quit(); } }) { Primary = true }, U(32)); y += U(38);
             }
 
-            if (LiveData.SensorsOff) { Note("Odczyty karty graficznej są wyłączone, bo przy poprzednim uruchomieniu nie dokończyły się poprawnie."); Put(new Btn("Spróbuj ponownie po restarcie programu", () => { LiveData.SensorsRetry(); LiveData.SensorsOff = false; Rebuild(); }), U(32)); y += U(38); }
+            if (LiveData.SensorsOff) { Note(L.T("Odczyty karty graficznej są wyłączone, bo przy poprzednim uruchomieniu nie dokończyły się poprawnie.")); Put(new Btn(L.T("Spróbuj ponownie po restarcie programu"), () => { LiveData.SensorsRetry(); LiveData.SensorsOff = false; Rebuild(); }), U(32)); y += U(38); }
 
-            Head("Ekran"); Btn port = null; port = new Btn(app.Cfg.Port == "auto" ? "Port: wykrywaj sam" : "Port: " + app.Cfg.Port, () =>
+            Head(L.T("Ekran")); Btn port = null; port = new Btn(app.Cfg.Port == "auto" ? L.T("Port: wykrywaj sam") : L.T("Port: ") + app.Cfg.Port, () =>
             {
-                var m = new DarkMenu(); foreach (var n in new[] { "auto" }.Concat(SerialPort.GetPortNames().Distinct().OrderBy(x => x))) { var p = n; m.Item(n == "auto" ? "Wykrywaj sam" : n, () => { app.Cfg.Port = p; Store.Save(app.Cfg); app.Link.SetPort(p); port.Text = p == "auto" ? "Port: wykrywaj sam" : "Port: " + p; }, app.Cfg.Port == n); } m.Under(port);
-            }) { Left = true, Arrow = true }; Put(port, U(32), 0, U(204)); Put(new Btn("Zrestartuj ekran", () => app.Link.Reset()), U(32), U(212), U(204)); y += U(38);
-            Note("Restart pomaga, gdy obraz jest przesunięty albo pocięty.");
-            var res = new Lbl(app.Link.TestText ?? "Ekran przyjmuje teraz około " + (int)(app.Link.Rate / 1024) + " KB/s.", 14) { Wrap = true };
-            Put(new Btn("Zmierz i przyspiesz łącze", () => { app.Link.Test(); }), U(32)); y += U(36); Put(res, U(38)); y += U(42);
+                var m = new DarkMenu(); foreach (var n in new[] { "auto" }.Concat(SerialPort.GetPortNames().Distinct().OrderBy(x => x))) { var p = n; m.Item(n == "auto" ? L.T("Wykrywaj sam") : n, () => { app.Cfg.Port = p; Store.Save(app.Cfg); app.Link.SetPort(p); port.Text = p == "auto" ? L.T("Port: wykrywaj sam") : L.T("Port: ") + p; }, app.Cfg.Port == n); } m.Under(port);
+            }) { Left = true, Arrow = true }; Put(port, U(32), 0, U(204)); Put(new Btn(L.T("Zrestartuj ekran"), () => app.Link.Reset()), U(32), U(212), U(204)); y += U(38);
+            Note(L.T("Restart pomaga, gdy obraz jest przesunięty albo pocięty."));
+            var res = new Lbl(app.Link.TestText ?? L.T("Ekran przyjmuje teraz około ") + (int)(app.Link.Rate / 1024) + L.T(" KB/s."), 14) { Wrap = true };
+            Put(new Btn(L.T("Zmierz i przyspiesz łącze"), () => { app.Link.Test(); }), U(32)); y += U(36); Put(res, U(38)); y += U(42);
             var tm = new System.Windows.Forms.Timer { Interval = 300 }; tm.Tick += (s, e) => { if (res.IsDisposed) { tm.Dispose(); return; } var x = app.Link.TestText; if (x != null && x != res.Text) res.Text = x; }; tm.Start(); FormClosed += (s, e) => tm.Dispose();
             if (app.Cfg.FillBlack || app.Cfg.FillWhite)
             {
-                Put(new Toggle("Szybka zmiana motywu", app.Cfg.FillOn, v => { app.Cfg.FillOn = v; Store.Save(app.Cfg); app.SetFill(); app.Edited(); Rebuild(); }), U(30)); y += U(32);
-                if (app.Cfg.FillOn && app.Cfg.FillBlack) { Put(new Toggle("Bardzo ciemne tła jako czerń (najszybciej)", app.Cfg.PureBlack, v => { app.Cfg.PureBlack = v; Store.Save(app.Cfg); app.SetFill(); app.Edited(); }), U(30)); y += U(32); }
-                Put(new Btn("Sprawdź ponownie, czy ekran to obsługuje", FillTest), U(32)); y += U(38);
+                Put(new Toggle(L.T("Szybka zmiana motywu"), app.Cfg.FillOn, v => { app.Cfg.FillOn = v; Store.Save(app.Cfg); app.SetFill(); app.Edited(); Rebuild(); }), U(30)); y += U(32);
+                if (app.Cfg.FillOn && app.Cfg.FillBlack) { Put(new Toggle(L.T("Bardzo ciemne tła jako czerń (najszybciej)"), app.Cfg.PureBlack, v => { app.Cfg.PureBlack = v; Store.Save(app.Cfg); app.SetFill(); app.Edited(); }), U(30)); y += U(32); }
+                Put(new Btn(L.T("Sprawdź ponownie, czy ekran to obsługuje"), FillTest), U(32)); y += U(38);
             }
-            else { Put(new Btn("Włącz szybką zmianę motywu", FillTest) { Primary = true }, U(32)); y += U(36); }
+            else { Put(new Btn(L.T("Włącz szybką zmianę motywu"), FillTest) { Primary = true }, U(32)); y += U(36); }
             if (app.Cfg.FillBlack || app.Cfg.FillWhite) { }
-            else Note("Ekran zamaluje się na chwilę na czarno i na biało, a program zapyta, czy to widać.");
-            Put(new Btn("Pokaż dziennik błędów", () => { try { if (!File.Exists(Log.File)) MessageBox.Show(this, "Dziennik jest pusty. Program nie zapisał żadnych błędów.", "Ekranik"); else Process.Start("notepad.exe", "\"" + Log.File + "\""); } catch { } }) { Quiet = true }, U(32), 0, U(204)); Put(new Btn("Gotowe", Close) { Primary = true }, U(32), U(212), U(204)); y += U(46);
+            else Note(L.T("Ekran zamaluje się na chwilę na czarno i na biało, a program zapyta, czy to widać."));
+            Put(new Btn(L.T("Pokaż dziennik błędów"), () => { try { if (!File.Exists(Log.File)) MessageBox.Show(this, L.T("Dziennik jest pusty. Program nie zapisał żadnych błędów."), "Ekranik"); else Process.Start("notepad.exe", "\"" + Log.File + "\""); } catch { } }) { Quiet = true }, U(32), 0, U(204)); Put(new Btn(L.T("Gotowe"), Close) { Primary = true }, U(32), U(212), U(204)); y += U(46);
             int max = Screen.FromPoint(Cursor.Position).WorkingArea.Height - U(60); AutoScroll = y > max; ClientSize = new Size(U(460) + (y > max ? SystemInformation.VerticalScrollBarWidth : 0), Math.Min(y, max));
         }
 
         void FillTest()
         {
-            if (app.Link.State != LinkState.Connected) { MessageBox.Show(this, "Najpierw podłącz ekran.", "Ekranik"); return; }
+            if (app.Link.State != LinkState.Connected) { MessageBox.Show(this, L.T("Najpierw podłącz ekran."), "Ekranik"); return; }
             try
             {
-                app.Link.Hold(1); Thread.Sleep(1500); app.Cfg.FillBlack = MessageBox.Show(this, "Spójrz na ekran Turing.\nCzy jest teraz CAŁY CZARNY, bez resztek obrazu?", "Ekranik", MessageBoxButtons.YesNo) == DialogResult.Yes;
-                app.Link.Hold(2); Thread.Sleep(1500); app.Cfg.FillWhite = MessageBox.Show(this, "A teraz: czy ekran jest CAŁY BIAŁY, bez resztek obrazu?", "Ekranik", MessageBoxButtons.YesNo) == DialogResult.Yes;
+                app.Link.Hold(1); Thread.Sleep(1500); app.Cfg.FillBlack = MessageBox.Show(this, L.T("Spójrz na ekran Turing.\nCzy jest teraz CAŁY CZARNY, bez resztek obrazu?"), "Ekranik", MessageBoxButtons.YesNo) == DialogResult.Yes;
+                app.Link.Hold(2); Thread.Sleep(1500); app.Cfg.FillWhite = MessageBox.Show(this, L.T("A teraz: czy ekran jest CAŁY BIAŁY, bez resztek obrazu?"), "Ekranik", MessageBoxButtons.YesNo) == DialogResult.Yes;
             }
             finally { app.Link.Hold(0); }
             app.Cfg.FillOn = true; Log.Add("Zamalowywanie: czarne " + app.Cfg.FillBlack + ", białe " + app.Cfg.FillWhite); Store.Save(app.Cfg); app.SetFill(); app.Edited(); Rebuild();
@@ -854,17 +888,17 @@ namespace Ekranik
 
         void Search(string q, Btn b)
         {
-            if (string.IsNullOrWhiteSpace(q)) return; b.Enabled = false; b.Text = "Szukam…";
+            if (string.IsNullOrWhiteSpace(q)) return; b.Enabled = false; b.Text = L.T("Szukam…");
             ThreadPool.QueueUserWorkItem(_ =>
             {
-                List<LiveData.Place> r = null; string err = null; try { r = LiveData.FindPlaces(q.Trim()); } catch (Exception e) { Log.Add(e); err = "Brak połączenia z serwisem pogodowym."; }
+                List<LiveData.Place> r = null; string err = null; try { r = LiveData.FindPlaces(q.Trim(), L.Code); } catch (Exception e) { Log.Add(e); err = L.T("Brak połączenia z serwisem pogodowym."); }
                 try
                 {
                     BeginInvoke((Action)(() =>
                     {
-                        b.Enabled = true; b.Text = "Szukaj miasta"; if (err != null) { MessageBox.Show(this, err, "Ekranik"); return; }
-                        if (r.Count == 0) { MessageBox.Show(this, "Nie znalazłem takiego miasta. Sprawdź pisownię.", "Ekranik"); return; }
-                        var m = new DarkMenu(); foreach (var p in r) { var x = p; m.Item(p.Full, () => { app.Cfg.City = x.Name; app.Cfg.Lat = x.Lat; app.Cfg.Lon = x.Lon; Store.Save(app.Cfg); app.Data.SetPlace(x.Name, x.Lat, x.Lon); Rebuild(); }); } m.Under(b);
+                        b.Enabled = true; b.Text = L.T("Szukaj miasta"); if (err != null) { MessageBox.Show(this, err, "Ekranik"); return; }
+                        if (r.Count == 0) { MessageBox.Show(this, L.T("Nie znalazłem takiego miasta. Sprawdź pisownię."), "Ekranik"); return; }
+                        var m = new DarkMenu(); foreach (var p in r) { var x = p; m.Item(p.Full, () => { app.Cfg.City = x.Name; app.Cfg.CityId = x.Id; app.Cfg.Lat = x.Lat; app.Cfg.Lon = x.Lon; Store.Save(app.Cfg); app.Data.SetPlace(x.Name, x.Lat, x.Lon); Rebuild(); }); } m.Under(b);
                     }));
                 }
                 catch { }

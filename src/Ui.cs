@@ -16,11 +16,16 @@ namespace Ekranik
         public static readonly Color Bg = Hex(0x1A1C1F), Side = Hex(0x212428), Field = Hex(0x2C3035), Hover = Hex(0x383D44), Line = Hex(0x33383E),
             Ink = Hex(0xECEEF0), Dim = Hex(0xA3ABB4), Acc = Hex(0xFF8A5C), AccInk = Hex(0x25120A), Good = Hex(0x7BD3A0), Bad = Hex(0xFFB45E);
         static Color Hex(int c) { return Color.FromArgb(255, Color.FromArgb(c)); }
-        public static Font F(float px, bool strong = false) { return Fonts.Get(strong ? "Barlow Bold" : "Barlow", (float)Math.Round(px * S)); }
+        public static Font F(float px, bool strong = false) { return Fonts.Get(L.Chinese ? strong ? Fonts.Cjk + "|b" : Fonts.Cjk : strong ? "Barlow Bold" : "Barlow", (float)Math.Round(px * S)); }
         public static void Quality(Graphics g) { Ekranik.Renderer.NeedLock(); g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = TextRenderingHint.AntiAlias; g.PixelOffsetMode = PixelOffsetMode.Half; }
         public static void Text(Graphics g, string s, Font f, Color c, RectangleF r, StringAlignment h = StringAlignment.Near, bool wrap = false)
         {
             Ekranik.Renderer.NeedLock();
+            if (!wrap && Glyphs.Split(s, f) != null)
+            {   // flagi, emoji i pismo, którego czcionka nie ma
+                string q = Renderer.Fit(g, s, f, r.Width); float w = Renderer.Measure(g, q, f), x = h == StringAlignment.Near ? r.X : h == StringAlignment.Far ? r.Right - w : r.X + (r.Width - w) / 2;
+                using (var b = new SolidBrush(c)) Renderer.Base(g, q, f, b, x, r.Y + r.Height / 2 + f.Size * .36f); return;
+            }
             using (var fmt = new StringFormat(StringFormat.GenericTypographic) { Alignment = h, LineAlignment = wrap ? StringAlignment.Near : StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter })
             using (var b = new SolidBrush(c)) { if (!wrap) fmt.FormatFlags |= StringFormatFlags.NoWrap; g.DrawString(s, f, b, r, fmt); }
         }
@@ -176,7 +181,10 @@ namespace Ekranik
         {
             public Rend() : base(new Table()) { RoundedEdges = false; }
             protected override void OnRenderImageMargin(ToolStripRenderEventArgs e) { using (var b = new SolidBrush(Ui.Field)) e.Graphics.FillRectangle(b, e.AffectedBounds); }
-            protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e) { e.TextColor = e.Item.Enabled ? Ui.Ink : Ui.Dim; base.OnRenderItemText(e); }
+            protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
+            {
+                if (char.IsSurrogate(e.Text, 0)) { lock (Ekranik.Renderer.Gdi) { Ui.Quality(e.Graphics); Ui.Text(e.Graphics, e.Text, Ui.F(15), Ui.Ink, new RectangleF(e.TextRectangle.X, 0, e.Item.Width - e.TextRectangle.X, e.Item.Height)); } return; } // języki z flagami
+                e.TextColor = e.Item.Enabled ? Ui.Ink : Ui.Dim; base.OnRenderItemText(e); }
             protected override void OnRenderArrow(ToolStripArrowRenderEventArgs e) { e.ArrowColor = Ui.Dim; base.OnRenderArrow(e); }
         }
         public DarkMenu() { Renderer = new Rend(); ShowImageMargin = false; ShowCheckMargin = true; Font = new Font("Segoe UI", Math.Max(8, 14 * Ui.S), GraphicsUnit.Pixel); }
@@ -213,7 +221,7 @@ namespace Ekranik
             var g = e.Graphics; Ui.Quality(g); int ph = Width * 2 / 3;
             Ui.Box(g, new RectangleF(0, 0, Width, ph), Ui.U(7), Active ? Ui.Acc : Over ? Ui.Hover : Ui.Field);
             if (thumb != null) g.DrawImage(thumb, (Width - thumb.Width) / 2, (ph - thumb.Height) / 2, thumb.Width, thumb.Height);
-            Ui.Text(g, Theme.Name, Ui.F(15, Active), Active ? Ui.Ink : Ui.Dim, new RectangleF(Ui.U(2), ph + Ui.U(1), Width - Ui.U(4), Ui.U(24)));
+            Ui.Text(g, Theme.Title, Ui.F(15, Active), Active ? Ui.Ink : Ui.Dim, new RectangleF(Ui.U(2), ph + Ui.U(1), Width - Ui.U(4), Ui.U(24)));
         }
     }
 }

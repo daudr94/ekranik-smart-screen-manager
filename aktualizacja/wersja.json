@@ -1,7 +1,9 @@
 {
-  "wersja": "1.16.0.0",
-  "plik": "Ekranik-1.16.0.0.exe",
-  "sha256": "054370b68fcb1a4fd372c7ee00e680f123e36a9941146eac0212fb50c62feae7",
-  "rozmiar": 11656192,
-  "zmiany": "Grupowanie elementów: Ctrl i kliknięcie albo ramka myszą, potem Ctrl+G. Alt przy zmianie rozmiaru zachowuje proporcje. Kolorowe emoji w wiadomościach i napisach."
+  "wersja": "1.17.0.0",
+  "plik": "Ekranik-1.17.0.0.exe",
+  "sha256": "c0f37d74c26f9df0260ad582390b6570b7989049f437e9c0644f68de215a3bed",
+  "rozmiar": 11687424,
+  "zmiany": "Trzy języki: angielski, chiński i polski. Wybierzesz je z listy obok przycisku Ustawienia. Tłumaczy się cały program oraz to, co widać na ekranie.",
+  "zmiany_en": "Three languages: English, Chinese and Polish. Choose one from the list next to the Settings button. The whole app and everything on the screen is translated.",
+  "zmiany_zh": "支持三种语言：英文、中文和波兰语。可在“设置”按钮旁的列表中选择。整个程序和屏幕内容都会随之翻译。"
 }

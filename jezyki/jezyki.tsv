@@ -1,0 +1,362 @@
+Aplikacja	App	应用
+Próbna wiadomość	Test message	测试消息
+Windows nie udostępnił powiadomień.	Windows did not provide the notifications.	Windows 未提供通知内容。
+Windows blokuje dostęp do powiadomień.	Windows is blocking access to notifications.	Windows 阻止了通知访问。
+Noc	Night	夜晚
+Kokpit	Cockpit	座舱
+Dwie liczby	Two numbers	两个数字
+Kartka z kalendarza	Calendar page	日历页
+Teraz gra	Now playing	正在播放
+Pogoda	Weather	天气
+Wykresy	Charts	图表
+Wieża (pionowy)	Tower (portrait)	高塔（竖屏）
+Ramka na zdjęcia	Photo frame	相框
+Procesor	Processor	处理器
+Karta	Graphics	显卡
+Karta graficzna	Graphics card	显卡
+Dysk	Disk	磁盘
+Pobieranie	Download	下载
+Wysyłanie	Upload	上传
+Anna w #projekt	Anna in #project	Anna（#项目）
+Ekran się restartuje…	The screen is restarting…	屏幕正在重启…
+Połączenie zerwane, łączę ponownie…	Connection lost, reconnecting…	连接已断开，正在重新连接…
+To ekran XuanFang (rev. B). Ten program obsługuje ekrany Turing 3.5".	This is a XuanFang screen (rev. B). This app supports Turing 3.5" screens.	这是 XuanFang 屏幕（B 版）。本程序仅支持 Turing 3.5" 屏幕。
+Nie widzę ekranu. Podłącz go kablem USB.	No screen found. Connect it with a USB cable.	未找到屏幕，请用 USB 线连接。
+Port 	Port 	端口 
+ zajmuje inny program. Zamknij program Turing Smart Screen (także przy zegarze).	 is in use by another app. Close Turing Smart Screen (also in the system tray).	 被其他程序占用。请关闭 Turing Smart Screen（包括托盘图标）。
+Nie mogę otworzyć 	Can't open 	无法打开 
+Nie mogę ponownie otworzyć 	Can't reopen 	无法重新打开 
+Najpierw podłącz ekran.	Connect the screen first.	请先连接屏幕。
+Mierzę, to potrwa do minuty…	Measuring, this takes up to a minute…	正在测试，最多需要一分钟…
+Mierzę: większe paczki…	Measuring: larger packets…	正在测试：更大的数据包…
+Mierzę: bez RTS/CTS…	Measuring: without RTS/CTS…	正在测试：不使用 RTS/CTS…
+Mierzę: wyższa prędkość portu…	Measuring: higher port speed…	正在测试：更高的端口速率…
+Ekran przyjmuje 	The screen accepts 	屏幕接收速度 
+ KB/s, cały obraz w 	 KB/s, a full image in 	 KB/s，整屏刷新需 
+ s. 	 s. 	 秒。 
+Znalazłem szybsze ustawienie (+	Found a faster setting (+	找到了更快的设置（+
+%) i je włączyłem.	%) and turned it on.	%），已启用。
+Obecne ustawienie jest najszybsze.	The current setting is the fastest.	当前设置已是最快。
+Test się nie udał, wracam do poprzednich ustawień.	The test failed, the previous settings are back.	测试失败，已恢复之前的设置。
+{0} d {1} godz.	{0} d {1} h	{0}天{1}小时
+{0} godz. {1} min	{0} h {1} min	{0}小时{1}分钟
+Nic nie gra	Nothing playing	未在播放
+Nie udało się pobrać pogody	Weather could not be loaded	无法获取天气
+śr.	Wed	周三
+niedz.	Sun	周日
+pon.	Mon	周一
+wt.	Tue	周二
+czw.	Thu	周四
+pt.	Fri	周五
+sob.	Sat	周六
+Bezchmurnie	Clear	晴
+Słonecznie	Sunny	晴
+Prawie bezchmurnie	Mostly clear	晴间多云
+Lekkie zachmurzenie	Partly cloudy	多云
+Pochmurno	Overcast	阴
+Mgła	Fog	雾
+Mżawka	Drizzle	毛毛雨
+Marznąca mżawka	Freezing drizzle	冻毛毛雨
+Lekki deszcz	Light rain	小雨
+Deszcz	Rain	中雨
+Mocny deszcz	Heavy rain	大雨
+Marznący deszcz	Freezing rain	冻雨
+Lekki śnieg	Light snow	小雪
+Śnieg	Snow	中雪
+Mocny śnieg	Heavy snow	大雪
+Ziarnisty śnieg	Snow grains	米雪
+Przelotny deszcz	Showers	阵雨
+Ulewa	Downpour	强阵雨
+Przelotny śnieg	Snow showers	阵雪
+Burza	Thunderstorm	雷雨
+Poprzednie uruchomienie Ekranika nie odpowiada. Zakończyć je i uruchomić program od nowa?	The running copy of Ekranik is not responding. Close it and start again?	正在运行的 Ekranik 没有响应。要结束它并重新启动吗？
+Ekranik musi się zamknąć przez błąd.	Ekranik has to close because of an error.	Ekranik 因错误需要关闭。
+Wystąpił błąd, ale Ekranik działa dalej.	An error occurred, but Ekranik is still running.	发生错误，但 Ekranik 仍在运行。
+\nNaciśnij Ctrl+C, aby skopiować tę wiadomość.\n\n	\nPress Ctrl+C to copy this message.\n\n	\n按 Ctrl+C 可复制此消息。\n\n
+Ekranik – błąd	Ekranik – error	Ekranik – 错误
+Masz najnowszą wersję 	You have the latest version, 	已是最新版本 
+Repozytorium z aktualizacjami jeszcze nie istnieje.	The update repository does not exist.	更新仓库不存在。
+Nie mogę sprawdzić. Brak połączenia z GitHubem.	Can't check. No connection to GitHub.	无法检查，连接不到 GitHub。
+Opis nowej wersji jest nieprawidłowy.	The new version's description is invalid.	新版本的说明文件无效。
+Nowa wersja Ekranika 	New Ekranik version 	Ekranik 新版本 
+Kliknij, aby zobaczyć zmiany i zaktualizować.	Click to see what's new and update.	点击查看更新内容并升级。
+Nowa wersja jest gotowa. Uruchom Ekranik ponownie.	The new version is ready. Start Ekranik again.	新版本已就绪，请重新启动 Ekranik。
+Otwórz Ekranik	Open Ekranik	打开 Ekranik
+Motyw	Theme	主题
+Zaktualizuj do 	Update to 	更新到 
+Zakończ	Quit	退出
+Ekranik działa dalej	Ekranik is still running	Ekranik 仍在运行
+Znajdziesz go przy zegarze. Aby go wyłączyć, kliknij ikonę prawym przyciskiem i wybierz „Zakończ”.	You'll find it in the system tray. To turn it off, right-click the icon and choose “Quit”.	它在系统托盘中。如需关闭，请右键点击图标并选择“退出”。
+Sterownik jest zainstalowany. Uruchom ponownie komputer, żeby zobaczyć temperaturę procesora.	The driver is installed. Restart the computer to see the processor temperature.	驱动已安装。请重启电脑以显示处理器温度。
+Nie udało się zainstalować sterownika PawnIO. Reszta programu działa normalnie.\nSzczegóły są w Ustawieniach, w dzienniku błędów.	The PawnIO driver could not be installed. The rest of the app works normally.\nSee the error log in Settings for details.	无法安装 PawnIO 驱动，程序的其他功能不受影响。\n详情请查看“设置”中的错误日志。
+Nie udało się włączyć temperatury procesora.\n	The processor temperature could not be turned on.\n	无法启用处理器温度。\n
+Ustawienia	Settings	设置
+Nowy motyw	New theme	新建主题
+Więcej	More	更多
+Dodaj:	Add:	添加：
+Wartość	Value	数值
+Pasek	Bar	进度条
+Pierścień	Ring	圆环
+Wykres	Chart	图表
+Zegar	Clock	时钟
+Tarcza	Dial	表盘
+Kalendarz	Calendar	日历
+Okładka	Cover	封面
+Obraz lub GIF	Image or GIF	图片或 GIF
+Napis	Text	文字
+Wiadomości	Messages	消息
+Prostokąt	Rectangle	矩形
+Cofnij	Undo	撤销
+Ponów	Redo	重做
+Przywróć oryginał	Restore original	恢复原样
+Jasność 	Brightness 	亮度 
+Ekran połączony (	Screen connected (	屏幕已连接 (
+Szukam ekranu…	Looking for the screen…	正在查找屏幕…
+Pusty, poziomy	Blank, landscape	空白，横屏
+Pusty, pionowy	Blank, portrait	空白，竖屏
+Mój motyw	My theme	我的主题
+Kopia bieżącego motywu	Copy of the current theme	复制当前主题
+ (kopia)	 (copy)	（副本）
+Powiel motyw	Duplicate theme	复制主题
+Zapisz motyw do pliku…	Save theme to a file…	将主题保存到文件…
+Motyw Ekranika|*.ekranik	Ekranik theme|*.ekranik	Ekranik 主题|*.ekranik
+Nie udało się zapisać pliku.\n	The file could not be saved.\n	无法保存文件。\n
+Wczytaj motyw z pliku…	Load theme from a file…	从文件加载主题…
+Ten plik nie jest motywem Ekranika.	This file is not an Ekranik theme.	此文件不是 Ekranik 主题。
+Usuń motyw	Delete theme	删除主题
+Usunąć motyw „	Delete the theme “	要删除主题“
+”? Tego nie da się cofnąć.	”? This can't be undone.	”吗？此操作无法撤销。
+Zgrupuj	Group	编组
+Rozgrupuj	Ungroup	取消编组
+Powiel	Duplicate	复制
+Na wierzch	Bring to front	移到顶层
+Pod spód	Send to back	移到底层
+Usuń	Delete	删除
+Wybierz folder ze zdjęciami	Choose a photo folder	选择照片文件夹
+Obrazy i animacje|*.jpg;*.jpeg;*.png;*.bmp;*.gif	Images and animations|*.jpg;*.jpeg;*.png;*.bmp;*.gif	图片和动画|*.jpg;*.jpeg;*.png;*.bmp;*.gif
+Napis: 	Text: 	文字：
+Pasek: 	Bar: 	进度条：
+Pierścień: 	Ring: 	圆环：
+Wykres: 	Chart: 	图表：
+Wiadomości: 	Messages: 	消息：
+Tarcza zegara	Clock dial	表盘
+Ikona pogody	Weather icon	天气图标
+Okładka albumu	Album cover	专辑封面
+Obraz	Image	图片
+Nazwa	Name	名称
+Ułożenie ekranu	Screen orientation	屏幕方向
+Poziomo	Landscape	横屏
+Pionowo	Portrait	竖屏
+Obróć o 180°	Rotate 180°	旋转 180°
+Tło	Background	背景
+Kolor	Color	颜色
+Przejście	Gradient	渐变
+Bez przejścia koloru	No gradient	取消渐变
+Wybierz obraz lub GIF	Choose an image or GIF	选择图片或 GIF
+Przyciemnienie	Dimming	变暗
+Usuń obraz tła	Remove background image	移除背景图片
+Pełnoekranowa animacja odświeża się wolno, bo ekran ma powolne łącze. Mniejszy GIF jako element będzie płynniejszy.	Full-screen animation refreshes slowly because the screen has a slow connection. A smaller GIF added as an element will be smoother.	屏幕连接速度较慢，全屏动画刷新会很慢。将较小的 GIF 作为元素添加会更流畅。
+Elementy (kliknij, aby zaznaczyć)	Elements (click to select)	元素（点击选中）
+Grupa	Group	组
+Zaznaczono 	Selected: 	已选中：
+Przesuwaj i skaluj całość myszą. Dwuklik na podglądzie wybiera jeden element z grupy.	Move and resize the whole group with the mouse. Double-click in the preview to pick one element.	用鼠标移动或缩放整个组。在预览中双击可选中组内的单个元素。
+Możesz je razem przesuwać i skalować. Grupa zapamięta, że należą do siebie.	You can move and resize them together. A group keeps them together.	可以一起移动和缩放。编组后它们会保持在一起。
+Alt przy przeciąganiu kropki zachowuje proporcje.	Hold Alt while dragging a handle to keep proportions.	拖动控制点时按住 Alt 可保持比例。
+Elementy (kliknij, aby zmienić jeden)	Elements (click to edit one)	元素（点击可单独编辑）
+Treść	Content	内容
+Co pokazuje	What it shows	显示内容
+Wybierz	Choose	选择
+Włącz ten odczyt w Ustawieniach, jednym przyciskiem.	Turn this reading on in Settings, with one button.	请在“设置”中一键启用此读数。
+Teraz	Now	现在
+Jutro	Tomorrow	明天
+Za 2 dni	In 2 days	2 天后
+Za 3 dni	In 3 days	3 天后
+Dzień	Day	日期
+Plik lub folder	File or folder	文件或文件夹
+Folder zdjęć	Photo folder	照片文件夹
+Zmiana zdjęcia co	Change photo every	照片切换间隔
+Czcionka	Font	字体
+Wielkość	Size	字号
+Pokazuj po kawałku	Show in parts	分段显示
+Przewijaj płynnie	Scroll smoothly	平滑滚动
+Utnij	Cut off	截断
+Gdy tekst się nie mieści	When text doesn't fit	文字放不下时
+Wyrównanie	Alignment	对齐
+Lewo	Left	左
+Środek	Center	中
+Prawo	Right	右
+Kolory	Colors	颜色
+Chmura	Cloud	云
+Główny	Main	主色
+Słońce	Sun	太阳
+Siatka	Grid	网格
+Dodatkowy	Secondary	辅助色
+Sekundnik	Second hand	秒针
+Dziś i niedziele	Today and Sundays	今天和周日
+Pokaż jednostkę	Show unit	显示单位
+Grubość	Thickness	粗细
+Zaokrąglenie	Corner radius	圆角
+Ostrzegaj kolorem	Warn with color	变色警告
+Od	From	高于
+Krycie elementu	Element opacity	元素不透明度
+Położenie i rozmiar	Position and size	位置和大小
+Szer.	Width	宽
+Wys.	Height	高
+Alt przy przeciąganiu kropki zachowuje proporcje. Ctrl i kliknięcie zaznacza kilka elementów.	Hold Alt while dragging a handle to keep proportions. Ctrl+click selects several elements.	拖动控制点时按住 Alt 可保持比例。按住 Ctrl 点击可选中多个元素。
+Cała grupa	Whole group	整个组
+Wyjmij z grupy	Leave group	移出组
+Inna aplikacja	Another app	其他应用
+Nazwa z powiadomień, np. WhatsApp	Name in notifications, e.g. WhatsApp	通知中的名称，例如 WhatsApp
+Zawsze	Always	始终
+Gdy są nieprzeczytane	When there are unread ones	有未读消息时
+Tylko przez chwilę	Only for a moment	仅短暂显示
+Kiedy pokazywać	When to show	显示时机
+Znika po	Disappears after	消失时间
+ s	 s	 秒
+Pokaż nadawcę	Show sender	显示发送者
+Kółko	Badge	角标
+Napisy	Text	文字
+Ikona	Icon	图标
+Własny obrazek	Your own image	自定义图片
+Domyślna	Default	默认
+Liczy wiadomości, które przyszły, odkąd ostatnio otwierałeś aplikację.	Counts messages that arrived since you last opened the app.	统计自您上次打开该应用以来收到的消息。
+Pokaż próbną wiadomość	Show a test message	显示测试消息
+Nie działa? Sprawdź, co widzę	Not working? See what I see	不起作用？查看检测情况
+ Włącz dostęp aplikacji do powiadomień.	 Allow apps to access notifications.	请允许应用访问通知。
+Otwórz ustawienia Windows	Open Windows settings	打开 Windows 设置
+Messenger działa dziś przez przeglądarkę, więc włącz powiadomienia dla messenger.com albo facebook.com, nie dla obu naraz.	Messenger works through the browser, so turn on notifications for messenger.com or facebook.com, not both.	Messenger 通过浏览器运行，请只为 messenger.com 或 facebook.com 其中之一开启通知。
+Co widzi Ekranik	What Ekranik sees	Ekranik 检测到的通知
+Poproś kogoś o wiadomość i patrz na listę. Jeśli się pojawi, ale nie jest liczona jako 	Ask someone to message you and watch the list. If the message appears but isn't counted as 	请让别人给您发一条消息并查看列表。如果消息出现了但没有计入 
+, kliknij przycisk obok niej.	, click the button next to it.	，请点击旁边的按钮。
+Kopiuj raport	Copy report	复制报告
+Gotowe	Done	完成
+Czekam na odpowiedź Windows…	Waiting for Windows…	正在等待 Windows 响应…
+Dostęp do powiadomień działa. W centrum powiadomień: 	Notification access works. In the notification center: 	通知访问正常。通知中心内：
+Nowych: 	New: 	新消息：
+Na razie nic. Jeśli wiadomość przyszła, a powiadomienie Windows nie wyskoczyło w rogu ekranu, trzeba je włączyć w przeglądarce i w Windows.	Nothing yet. If a message arrived but no Windows notification popped up in the corner, turn notifications on in the browser and in Windows.	暂无内容。如果收到了消息但屏幕角落没有弹出 Windows 通知，请在浏览器和 Windows 中开启通知。
+Nieznana aplikacja	Unknown app	未知应用
+Licz jako 	Count as 	计入 
+Przestań liczyć	Stop counting	停止统计
+liczone	counted	已计入
+Szukaj miasta	Find city	查找城市
+Dane z serwisu Open-Meteo. Program wysyła tam tylko nazwę wyszukiwanego miasta i jego współrzędne.	Data from Open-Meteo. The app sends it only the name of the city you search for and its coordinates.	数据来自 Open-Meteo。程序只会发送所查找城市的名称和坐标。
+Uruchamianie	Startup	启动
+Uruchamiaj razem z Windows	Start with Windows	随 Windows 启动
+Nie udało się zmienić tego ustawienia. Uruchom program jako administrator i spróbuj ponownie.	This setting could not be changed. Run the app as administrator and try again.	无法更改此设置。请以管理员身份运行程序后重试。
+Po włączeniu Ekranik widać też w Ustawieniach Windows: Aplikacje > Autostart.	When on, Ekranik also appears in Windows Settings: Apps > Startup.	启用后，Ekranik 也会显示在 Windows 设置的“应用 > 启动”中。
+Aktualizacje	Updates	更新
+Sprawdzaj nowe wersje automatycznie	Check for new versions automatically	自动检查新版本
+Masz wersję 	You have version 	当前版本 
+Sprawdź teraz	Check now	立即检查
+Sprawdzam…	Checking…	正在检查…
+Jest nowa wersja.	A new version is available.	有新版本。
+Temperatura procesora	Processor temperature	处理器温度
+Włączona. Ekranik działa jako administrator, bo Windows tego wymaga.	On. Ekranik runs as administrator because Windows requires it.	已启用。由于 Windows 的要求，Ekranik 以管理员身份运行。
+Wyłącz od następnego uruchomienia	Turn off from the next start	从下次启动起关闭
+Wyłączona od następnego uruchomienia. Sterownik PawnIO usuniesz w Ustawieniach Windows, w sekcji Aplikacje.	Off from the next start. You can remove the PawnIO driver in Windows Settings, under Apps.	下次启动后关闭。可在 Windows 设置的“应用”中卸载 PawnIO 驱动。
+Do jej odczytu potrzebny jest sterownik PawnIO. Jeden przycisk zainstaluje go i uruchomi Ekranik ponownie jako administrator. Windows zapyta o zgodę.	Reading it requires the PawnIO driver. One button installs it and restarts Ekranik as administrator. Windows will ask for permission.	读取温度需要 PawnIO 驱动。点击按钮即可安装，并以管理员身份重启 Ekranik。Windows 会请求您的许可。
+Włącz temperaturę procesora	Turn on processor temperature	启用处理器温度
+Odczyty karty graficznej są wyłączone, bo przy poprzednim uruchomieniu nie dokończyły się poprawnie.	Graphics card readings are off because they did not finish correctly last time.	由于上次启动时未能正常完成，显卡读数已关闭。
+Spróbuj ponownie po restarcie programu	Try again after restarting the app	重启程序后重试
+Ekran	Screen	屏幕
+Port: wykrywaj sam	Port: automatic	端口：自动检测
+Port: 	Port: 	端口：
+Wykrywaj sam	Automatic	自动检测
+Zrestartuj ekran	Restart the screen	重启屏幕
+Restart pomaga, gdy obraz jest przesunięty albo pocięty.	Restarting helps when the image is shifted or broken up.	如果画面错位或破碎，重启屏幕可解决。
+Ekran przyjmuje teraz około 	The screen now accepts about 	屏幕当前接收速度约 
+ KB/s.	 KB/s.	 KB/s。
+Zmierz i przyspiesz łącze	Measure and speed up the connection	测试并加速连接
+Szybka zmiana motywu	Fast theme switching	快速切换主题
+Bardzo ciemne tła jako czerń (najszybciej)	Very dark backgrounds as black (fastest)	极暗背景显示为黑色（最快）
+Sprawdź ponownie, czy ekran to obsługuje	Check again if the screen supports it	重新检查屏幕是否支持
+Włącz szybką zmianę motywu	Turn on fast theme switching	启用快速切换主题
+Ekran zamaluje się na chwilę na czarno i na biało, a program zapyta, czy to widać.	The screen will briefly turn black and then white, and the app will ask if you can see it.	屏幕会短暂变黑再变白，程序会询问您是否看到。
+Pokaż dziennik błędów	Show error log	显示错误日志
+Dziennik jest pusty. Program nie zapisał żadnych błędów.	The log is empty. The app has not recorded any errors.	日志为空，程序没有记录任何错误。
+Spójrz na ekran Turing.\nCzy jest teraz CAŁY CZARNY, bez resztek obrazu?	Look at the Turing screen.\nIs it now COMPLETELY BLACK, with no traces of the image?	请看 Turing 屏幕。\n它现在是否全黑，没有残留画面？
+A teraz: czy ekran jest CAŁY BIAŁY, bez resztek obrazu?	And now: is the screen COMPLETELY WHITE, with no traces of the image?	现在屏幕是否全白，没有残留画面？
+Szukam…	Searching…	正在查找…
+Brak połączenia z serwisem pogodowym.	No connection to the weather service.	无法连接天气服务。
+Nie znalazłem takiego miasta. Sprawdź pisownię.	No such city was found. Check the spelling.	找不到该城市，请检查拼写。
+Obciążenie procesora	Processor load	处理器占用率
+Taktowanie procesora	Processor clock	处理器频率
+Pobór mocy procesora	Processor power	处理器功耗
+Obciążenie karty	Graphics load	显卡占用率
+Temperatura karty	Graphics temperature	显卡温度
+Taktowanie karty	Graphics clock	显卡频率
+Pobór mocy karty	Graphics power	显卡功耗
+Zajęta pamięć karty	Graphics memory used	显存占用率
+Zajęta pamięć karty (GB)	Graphics memory used (GB)	已用显存 (GB)
+Pamięć RAM	RAM	内存
+RAM	RAM	内存
+Zajęty RAM	RAM used	内存占用率
+Zajęty RAM (GB)	RAM used (GB)	已用内存 (GB)
+Wolny RAM (GB)	RAM free (GB)	可用内存 (GB)
+Dysk i sieć	Disk and network	磁盘和网络
+Zajęty dysk C	Drive C used	C 盘占用率
+Wolne miejsce na dysku C	Free space on drive C	C 盘可用空间
+Czas	Time	时间
+Godzina	Time	时间
+Sekundy	Seconds	秒
+Data (25 grudnia)	Date (25 December)	日期（12月25日）
+Dzień tygodnia	Day of the week	星期
+Dzień i data	Day and date	星期和日期
+Czas pracy komputera	Computer uptime	电脑运行时间
+3 godz. 12 min	3 h 12 min	3小时12分钟
+Temperatura	Temperature	温度
+Temperatura odczuwalna	Feels like	体感温度
+Opis pogody	Weather description	天气描述
+Miasto	City	城市
+Warszawa	Warsaw	华沙
+Wiatr	Wind	风速
+Wilgotność	Humidity	湿度
+Prognoza	Forecast	预报
+Najwyższa dziś	High today	今天最高
+Najniższa dziś	Low today	今天最低
+Nazwa dnia: dziś	Day name: today	日期名称：今天
+Najwyższa jutro	High tomorrow	明天最高
+Najniższa jutro	Low tomorrow	明天最低
+Nazwa dnia: jutro	Day name: tomorrow	日期名称：明天
+Najwyższa za 2 dni	High in 2 days	2 天后最高
+Najniższa za 2 dni	Low in 2 days	2 天后最低
+Nazwa dnia: za 2 dni	Day name: in 2 days	日期名称：2 天后
+Najwyższa za 3 dni	High in 3 days	3 天后最高
+Najniższa za 3 dni	Low in 3 days	3 天后最低
+Nazwa dnia: za 3 dni	Day name: in 3 days	日期名称：3 天后
+Muzyka	Music	音乐
+Tytuł	Title	标题
+Nocny pociąg	Night Train	夜行列车
+Wykonawca	Artist	艺术家
+Przykładowy Zespół	Example Band	示例乐队
+Postęp utworu	Track progress	播放进度
+Czas utworu	Track time	播放时间
+Pipeta	Eyedropper	取色器
+Krycie	Opacity	不透明度
+W tym motywie	In this theme	此主题中
+Ostatnio używane	Recently used	最近使用
+Paleta	Palette	调色板
+Anuluj	Cancel	取消
+Nadawca	Sender	发送者
+Nowa wiadomość	New message	新消息
+pn	Mo	一
+wt	Tu	二
+śr	We	三
+cz	Th	四
+pt	Fr	五
+sb	Sa	六
+nd	Su	日
+Plik jest za duży	The file is too large	文件过大
+Pobrany plik jest uszkodzony albo niepełny. Nic nie zmieniłem.	The downloaded file is damaged or incomplete. Nothing was changed.	下载的文件已损坏或不完整，未做任何更改。
+Pobrany plik to nie ta wersja programu. Nic nie zmieniłem.	The downloaded file is a different version. Nothing was changed.	下载的文件版本不符，未做任何更改。
+Aktualizacja Ekranika	Ekranik update	Ekranik 更新
+Jest nowa wersja 	New version 	新版本 
+Masz 	You have 	当前版本 
+. Motywy i ustawienia zostaną.	. Your themes and settings stay.	。主题和设置会保留。
+Pomiń tę wersję	Skip this version	跳过此版本
+Później	Later	稍后
+Zaktualizuj	Update	更新
+Pobieram…	Downloading…	正在下载…
+Pobieram… 	Downloading… 	正在下载… 
+Nie mogę zapisać pliku w folderze programu. Przenieś Ekranik.exe na przykład do Dokumentów i spróbuj ponownie.	Can't write to the app's folder. Move Ekranik.exe, for example to Documents, and try again.	无法写入程序所在文件夹。请将 Ekranik.exe 移到“文档”等位置后重试。
+Nie udało się pobrać nowej wersji. Sprawdź internet i spróbuj ponownie.	The new version could not be downloaded. Check your internet connection and try again.	无法下载新版本。请检查网络连接后重试。

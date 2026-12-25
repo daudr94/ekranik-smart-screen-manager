@@ -189,14 +189,14 @@ namespace Ekranik
             cmp = new Compare { Old = start, New = start, Bounds = new Rectangle(x, y, U(64), U(32)), Back = () => Take(start), Cursor = Cursors.Hand }; Controls.Add(cmp);
             hex = new Field(Hsva.Hex(start), s => { Color n; if (!quiet && Hsva.TryHex(s, start.A == 0 ? 255 : (int)Math.Round(c.A * 255), out n)) { Load(n); Push(hex); } }) { Bounds = new Rectangle(x + U(72), y, U(130), U(32)) }; Controls.Add(hex);
             hex.Box.LostFocus += (s, e) => hex.Put(Hsva.Hex(Result));
-            Controls.Add(new Btn("Pipeta", Pipette) { Bounds = new Rectangle(x + U(210), y, w - U(210), U(32)) }); y += U(40);
+            Controls.Add(new Btn(L.T("Pipeta"), Pipette) { Bounds = new Rectangle(x + U(210), y, w - U(210), U(32)) }); y += U(40);
             int nw = alpha ? U(60) : (w - 2 * gap) / 3;
             r = Num("R", start.R, 255, x, y, nw, v => Rgb()); g = Num("G", start.G, 255, x + nw + gap, y, nw, v => Rgb()); b = Num("B", start.B, 255, x + 2 * (nw + gap), y, nw, v => Rgb());
-            if (alpha) op = Num("Krycie", Pct, 100, x + 3 * (nw + gap), y, w - 3 * (nw + gap), v => { if (quiet) return; c.A = v / 100.0; Push(op); });
+            if (alpha) op = Num(L.T("Krycie"), Pct, 100, x + 3 * (nw + gap), y, w - 3 * (nw + gap), v => { if (quiet) return; c.A = v / 100.0; Push(op); });
             y += U(42);
-            y = Group("W tym motywie", theme, x, y, w); y = Group("Ostatnio używane", recent, x, y, w); y = Group("Paleta", Palette.Select(p => Col.Parse(p)), x, y, w);
+            y = Group(L.T("W tym motywie"), theme, x, y, w); y = Group(L.T("Ostatnio używane"), recent, x, y, w); y = Group(L.T("Paleta"), Palette.Select(p => Col.Parse(p)), x, y, w);
             y += U(4); int bw = (w - gap) / 2;
-            Controls.Add(new Btn("Anuluj", () => { DialogResult = DialogResult.Cancel; Close(); }) { Bounds = new Rectangle(x, y, bw, U(34)) }); Controls.Add(new Btn("Gotowe", Ok) { Primary = true, Bounds = new Rectangle(x + bw + gap, y, bw, U(34)) });
+            Controls.Add(new Btn(L.T("Anuluj"), () => { DialogResult = DialogResult.Cancel; Close(); }) { Bounds = new Rectangle(x, y, bw, U(34)) }); Controls.Add(new Btn(L.T("Gotowe"), Ok) { Primary = true, Bounds = new Rectangle(x + bw + gap, y, bw, U(34)) });
             ClientSize = new Size(w + 2 * x, y + U(34) + x);
         }
         int Pct { get { return (int)Math.Round(c.A * 100); } }

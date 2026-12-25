@@ -16,7 +16,6 @@ namespace Ekranik
     /// Wszystko, co motyw może pokazać. Dane prawdziwe albo przykładowe (miniatury motywów).
     public abstract class DataView
     {
-        public static readonly CultureInfo Pl = new CultureInfo("pl-PL");
         public abstract double Num(string id);
         public abstract string Str(string id);
         public abstract double[] History(string id);
@@ -36,9 +35,9 @@ namespace Ekranik
             if (id == "net.down" || id == "net.up")
             {
                 if (v < 0.95) { r.Num = v * 1024; r.Unit = "KB/s"; }
-                r.Text = r.Format(r.Unit == "KB/s" || v >= 100 ? 0 : 1, Pl);
+                r.Text = r.Format(r.Unit == "KB/s" || v >= 100 ? 0 : 1, L.Culture);
             }
-            else r.Text = r.Format(s.Decimals, Pl);
+            else r.Text = r.Format(s.Decimals, L.Culture);
             return r;
         }
 
@@ -47,11 +46,11 @@ namespace Ekranik
             var n = Now;
             switch (id)
             {
-                case "time": return n.ToString("HH:mm", Pl);
-                case "seconds": return n.ToString("ss", Pl);
-                case "date": return n.ToString("d MMMM", Pl);
-                case "weekday": return n.ToString("dddd", Pl);
-                case "datelong": return n.ToString("dddd, d MMMM", Pl);
+                case "time": return n.ToString("HH:mm", L.Culture);
+                case "seconds": return n.ToString("ss", L.Culture);
+                case "date": return L.Date(n, false, true);
+                case "weekday": return L.Date(n, true, false);
+                case "datelong": return L.Date(n, true, true);
             }
             return null;
         }
@@ -63,7 +62,7 @@ namespace Ekranik
         public override DateTime Now { get { return new DateTime(2026, 12, 25, 21, 47, 8); } }
         public override double Num(string id) { var s = Sources.Get(id); return s == null ? 0 : s.Demo; }
         public override string Str(string id) { return TimeText(id) ?? Sources.Get(id).DemoText; }
-        public override Alert AlertFor(string app) { return new Alert { Count = app == "slack" ? 1 : app == "discord" ? 2 : 3, Last = DateTime.UtcNow, From = app == "slack" ? "Anna w #projekt" : app == "discord" ? "Tomek" : "Kasia Nowak" }; }
+        public override Alert AlertFor(string app) { return new Alert { Count = app == "slack" ? 1 : app == "discord" ? 2 : 3, Last = DateTime.UtcNow, From = app == "slack" ? L.T("Anna w #projekt") : app == "discord" ? "Tomek" : "Kasia Nowak" }; }
         public override double[] History(string id)
         {
             var s = Sources.Get(id); var h = new double[60];

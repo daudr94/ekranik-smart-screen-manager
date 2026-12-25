@@ -1,5 +1,17 @@
 # Ekranik
 
+A Windows 11 app for the Turing Smart Screen 3.5" (USB). It shows hardware load and temperatures, clock, weather, calendar, music, photos and new messages from Messenger, Slack and Discord. Themes are arranged with the mouse in a built-in editor. Languages: English, 中文, Polski.
+
+![Ekranik window](obrazy/window.png)
+
+**Install:** download `Ekranik-….exe` from the [aktualizacja](aktualizacja) folder, close the vendor's app, and run the file. Windows may warn about an unknown publisher because the app has no paid signature. Later versions are found by the app, which asks before installing them.
+
+Translations are in [jezyki/jezyki.tsv](jezyki/jezyki.tsv).
+
+---
+
+## Po polsku
+
 Program na Windows 11 do ekranu Turing Smart Screen 3,5" (USB). Pokazuje obciążenie i temperatury podzespołów, zegar, pogodę, kalendarz, muzykę, zdjęcia oraz nowe wiadomości z Messengera, Slacka i Discorda. Motywy układa się myszą w edytorze.
 
 ![Okno programu](obrazy/okno.png)
@@ -25,7 +37,7 @@ Linux z Monem 6.8 (`apt install mono-complete`):
 ## Nowa wersja
 
 1. Zmień numer `AssemblyVersion` w `src/Main.cs` i uruchom `./build.sh`.
-2. Uruchom `./wydaj.sh . "Co się zmieniło"`.
+2. Uruchom `./wydaj.sh . "Co się zmieniło" "What changed" "更新内容"`.
 3. Wyślij zmiany na gałąź `main`. Programy użytkowników sprawdzają `aktualizacja/wersja.json` co 12 godzin.
 
 ## Licencje

@@ -22,7 +22,7 @@ namespace Ekranik
         public volatile string Problem; DateTime retry; readonly HashSet<string> logged = new HashSet<string>();
         static readonly string[] Browsers = { "chrome", "edge", "firefox", "opera", "brave", "vivaldi", "zen", "waterfox", "librewolf", "floorp" };
 
-        public static string Label(string key) { return key == "messenger" ? "Messenger" : key == "slack" ? "Slack" : key == "discord" ? "Discord" : string.IsNullOrEmpty(key) ? "Aplikacja" : key; }
+        public static string Label(string key) { return key == "messenger" ? "Messenger" : key == "slack" ? "Slack" : key == "discord" ? "Discord" : string.IsNullOrEmpty(key) ? L.T("Aplikacja") : key; }
         static bool Has(string s, string x) { return s != null && s.IndexOf(x, StringComparison.OrdinalIgnoreCase) >= 0; }
 
         /// Adres strony, którym przeglądarka podpisuje powiadomienie ("www.messenger.com", "via facebook.com").
@@ -110,15 +110,15 @@ namespace Ekranik
         /// Raport bez treści wiadomości: aplikacja, strona, liczba tekstów.
         public string Report()
         {
-            var b = new StringBuilder("Ekranik " + Assembly.GetExecutingAssembly().GetName().Version + ", administrator: " + (Admin.IsAdmin ? "tak" : "nie") + "\r\n" + (Problem ?? "Dostęp do powiadomień: działa") + "\r\nW centrum powiadomień: " + InCenter + "\r\n");
-            foreach (var e in Recent()) b.Append(e.At.ToString("HH:mm:ss") + "  aplikacja=[" + e.T.App + "] id=[" + e.T.AppId + "] strona=[" + Site(e.T) + "] tekstów=" + e.T.Texts.Count + "\r\n");
+            var b = new StringBuilder("Ekranik " + Assembly.GetExecutingAssembly().GetName().Version + ", administrator: " + (Admin.IsAdmin ? "yes" : "no") + "\r\n" + (Problem ?? "Notification access: works") + "\r\nIn the notification center: " + InCenter + "\r\n");
+            foreach (var e in Recent()) b.Append(e.At.ToString("HH:mm:ss") + "  app=[" + e.T.App + "] id=[" + e.T.AppId + "] site=[" + Site(e.T) + "] texts=" + e.T.Texts.Count + "\r\n");
             return b.ToString();
         }
 
         public Alert Get(string key) { lock (all) { State s; return all.TryGetValue(key ?? "", out s) ? s.Out : new Alert(); } }
         public void Test(string key)
         {
-            lock (all) { State s; if (!all.TryGetValue(key, out s)) all[key] = s = new State(); s.Test++; s.Tested = DateTime.UtcNow; s.Out = new Alert { Count = s.Out.Count + 1, Last = DateTime.UtcNow, From = "Próbna wiadomość", Icon = s.Out.Icon }; }
+            lock (all) { State s; if (!all.TryGetValue(key, out s)) all[key] = s = new State(); s.Test++; s.Tested = DateTime.UtcNow; s.Out = new Alert { Count = s.Out.Count + 1, Last = DateTime.UtcNow, From = L.T("Próbna wiadomość"), Icon = s.Out.Icon }; }
         }
 
         // ---------- Windows ----------

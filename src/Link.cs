@@ -153,7 +153,7 @@ namespace Ekranik
                         shown = null; sentBright = sentOri = -1; sentAsleep = false;
                         Cmd(ON, 0);
                     }
-                    if (doReset) { Cmd(RESET, 0); Thread.Sleep(200); Close(); State = LinkState.Searching; Detail = "Ekran się restartuje…"; nextTry = sw.ElapsedMilliseconds + 5000; continue; }
+                    if (doReset) { Cmd(RESET, 0); Thread.Sleep(200); Close(); State = LinkState.Searching; Detail = L.T("Ekran się restartuje…"); nextTry = sw.ElapsedMilliseconds + 5000; continue; }
                     if (asleep)
                     {
                         if (!sentAsleep) { Cmd(OFF, 0); sentAsleep = true; }
@@ -214,7 +214,7 @@ namespace Ekranik
                 catch (Exception e)
                 {
                     Log.Add("Połączenie: " + e.Message);
-                    Close(); State = LinkState.Searching; Detail = "Połączenie zerwane, łączę ponownie…"; nextTry = sw.ElapsedMilliseconds + 1500;
+                    Close(); State = LinkState.Searching; Detail = L.T("Połączenie zerwane, łączę ponownie…"); nextTry = sw.ElapsedMilliseconds + 1500;
                 }
             }
             try { if (port != null) Cmd(OFF, 0); } catch { }
@@ -229,7 +229,7 @@ namespace Ekranik
             if (name == null)
             {
                 State = other ? LinkState.Error : LinkState.Searching;
-                Detail = other ? "To ekran XuanFang (rev. B). Ten program obsługuje ekrany Turing 3.5\"." : "Nie widzę ekranu. Podłącz go kablem USB.";
+                Detail = other ? L.T("To ekran XuanFang (rev. B). Ten program obsługuje ekrany Turing 3.5\".") : L.T("Nie widzę ekranu. Podłącz go kablem USB.");
                 return false;
             }
             var p = new SerialPort(name, baud) { WriteTimeout = 3000, ReadTimeout = 1000, WriteBufferSize = 16384 };
@@ -241,9 +241,9 @@ namespace Ekranik
             catch (UnauthorizedAccessException)
             {
                 p.Dispose(); State = LinkState.Busy;
-                Detail = "Port " + name + " zajmuje inny program. Zamknij program Turing Smart Screen (także przy zegarze)."; return false;
+                Detail = L.T("Port ") + name + L.T(" zajmuje inny program. Zamknij program Turing Smart Screen (także przy zegarze)."); return false;
             }
-            catch (Exception e) { p.Dispose(); baud = 115200; rts = true; chunk = 3840; State = LinkState.Error; Detail = "Nie mogę otworzyć " + name + ": " + e.Message; return false; }
+            catch (Exception e) { p.Dispose(); baud = 115200; rts = true; chunk = 3840; State = LinkState.Error; Detail = L.T("Nie mogę otworzyć ") + name + ": " + e.Message; return false; }
             port = p; Detail = name; Log.Add("Otwarto port " + name);
             return true;
         }
@@ -305,14 +305,14 @@ namespace Ekranik
 
         volatile bool testWanted; public volatile string TestText; public Action<int, int, bool> TestSaved;
         public void Tune(int c, int b, bool r) { if (c > 0) chunk = c; if (b > 0) baud = b; rts = r; }
-        public void Test() { if (State != LinkState.Connected) { TestText = "Najpierw podłącz ekran."; return; } TestText = "Mierzę, to potrwa do minuty…"; testWanted = true; wake.Set(); }
+        public void Test() { if (State != LinkState.Connected) { TestText = L.T("Najpierw podłącz ekran."); return; } TestText = L.T("Mierzę, to potrwa do minuty…"); testWanted = true; wake.Set(); }
 
         double Speed(ushort[] f, int w, int h, Stopwatch sw)
         {
             var all = new Rectangle(0, 0, w, h); Send(f, w, all); // pierwszy obraz zapełnia bufory, mierzony jest drugi
             double t = sw.Elapsed.TotalSeconds; Send(f, w, all); return w * h * 2 / Math.Max(.001, sw.Elapsed.TotalSeconds - t);
         }
-        void Reopen() { var n = sim != null ? Detail : port.PortName; Close(); Thread.Sleep(300); if (!Open(n)) throw new System.IO.IOException("Nie mogę ponownie otworzyć " + n); }
+        void Reopen() { var n = sim != null ? Detail : port.PortName; Close(); Thread.Sleep(300); if (!Open(n)) throw new System.IO.IOException(L.T("Nie mogę ponownie otworzyć ") + n); }
         /// Sprawdza po kolei ustawienia, które mogłyby przyspieszyć łącze, i zostawia najszybsze.
         void RunTest(ushort[] f, int w, int h, Stopwatch sw)
         {
@@ -322,16 +322,16 @@ namespace Ekranik
                 chunk = 3840; if (baud != 115200 || !rts) { baud = 115200; rts = true; Reopen(); }
                 double basic = Speed(f, w, h, sw), best = basic; int bc = chunk, bb = baud; bool br = rts; log.Add("zwykłe " + (int)(basic / 1024));
                 Action<string> tryIt = n => { double v = Speed(f, w, h, sw); log.Add(n + " " + (int)(v / 1024)); if (v > best * 1.05) { best = v; bc = chunk; bb = baud; br = rts; } };
-                TestText = "Mierzę: większe paczki…"; chunk = 30720; tryIt("większe paczki"); chunk = bc;
-                TestText = "Mierzę: bez RTS/CTS…"; rts = false; Reopen(); tryIt("bez RTS/CTS"); rts = br;
-                TestText = "Mierzę: wyższa prędkość portu…"; baud = 2000000; Reopen(); tryIt("2 Mbaud"); chunk = bc; baud = bb; rts = br; Reopen();
+                TestText = L.T("Mierzę: większe paczki…"); chunk = 30720; tryIt("większe paczki"); chunk = bc;
+                TestText = L.T("Mierzę: bez RTS/CTS…"); rts = false; Reopen(); tryIt("bez RTS/CTS"); rts = br;
+                TestText = L.T("Mierzę: wyższa prędkość portu…"); baud = 2000000; Reopen(); tryIt("2 Mbaud"); chunk = bc; baud = bb; rts = br; Reopen();
                 double t = sw.Elapsed.TotalSeconds; for (int i = 0; i < 200; i++) Send(f, w, new Rectangle(i % 20 * 8, i / 20 * 8, 8, 8));
                 RectMs = Math.Max(.1, Math.Min(10, ((sw.Elapsed.TotalSeconds - t) - 200 * 128 / best) / 200 * 1000)); Rate = best;
                 log.Add("polecenie " + RectMs.ToString("0.0") + " ms");
-                TestText = "Ekran przyjmuje " + (int)(best / 1024) + " KB/s, cały obraz w " + (w * h * 2 / best).ToString("0.0") + " s. " + (best > basic * 1.05 ? "Znalazłem szybsze ustawienie (+" + (int)(best / basic * 100 - 100) + "%) i je włączyłem." : "Obecne ustawienie jest najszybsze.");
+                TestText = L.T("Ekran przyjmuje ") + (int)(best / 1024) + L.T(" KB/s, cały obraz w ") + (w * h * 2 / best).ToString("0.0") + L.T(" s. ") + (best > basic * 1.05 ? L.T("Znalazłem szybsze ustawienie (+") + (int)(best / basic * 100 - 100) + L.T("%) i je włączyłem.") : L.T("Obecne ustawienie jest najszybsze."));
                 if (TestSaved != null) TestSaved(chunk, baud, rts);
             }
-            catch (Exception e) { chunk = c0; baud = b0; rts = r0; TestText = "Test się nie udał, wracam do poprzednich ustawień."; Log.Add("Test łącza: " + e.Message); throw; }
+            catch (Exception e) { chunk = c0; baud = b0; rts = r0; TestText = L.T("Test się nie udał, wracam do poprzednich ustawień."); Log.Add("Test łącza: " + e.Message); throw; }
             finally { Log.Add("Test łącza (KB/s): " + string.Join(", ", log.ToArray())); }
         }
 

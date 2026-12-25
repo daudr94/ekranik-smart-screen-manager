@@ -32,6 +32,8 @@ namespace Ekranik
         [XmlAttribute] public int Opacity = 100;     // krycie całego elementu w %
         [XmlAttribute] public int Show;              // powiadomienia: 0 zawsze, 1 gdy są nieprzeczytane, 2 tylko przez chwilę
         [XmlAttribute] public bool Sender;           // powiadomienia: pokaż nadawcę
+        [XmlAttribute] public bool Own;              // użytkownik sam wpisał napis, więc nie jest tłumaczony
+        [XmlIgnore] public string Shown { get { return Own ? Text : L.T(Text); } }
         [XmlAttribute] public int Group;             // elementy z tym samym numerem (nie 0) zaznacza się i przesuwa razem
         public Element Copy() { return (Element)MemberwiseClone(); }
         [XmlIgnore] public Rectangle Rect { get { return new Rectangle(X, Y, W, H); } }
@@ -48,6 +50,7 @@ namespace Ekranik
         [XmlAttribute] public int Dim;               // przyciemnienie obrazu tła w %
         public List<Element> Items = new List<Element>();
         [XmlIgnore] public bool BuiltIn, Modified;
+        [XmlIgnore] public string Title { get { return BuiltIn ? L.T(Name) : Name; } }
 
         [XmlIgnore] public int Width { get { return Portrait ? 320 : 480; } }
         [XmlIgnore] public int Height { get { return Portrait ? 480 : 320; } }
@@ -62,12 +65,13 @@ namespace Ekranik
 
     public class Settings
     {
+        public string Lang; // brak = ustawienia sprzed wyboru języka
         public string ThemeId = "noc";
         public int Brightness = 70;
         public bool Flip;
         public string Port = "auto";
         public string City = "Warszawa";
-        public double Lat = 52.2298, Lon = 21.0118;
+        public double Lat = 52.2298, Lon = 21.0118; public int CityId; // numer miasta w Open-Meteo, żeby znać jego nazwę w innym języku
         public List<string> Recent = new List<string>(); // ostatnio wybrane kolory
         public bool FillOn = true, FillBlack, FillWhite, PureBlack = true; // szybkie zamalowywanie ekranu, potwierdzone przez użytkownika
         public int LinkChunk, LinkBaud; public bool LinkRts = true; // wynik testu łącza
@@ -106,7 +110,19 @@ namespace Ekranik
         static string SettingsFile { get { return System.IO.Path.Combine(Dir, "ustawienia.xml"); } }
         public static Settings LoadSettings()
         {
-            return Read<Settings>(SettingsFile) ?? Read<Settings>(SettingsFile + ".tmp") ?? new Settings();
+            var s = Read<Settings>(SettingsFile) ?? Read<Settings>(SettingsFile + ".tmp") ?? new Settings();
+            if (Array.IndexOf(L.Codes, s.Lang) < 0) s.Lang = "pl"; return s;
+        }
+        /// Pierwsza rzecz po starcie. Nowy użytkownik dostaje angielski; kto miał Ekranik przed wyborem języka, zostaje przy polskim.
+        public static void ChooseLanguage()
+        {
+            try
+            {
+                if (!File.Exists(SettingsFile) && !File.Exists(SettingsFile + ".tmp") && !File.Exists(Log.File) && !Directory.Exists(ThemeDir))
+                    Save(new Settings { Lang = "en", City = "Warsaw", CityId = 756135 });
+            }
+            catch (Exception e) { Log.Add(e); }
+            L.Set(LoadSettings().Lang);
         }
         public static void Save(Settings s) { try { Write(SettingsFile, s); } catch (Exception e) { Log.Add(e); } }
 
@@ -169,9 +185,11 @@ namespace Ekranik
 
     public class SourceInfo
     {
-        public string Id, Group, Name, Unit = "";
+        public string Id, Unit = ""; string name, group, demo; // nazwy zawsze w bieżącym języku
+        public string Name { get { return L.T(name); } set { name = value; } }
+        public string Group { get { return L.T(group); } set { group = value; } }
         public double Max = 100, Demo;
-        public string DemoText;
+        public string DemoText { get { return L.T(demo); } set { demo = value; } }
         public int Decimals;
         public bool IsNumber { get { return DemoText == null; } }
     }

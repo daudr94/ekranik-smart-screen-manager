@@ -55,9 +55,15 @@ Potrzebujesz [WCHISPStudio](https://www.wch.cn/downloads/WCHISPTool_Setup_exe.ht
 
 ## Kolejne wersje
 
-Obudowy nie trzeba otwierać. Zapisz plik, przygotuj WCHISPStudio z automatycznym wgrywaniem i kliknij w Auxelu **Przejdź w tryb wgrywania**. Czerwony komunikat „configuration bits cannot be modified” jest wtedy normalny.
+**Nie odinstalowuj WCHISPStudio.** Auxel korzysta z jego sterownika przy aktualizacjach.
 
-Gdyby program kiedyś nie wstał, sposób z przewodem nadal działa.
+1. Zamknij WCHISPStudio.
+2. W Auxelu otwórz **Ustawienia → Własny program ekranu…** i kliknij **Wgraj program numer …**. Obudowy nie trzeba otwierać.
+3. Nie odłączaj ekranu, dopóki Auxel nie pokaże wyniku.
+
+Auxel sprawdza układ, zanim cokolwiek skasuje, porównuje zapis z plikiem i zapisuje raport w `%AppData%\Auxel` (`wgrywanie-….txt`).
+
+Jeśli to się nie uda, zapisz plik programu, przygotuj WCHISPStudio z automatycznym wgrywaniem i kliknij w Auxelu **Przejdź w tryb wgrywania**. Czerwony komunikat „configuration bits cannot be modified” jest wtedy normalny. Gdyby program w ogóle nie wstał, sposób z przewodem nadal działa.
 
 ## Dla programistów
 

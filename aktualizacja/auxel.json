@@ -1,9 +1,9 @@
 {
-  "wersja": "2.3.0.0",
-  "plik": "Auxel-2.3.0.0.exe",
-  "sha256": "cea8484385e498e9be002ad43bd59574c334deba7c47a5096c241c37ca168003",
-  "rozmiar": 12873728,
-  "zmiany": "Auxel sam wgrywa nowy program ekranu: Ustawienia > Własny program ekranu. Pokazuje kroki i zapisuje raport. Na razie dla ekranów, które mają już nasz program.",
-  "zmiany_en": "Auxel can now install new screen firmware by itself: Settings > Custom screen firmware. It shows each step and saves a report. For now only for screens that already run our firmware.",
-  "zmiany_zh": "Auxel 现在可自行刷写屏幕固件：设置 > 自定义屏幕固件。它会显示每个步骤并保存报告。目前仅适用于已运行我们固件的屏幕。"
+  "wersja": "2.3.1.0",
+  "plik": "Auxel-2.3.1.0.exe",
+  "sha256": "f41b0ac04e2b787cc31be7b0e3cbbe7b5b74db94868c11326d73003810bffc59",
+  "rozmiar": 12874240,
+  "zmiany": "Auxel sam wgrywa nowy program ekranu: Ustawienia > Własny program ekranu. Nie odinstalowuj WCHISPStudio, bo Auxel korzysta z jego sterownika.",
+  "zmiany_en": "Auxel can now install new screen firmware by itself: Settings > Custom screen firmware. Do not uninstall WCHISPStudio, because Auxel uses its driver.",
+  "zmiany_zh": "Auxel 现在可自行刷写屏幕固件：设置 > 自定义屏幕固件。请勿卸载 WCHISPStudio，因为 Auxel 需要使用其驱动。"
 }

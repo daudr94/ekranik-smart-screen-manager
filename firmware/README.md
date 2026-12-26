@@ -55,9 +55,15 @@ You need [WCHISPStudio](https://www.wch.cn/downloads/WCHISPTool_Setup_exe.html),
 
 ## Later updates
 
-No need to open the case: save the file, get WCHISPStudio ready with automatic download, and press **Enter update mode** in Auxel. The red message "configuration bits cannot be modified" is normal here.
+**Do not uninstall WCHISPStudio.** Auxel uses its driver to install updates.
 
-If the firmware ever fails to start, the wire method still works.
+1. Close WCHISPStudio.
+2. In Auxel open **Settings → Custom screen firmware…** and press **Install firmware version …**. There is no need to open the case.
+3. Do not unplug the screen until Auxel reports the result.
+
+Auxel checks the chip before erasing anything, compares the result with the file and saves a report in `%AppData%\Auxel` (`wgrywanie-….txt`).
+
+If that fails, save the firmware file, get WCHISPStudio ready with automatic download and press **Enter update mode** in Auxel. The red message "configuration bits cannot be modified" is normal here. If the firmware does not start at all, the wire method still works.
 
 ## For developers
 

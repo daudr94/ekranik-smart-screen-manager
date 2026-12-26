@@ -55,9 +55,15 @@ Auxel 也能识别 ST7796 控制器，但仅在模拟器中测试过。
 
 ## 后续更新
 
-无需打开外壳：保存文件，在 WCHISPStudio 中启用自动下载，然后在 Auxel 中点击 **进入刷写模式**。此时出现红色提示“configuration bits cannot be modified”属于正常情况。
+**请勿卸载 WCHISPStudio。** Auxel 更新固件时需要使用其驱动。
 
-如果固件无法启动，仍可使用导线方法。
+1. 关闭 WCHISPStudio。
+2. 在 Auxel 中打开 **设置 → 自定义屏幕固件…**，点击 **刷写固件，版本 …**。无需打开外壳。
+3. 在 Auxel 显示结果之前，请勿拔下屏幕。
+
+Auxel 在擦除之前会检查芯片，写入后与文件比较，并将报告保存在 `%AppData%\Auxel`（`wgrywanie-….txt`）。
+
+如果失败，请保存固件文件，在 WCHISPStudio 中启用自动下载，然后在 Auxel 中点击 **进入刷写模式**。此时出现红色提示“configuration bits cannot be modified”属于正常情况。如果固件完全无法启动，仍可使用导线方法。
 
 ## 开发者说明
 

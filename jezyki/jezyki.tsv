@@ -576,7 +576,7 @@ Odznacz automatyczne wgrywanie, odłącz ekran i podłącz go ponownie.	Untick a
 Przeczytaj całą instrukcję ze zdjęciem płytki. Za pierwszym razem trzeba otworzyć obudowę i na sekundę dotknąć przewodem dwóch miejsc.	Read the whole guide with the board photo. The first time, you have to open the case and touch two points with a wire for a second.	请阅读附有电路板照片的完整说明。首次刷写需要打开外壳，并用导线短暂接触两个点约一秒。
 Zainstaluj WCHISPStudio, darmowe narzędzie producenta układu, i zapisz plik programu.	Install WCHISPStudio, the chip maker's free tool, and save the firmware file.	安装芯片厂商的免费工具 WCHISPStudio，并保存固件文件。
 Zamknij Auxel, wprowadź ekran w tryb wgrywania według instrukcji i poczekaj na Succeed.	Close Auxel, put the screen in update mode as the guide shows and wait for Succeed.	关闭 Auxel，按说明让屏幕进入刷写模式，等待出现 Succeed。
-Odłącz ekran, złóż go, podłącz i uruchom Auxel. Sam rozpozna program i wyświetlacz.	Unplug the screen, put it back together, plug it in and start Auxel. It detects the firmware and the display by itself.	拔下屏幕，装好外壳，重新插上并启动 Auxel。它会自动识别固件和显示屏。
+Odłącz ekran, złóż go, podłącz i uruchom Auxel. Sam rozpozna program i wyświetlacz. Nie odinstalowuj WCHISPStudio, bo Auxel użyje jego sterownika przy aktualizacjach.	Unplug the screen, put it back together, plug it in and start Auxel. It detects the firmware and the display by itself. Do not uninstall WCHISPStudio, because Auxel uses its driver for updates.	拔下屏幕，装好外壳，重新插上并启动 Auxel。它会自动识别固件和显示屏。请勿卸载 WCHISPStudio，因为 Auxel 更新固件时需要使用其驱动。
 Instrukcja ze zdjęciem	Guide with photo	图文说明
 Pobierz WCHISPStudio	Get WCHISPStudio	下载 WCHISPStudio
 Zapisz plik programu…	Save the firmware file…	保存固件文件…
@@ -588,7 +588,7 @@ Program ekranu: jeszcze nieznany, bo ekran nie jest połączony.	Screen firmware
  Jest nowszy: 	 A newer one is available: 	 有新版本：
 Własny program ekranu…	Custom screen firmware…	自定义屏幕固件…
 Sprawdź program	Check firmware	检查固件
-Auxel wgrywa program sam. Potrzebny jest tylko sterownik, który instaluje się razem z WCHISPStudio. Jeśli WCHISPStudio jest otwarte, zamknij je.	Auxel installs the firmware by itself. It only needs the driver that comes with WCHISPStudio. If WCHISPStudio is open, close it.	Auxel 可自行刷写固件，只需要随 WCHISPStudio 安装的驱动。如果 WCHISPStudio 已打开，请将其关闭。
+Auxel wgrywa program sam, ale korzysta ze sterownika z WCHISPStudio. Nie odinstalowuj WCHISPStudio, a na czas wgrywania je zamknij.	Auxel installs the firmware by itself, but it uses the driver from WCHISPStudio. Do not uninstall WCHISPStudio, and keep it closed during the update.	Auxel 可自行刷写固件，但需要使用 WCHISPStudio 的驱动。请勿卸载 WCHISPStudio，刷写时请将其关闭。
 Wgraj program numer 	Install firmware version 	刷写固件，版本 
 Gdyby to nie zadziałało	If that does not work	如果上述方法无效
 Auxel skasuje program w ekranie i wgra nowy. Zajmie to kilka sekund. Nie odłączaj wtedy ekranu.\n\nRobisz to na własne ryzyko. Zaczynamy?	Auxel will erase the firmware in the screen and install the new one. This takes a few seconds. Do not unplug the screen meanwhile.\n\nYou do this at your own risk. Start?	Auxel 将擦除屏幕中的固件并刷写新固件，需要几秒钟。期间请勿拔下屏幕。\n\n风险由您自行承担。是否开始？

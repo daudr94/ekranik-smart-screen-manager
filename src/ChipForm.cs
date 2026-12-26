@@ -41,11 +41,11 @@ namespace Auxel
             bool wait = Isp.Waiting();
             if (own || wait)
             {
-                Note(L.T("Auxel wgrywa program sam. Potrzebny jest tylko sterownik, który instaluje się razem z WCHISPStudio. Jeśli WCHISPStudio jest otwarte, zamknij je."));
+                Note(L.T("Auxel wgrywa program sam, ale korzysta ze sterownika z WCHISPStudio. Nie odinstalowuj WCHISPStudio, a na czas wgrywania je zamknij."));
                 Put(new Btn(L.T("Wgraj program numer ") + Newest, Flash) { Primary = true }, U(32)); y += U(40); Head(L.T("Gdyby to nie zadziałało"));
             }
             if (own) Note("1. " + L.T("Zapisz plik programu.") + "\n2. " + set + "\n3. " + L.T("Kliknij niżej „Przejdź w tryb wgrywania” i poczekaj na Succeed.") + "\n4. " + L.T("Odznacz automatyczne wgrywanie, odłącz ekran i podłącz go ponownie."));
-            else Note("1. " + L.T("Przeczytaj całą instrukcję ze zdjęciem płytki. Za pierwszym razem trzeba otworzyć obudowę i na sekundę dotknąć przewodem dwóch miejsc.") + "\n2. " + L.T("Zainstaluj WCHISPStudio, darmowe narzędzie producenta układu, i zapisz plik programu.") + "\n3. " + set + "\n4. " + L.T("Zamknij Auxel, wprowadź ekran w tryb wgrywania według instrukcji i poczekaj na Succeed.") + "\n5. " + L.T("Odłącz ekran, złóż go, podłącz i uruchom Auxel. Sam rozpozna program i wyświetlacz."));
+            else Note("1. " + L.T("Przeczytaj całą instrukcję ze zdjęciem płytki. Za pierwszym razem trzeba otworzyć obudowę i na sekundę dotknąć przewodem dwóch miejsc.") + "\n2. " + L.T("Zainstaluj WCHISPStudio, darmowe narzędzie producenta układu, i zapisz plik programu.") + "\n3. " + set + "\n4. " + L.T("Zamknij Auxel, wprowadź ekran w tryb wgrywania według instrukcji i poczekaj na Succeed.") + "\n5. " + L.T("Odłącz ekran, złóż go, podłącz i uruchom Auxel. Sam rozpozna program i wyświetlacz. Nie odinstalowuj WCHISPStudio, bo Auxel użyje jego sterownika przy aktualizacjach."));
             y += U(4); Put(new Btn(L.T("Instrukcja ze zdjęciem"), () => Open(Guide + (L.Code == "pl" ? "README.pl.md" : L.Code == "zh" ? "README.zh.md" : "README.md"))) { Primary = !own }, U(32), 0, U(254)); Put(new Btn(L.T("Pobierz WCHISPStudio"), () => Open(Tool)), U(32), U(262), U(254)); y += U(40);
             var save = new Btn(L.T("Zapisz plik programu…"), Save) { Enabled = own };
             if (!own) { Put(new Toggle(L.T("Sprawdziłem płytkę i robię to na własne ryzyko"), false, v => { save.Enabled = v; save.Invalidate(); }), U(30)); y += U(36); }

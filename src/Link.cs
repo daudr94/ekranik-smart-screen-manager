@@ -172,9 +172,9 @@ namespace Auxel
                         nextTry = sw.ElapsedMilliseconds + 3000;
                         if (!Open(cfg)) { wake.WaitOne(1000); continue; }
                         shown = null; sentBright = sentOri = -1; sentAsleep = false;
-                        Cmd(ON, 0);
+                        if (Unsure) { Unsure = false; doReset = true; } else Cmd(ON, 0);
                     }
-                    if (doReset) { Cmd(RESET, 0); Thread.Sleep(200); Close(); State = LinkState.Searching; Detail = L.T("Ekran się restartuje…"); nextTry = sw.ElapsedMilliseconds + 5000; continue; }
+                    if (doReset) { State = LinkState.Searching; string n = Detail; Detail = L.T("Ekran się restartuje…"); Restart(sim != null ? n : port.PortName); nextTry = sw.ElapsedMilliseconds + 3000; continue; }
                     if (asleep)
                     {
                         if (!sentAsleep) { Cmd(OFF, 0); sentAsleep = true; }
@@ -287,6 +287,34 @@ namespace Auxel
             band.Intersect(new Rectangle(0, 0, w, h)); int x0 = w, x1 = -1, y0 = h, y1 = -1;
             for (int y = band.Y; y < band.Bottom; y++) for (int x = band.X; x < band.Right; x++) if (f[y * w + x] != shown[y * w + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y; }
             return x1 < 0 ? Rectangle.Empty : Rectangle.FromLTRB(x0, y0, x1 + 1, y1 + 1);
+        }
+
+        /// Nie wiadomo, w jakim stanie jest ekran: komputer właśnie wstał albo program poprzednio nie skończył pracy sam.
+        /// Windows przy zamykaniu ucina wysyłanie w połowie obrazu, a ekran dalej ma prąd z USB i czeka na resztę pikseli.
+        public volatile bool Unsure;
+        void Restart(string name)
+        {
+            try
+            {
+                Cmd(RESET, 0); bool gone = Gone(name, 2500);
+                if (!gone && !stop && !leaving)
+                {
+                    // Polecenie mogło zostać wzięte za piksele. Same bajty 101 dokańczają urwany obraz, a pierwsza pełna szóstka po nim to restart, od którego bajtu by się nie zaczęła.
+                    var b = new byte[1920]; for (int i = 0; i < b.Length; i++) b[i] = RESET;
+                    for (int sent = 0; sent < 320 * 480 * 2 && !gone && !stop && !leaving; sent += b.Length) { Write(b, 0, b.Length); if (sent % 19200 == 0) gone = Gone(name, 0); }
+                    if (!gone) gone = Gone(name, 1500);
+                }
+                Log.Add("Restart ekranu: " + (gone ? "ekran się rozłączył i wraca" : "port nie zniknął"));
+            }
+            catch (Exception e) { Log.Add("Restart ekranu: port zamknięty (" + e.Message + ")"); } // tak wygląda ekran, który właśnie się restartuje
+            Close();
+        }
+        /// Po restarcie port na chwilę znika z systemu. To jedyny znak, że ekran przyjął polecenie, bo sam nie odpowiada.
+        bool Gone(string name, int ms)
+        {
+            var w = Stopwatch.StartNew();
+            do { if (sim == null && !SerialPort.GetPortNames().Contains(name, StringComparer.OrdinalIgnoreCase)) return true; if (ms > 0) Thread.Sleep(60); } while (w.ElapsedMilliseconds < ms && !stop && !leaving);
+            return false;
         }
 
         bool Open(string cfg)

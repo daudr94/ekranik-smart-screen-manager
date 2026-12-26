@@ -1,9 +1,9 @@
 {
-  "wersja": "2.0.1.0",
-  "plik": "Auxel-2.0.1.0.exe",
-  "sha256": "8102f76c1dbe13892799438e25ca03300b9259eb5fe779b1c6b8e0088499581c",
-  "rozmiar": 12795904,
-  "zmiany": "Aktualizacje korzystają z nowego adresu repozytorium.",
-  "zmiany_en": "Updates use the new repository address.",
-  "zmiany_zh": "更新现使用新的仓库地址。"
+  "wersja": "2.0.2.0",
+  "plik": "Auxel-2.0.2.0.exe",
+  "sha256": "e586ac7f2bd78132b6eedc6ee04d6ecee193f5b9d12c6136a0f8e09c518fd7f4",
+  "rozmiar": 12796928,
+  "zmiany": "Naprawiony czarny ekran po włączeniu komputera: Auxel sam restartuje teraz ekran przy pierwszym połączeniu.",
+  "zmiany_en": "Fixed the black screen after turning on the PC: Auxel now restarts the screen by itself on the first connection.",
+  "zmiany_zh": "修复开机后黑屏的问题：Auxel 现在会在首次连接时自动重启屏幕。"
 }

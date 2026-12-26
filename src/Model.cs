@@ -161,6 +161,16 @@ namespace Auxel
         }
         public static void Save(Settings s) { try { Write(SettingsFile, s); } catch (Exception e) { Log.Add(e); } }
 
+        /// Znak, że program sam skończył pracę z ekranem. Ważny chwilę: wystarcza na ponowne uruchomienie albo aktualizację,
+        /// a po starcie komputera go nie ma, więc ekran dostaje najpierw restart.
+        static string CleanFile { get { return System.IO.Path.Combine(Dir, "ekran-ok"); } }
+        public static void LeaveClean() { try { File.WriteAllText(CleanFile, ""); } catch (Exception e) { Log.Add(e); } }
+        public static bool TookClean()
+        {
+            try { if (!File.Exists(CleanFile)) return false; double min = (DateTime.UtcNow - File.GetLastWriteTimeUtc(CleanFile)).TotalMinutes; File.Delete(CleanFile); return min >= 0 && min < 2; }
+            catch (Exception e) { Log.Add(e); return false; }
+        }
+
         static string SetsFile { get { return System.IO.Path.Combine(Dir, "zestawy.xml"); } }
         public static SetFile LoadSets() { return Read<SetFile>(SetsFile) ?? Read<SetFile>(SetsFile + ".tmp") ?? new SetFile(); }
         public static void Save(SetFile s) { try { Write(SetsFile, s); } catch (Exception e) { Log.Add(e); } }

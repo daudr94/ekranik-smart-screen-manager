@@ -14,7 +14,7 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Auxel")]
 [assembly: AssemblyCompany("Auxel")]
 [assembly: AssemblyDescription("App for the Turing Smart Screen 3.5\"")]
-[assembly: AssemblyVersion("2.0.1.0")]
+[assembly: AssemblyVersion("2.0.2.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2", FrameworkDisplayName = ".NET Framework 4.7.2")]
 
 namespace Auxel
@@ -159,7 +159,7 @@ namespace Auxel
             }
             catch (Exception e) { Log.Add(e); }
             if (!hidden) Open(); // najpierw okno, dopiero potem ekran i czujniki
-            Log.Add("Okno gotowe"); Data.Start(); if (Cfg.HelloOn) Link.Play(Greeting(false), Cfg.HelloSec * 1000); Link.Start(); again = show; ThreadPool.QueueUserWorkItem(_ => Refresh());
+            Log.Add("Okno gotowe"); Data.Start(); Link.Unsure = !Store.TookClean(); if (Cfg.HelloOn) Link.Play(Greeting(false), Cfg.HelloSec * 1000); Link.Start(); again = show; ThreadPool.QueueUserWorkItem(_ => Refresh());
             var u = new System.Windows.Forms.Timer { Interval = 20000 }; int n = 0; u.Tick += (s, e) => { u.Interval = 60000; if (n == 1) Updater.CleanUp(); if (n++ % 720 == 0 && Cfg.AutoUpdate) CheckUpdate(false, null); }; u.Start(); // co 12 godzin
             Eyes.Seen = f => { try { ui.BeginInvoke((Action)(() => Decide(f))); } catch { } }; Application.AddMessageFilter(new Hands { Used = () => touched = clock.Elapsed.TotalSeconds });
             tray.BalloonTipClicked += (s, e) => { if (waiting != null) { var v = waiting; waiting = null; ShowUpdate(v); } };
@@ -400,7 +400,7 @@ namespace Auxel
             // ponowne uruchomienie programu przerywa pożegnanie
             if (bye) while (!Link.Left(50) && sw.ElapsedMilliseconds < 15000) { if (session ? sw.ElapsedMilliseconds > 4300 : again != null && again.WaitOne(0)) { Link.Cut(); break; } }
             if (session) { if (!bye) Link.Dispose(); Log.Add("Koniec sesji Windows, " + sw.ElapsedMilliseconds + " ms"); tray.Dispose(); ExitThread(); return; }
-            Link.Dispose(); Data.Dispose(); tray.Dispose(); ExitThread();
+            Link.Dispose(); if (Link.Left(0)) Store.LeaveClean(); Data.Dispose(); tray.Dispose(); ExitThread();
         }
 
         public static Icon AppIcon()

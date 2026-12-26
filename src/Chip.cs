@@ -163,6 +163,16 @@ namespace Auxel
         public void Relearn() { searched = false; Job(() => { drop = true; }); }
         /// Ekran znika z systemu i zgłasza się układ gotowy na nowy program. Po odłączeniu kabla wraca zwykły.
         public void Service() { Job(() => { if (!Own) return; Log.Add("Ekran przechodzi w tryb wgrywania"); try { Aux(7, 'B', 'O', 'O'); } catch { } hush = Environment.TickCount + 60000; Close(); State = LinkState.Searching; Detail = ChipText = L.T("Ekran czeka na nowy program. Aby wrócić, odłącz go i podłącz."); }); }
+        /// To samo dla wgrywania z Auxela: czeka, aż polecenie wyjdzie i port będzie zamknięty. Zwraca powód niepowodzenia albo null.
+        public string Hand()
+        {
+            var done = new ManualResetEvent(false); string why = null; if (!Own || port == null) return L.T("Ekran nie jest połączony.");
+            Job(() => { try { if (!Own) why = L.T("Ekran nie jest połączony."); else { Aux(7, 'B', 'O', 'O'); Thread.Sleep(30); } } catch (Exception e) { why = e.Message; } hush = Environment.TickCount + 180000; Close(); State = LinkState.Searching; Detail = ChipText = L.T("Wgrywam nowy program ekranu…"); done.Set(); });
+            return done.WaitOne(8000) ? why : L.T("Ekran jest zajęty i nie przyjął polecenia.");
+        }
+        /// Ile razy ekran z naszym programem się przedstawił. Po wgraniu ma przybyć nowe połączenie.
+        public int Meets { get { return meets; } }
+        public void Resume() { hush = 0; probed = false; searched = false; wake.Set(); }
         int hush; volatile bool force;
         /// Gdyby Windows pokazywał stary opis urządzenia. Fabryczny program nie zna tego pytania i je pomija.
         /// Fabryczny z pamięci mógł właśnie dostać nasz program, więc przy następnym połączeniu pytamy od nowa.

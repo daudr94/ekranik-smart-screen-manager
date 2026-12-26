@@ -108,7 +108,7 @@ namespace Auxel
 
         [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)] static extern int CM_Locate_DevNodeW(out uint node, string id, int flags);
         /// System pamięta porty odłączonych ekranów, a taki numer mógł już dostać inny sprzęt. Pytamy więc, czy to urządzenie jest teraz podłączone.
-        static bool Present(string id) { try { uint n; return CM_Locate_DevNodeW(out n, id, 0) == 0; } catch { return true; } }
+        public static bool Present(string id) { try { uint n; return CM_Locate_DevNodeW(out n, id, 0) == 0; } catch { return true; } }
         static string found = "", foundId = ""; public static string Serial = ""; string seenId = ""; static string place = ""; // gniazdo i hub, do dziennika
         public static string FindPort(out bool other)
         {

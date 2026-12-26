@@ -38,6 +38,12 @@ namespace Auxel
             }
             else Note(app.Link.ChipVer < Newest ? L.T("Możesz wgrać nowszy program, numer ") + Newest + L.T(". Obudowy nie trzeba otwierać. Ustawienia wyświetlacza Auxel rozpozna potem od nowa.") : L.T("To najnowsza wersja. Nic nie musisz robić."));
             Head(L.T("Jak wgrać")); string set = L.T("W WCHISPStudio wybierz CH55x, CH552, USB. Jako Object File1 wskaż zapisany plik i zostaw Download Cfg Pin na P3.6. Zaznacz Automatic Download When Device Connect.");
+            bool wait = Isp.Waiting();
+            if (own || wait)
+            {
+                Note(L.T("Auxel wgrywa program sam. Potrzebny jest tylko sterownik, który instaluje się razem z WCHISPStudio. Jeśli WCHISPStudio jest otwarte, zamknij je."));
+                Put(new Btn(L.T("Wgraj program numer ") + Newest, Flash) { Primary = true }, U(32)); y += U(40); Head(L.T("Gdyby to nie zadziałało"));
+            }
             if (own) Note("1. " + L.T("Zapisz plik programu.") + "\n2. " + set + "\n3. " + L.T("Kliknij niżej „Przejdź w tryb wgrywania” i poczekaj na Succeed.") + "\n4. " + L.T("Odznacz automatyczne wgrywanie, odłącz ekran i podłącz go ponownie."));
             else Note("1. " + L.T("Przeczytaj całą instrukcję ze zdjęciem płytki. Za pierwszym razem trzeba otworzyć obudowę i na sekundę dotknąć przewodem dwóch miejsc.") + "\n2. " + L.T("Zainstaluj WCHISPStudio, darmowe narzędzie producenta układu, i zapisz plik programu.") + "\n3. " + set + "\n4. " + L.T("Zamknij Auxel, wprowadź ekran w tryb wgrywania według instrukcji i poczekaj na Succeed.") + "\n5. " + L.T("Odłącz ekran, złóż go, podłącz i uruchom Auxel. Sam rozpozna program i wyświetlacz."));
             y += U(4); Put(new Btn(L.T("Instrukcja ze zdjęciem"), () => Open(Guide + (L.Code == "pl" ? "README.pl.md" : L.Code == "zh" ? "README.zh.md" : "README.md"))) { Primary = !own }, U(32), 0, U(254)); Put(new Btn(L.T("Pobierz WCHISPStudio"), () => Open(Tool)), U(32), U(262), U(254)); y += U(40);
@@ -56,6 +62,11 @@ namespace Auxel
                 try { using (var r = Assembly.GetExecutingAssembly().GetManifestResourceStream("auxel-ekran.hex")) using (var f = File.Create(d.FileName)) r.CopyTo(f); app.Link.Forget(); }
                 catch (Exception e) { Log.Add(e); MessageBox.Show(this, L.T("Nie udało się zapisać pliku: ") + e.Message, "Auxel"); }
             }
+        }
+        void Flash()
+        {
+            if (MessageBox.Show(this, L.T("Auxel skasuje program w ekranie i wgra nowy. Zajmie to kilka sekund. Nie odłączaj wtedy ekranu.\n\nRobisz to na własne ryzyko. Zaczynamy?"), "Auxel", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+            using (var f = new FlashForm(app)) f.ShowDialog(this); Close();
         }
         void Boot() { if (MessageBox.Show(this, L.T("Ekran zniknie z systemu i będzie czekał na nowy program. Aby wrócić do obecnego, odłącz go i podłącz.\n\nPrzejść w tryb wgrywania?"), "Auxel", MessageBoxButtons.YesNo) == DialogResult.Yes) app.Link.Service(); }
     }

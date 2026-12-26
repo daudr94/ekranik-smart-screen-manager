@@ -588,3 +588,39 @@ Program ekranu: jeszcze nieznany, bo ekran nie jest połączony.	Screen firmware
  Jest nowszy: 	 A newer one is available: 	 有新版本：
 Własny program ekranu…	Custom screen firmware…	自定义屏幕固件…
 Sprawdź program	Check firmware	检查固件
+Auxel wgrywa program sam. Potrzebny jest tylko sterownik, który instaluje się razem z WCHISPStudio. Jeśli WCHISPStudio jest otwarte, zamknij je.	Auxel installs the firmware by itself. It only needs the driver that comes with WCHISPStudio. If WCHISPStudio is open, close it.	Auxel 可自行刷写固件，只需要随 WCHISPStudio 安装的驱动。如果 WCHISPStudio 已打开，请将其关闭。
+Wgraj program numer 	Install firmware version 	刷写固件，版本 
+Gdyby to nie zadziałało	If that does not work	如果上述方法无效
+Auxel skasuje program w ekranie i wgra nowy. Zajmie to kilka sekund. Nie odłączaj wtedy ekranu.\n\nRobisz to na własne ryzyko. Zaczynamy?	Auxel will erase the firmware in the screen and install the new one. This takes a few seconds. Do not unplug the screen meanwhile.\n\nYou do this at your own risk. Start?	Auxel 将擦除屏幕中的固件并刷写新固件，需要几秒钟。期间请勿拔下屏幕。\n\n风险由您自行承担。是否开始？
+Ekran nie jest połączony.	The screen is not connected.	屏幕未连接。
+Wgrywam nowy program ekranu…	Installing new screen firmware…	正在刷写屏幕固件…
+Ekran jest zajęty i nie przyjął polecenia.	The screen is busy and did not take the command.	屏幕正忙，未接受命令。
+Sprawdzam plik	Checking the file	检查文件
+Przełączam ekran w tryb wgrywania	Switching the screen to update mode	让屏幕进入刷写模式
+Łączę się z układem	Connecting to the chip	连接芯片
+Sprawdzam, czy to właściwy układ	Checking that it is the right chip	确认芯片型号
+Kasuję stary program	Erasing the old firmware	擦除旧固件
+Zapisuję nowy program	Writing the new firmware	写入新固件
+Porównuję zapis z plikiem	Comparing the chip with the file	将芯片内容与文件比较
+Uruchamiam ekran	Starting the screen	启动屏幕
+Czekam, aż zgłosi się nowy program	Waiting for the new firmware to answer	等待新固件响应
+Wgrywanie programu ekranu	Installing screen firmware	刷写屏幕固件
+Spróbuj ponownie	Try again	重试
+Skopiowano	Copied	已复制
+Otwórz raport	Open report	打开报告
+Nie odłączaj ekranu i nie usypiaj komputera.	Do not unplug the screen or put the computer to sleep.	请勿拔下屏幕，也不要让电脑进入睡眠。
+Ekran nie zgłosił się po wgraniu.	The screen did not come back after the update.	刷写后屏幕没有重新连接。
+Ekran zgłasza inny numer programu: 	The screen reports a different firmware version: 	屏幕报告的固件版本不同：
+Program odpowiada, ale obraz się nie pojawił: 	The firmware answers, but there is no picture: 	固件有响应，但没有画面：
+Nowy program jest zapisany i sprawdzony. Odłącz ekran na kilka sekund i podłącz go ponownie.	The new firmware is written and verified. Unplug the screen for a few seconds and plug it back in.	新固件已写入并通过校验。请拔下屏幕几秒钟后重新插上。
+Stary program jest już skasowany, a nowy nie zapisał się do końca. Nie odłączaj ekranu i kliknij „Spróbuj ponownie”. Jeśli to nie pomoże, użyj WCHISPStudio.	The old firmware is erased and the new one was not fully written. Do not unplug the screen and press “Try again”. If that does not help, use WCHISPStudio.	旧固件已擦除，新固件尚未完整写入。请勿拔下屏幕，并点击“重试”。如果无效，请使用 WCHISPStudio。
+Niczego nie skasowano, stary program nadal jest w ekranie. Odłącz ekran i podłącz go ponownie.	Nothing was erased, the old firmware is still in the screen. Unplug the screen and plug it back in.	没有擦除任何内容，旧固件仍在屏幕中。请拔下屏幕后重新插上。
+Gotowe. W ekranie działa program numer 	Done. The screen now runs firmware version 	完成。屏幕当前运行的固件版本为 
+Rozmowa z układem się nie udała: 	Communication with the chip failed: 	与芯片通信失败：
+To nie jest CH552, tylko układ 	This is not a CH552 but chip 	这不是 CH552，而是芯片 
+Nieznana wersja trybu wgrywania: 	Unknown update mode version: 	未知的刷写模式版本：
+Ekran jest w trybie wgrywania, ale Windows nie ma do niego sterownika. Zainstaluj WCHISPStudio, sterownik jest w zestawie.	The screen is in update mode, but Windows has no driver for it. Install WCHISPStudio, which includes the driver.	屏幕已进入刷写模式，但 Windows 没有相应驱动。请安装 WCHISPStudio，其中包含驱动。
+Ekran jest w trybie wgrywania, ale używa innego sterownika: 	The screen is in update mode, but it uses a different driver: 	屏幕已进入刷写模式，但使用了其他驱动：
+Ekran jest w trybie wgrywania, ale nie da się z nim połączyć. Zamknij WCHISPStudio i spróbuj ponownie.	The screen is in update mode, but a connection is not possible. Close WCHISPStudio and try again.	屏幕已进入刷写模式，但无法连接。请关闭 WCHISPStudio 后重试。
+Brakuje biblioteki sterownika CH375DLL64.dll. Zainstaluj ponownie WCHISPStudio.	The driver library CH375DLL64.dll is missing. Install WCHISPStudio again.	缺少驱动库 CH375DLL64.dll。请重新安装 WCHISPStudio。
+Ekran nie zgłosił się w trybie wgrywania.	The screen did not appear in update mode.	屏幕没有进入刷写模式。

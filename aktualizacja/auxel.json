@@ -1,9 +1,9 @@
 {
-  "wersja": "2.2.0.0",
-  "plik": "Auxel-2.2.0.0.exe",
-  "sha256": "2a4c95f91ba57fdb68f0f591ea953bc89dbb8146bd06d6e9eeda4eb67249fb21",
-  "rozmiar": 12847616,
-  "zmiany": "Pewniejsze rozpoznawanie programu w ekranie i nowe okno: Ustawienia > Własny program ekranu, z plikiem, instrukcją i ostrzeżeniami.",
-  "zmiany_en": "More reliable detection of the screen firmware and a new window: Settings > Custom screen firmware, with the file, a guide and warnings.",
-  "zmiany_zh": "更可靠地识别屏幕固件，并新增窗口：设置 > 自定义屏幕固件，包含固件文件、说明和风险提示。"
+  "wersja": "2.3.0.0",
+  "plik": "Auxel-2.3.0.0.exe",
+  "sha256": "cea8484385e498e9be002ad43bd59574c334deba7c47a5096c241c37ca168003",
+  "rozmiar": 12873728,
+  "zmiany": "Auxel sam wgrywa nowy program ekranu: Ustawienia > Własny program ekranu. Pokazuje kroki i zapisuje raport. Na razie dla ekranów, które mają już nasz program.",
+  "zmiany_en": "Auxel can now install new screen firmware by itself: Settings > Custom screen firmware. It shows each step and saves a report. For now only for screens that already run our firmware.",
+  "zmiany_zh": "Auxel 现在可自行刷写屏幕固件：设置 > 自定义屏幕固件。它会显示每个步骤并保存报告。目前仅适用于已运行我们固件的屏幕。"
 }

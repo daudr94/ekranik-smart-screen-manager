@@ -206,7 +206,7 @@ namespace Ekranik
 
     public class ThemeCard : Ctl
     {
-        public readonly Theme Theme; public bool Active; Bitmap thumb;
+        public readonly Theme Theme; public bool Active; public string Mark = ""; Bitmap thumb;
         public ThemeCard(Theme t, int w) { Theme = t; Width = w; Height = w * 2 / 3 + Ui.U(30); Cursor = Cursors.Hand; Redraw(); }
         public void Redraw()
         {
@@ -228,7 +228,8 @@ namespace Ekranik
             var g = e.Graphics; Ui.Quality(g); int ph = Width * 2 / 3;
             Ui.Box(g, new RectangleF(0, 0, Width, ph), Ui.U(7), Active ? Ui.Acc : Over ? Ui.Hover : Ui.Field);
             if (thumb != null) g.DrawImage(thumb, (Width - thumb.Width) / 2, (ph - thumb.Height) / 2, thumb.Width, thumb.Height);
-            Ui.Text(g, Theme.Title, Ui.F(15, Active), Active ? Ui.Ink : Ui.Dim, new RectangleF(Ui.U(2), ph + Ui.U(1), Width - Ui.U(4), Ui.U(24)));
+            float mw = 0; if (Mark != "") { mw = Math.Min(Width * .6f, Renderer.Measure(g, Mark, Ui.F(13)) + Ui.U(4)); Ui.Text(g, Mark, Ui.F(13), Ui.Good, new RectangleF(Width - mw, ph + Ui.U(1), mw, Ui.U(24)), StringAlignment.Far); }
+            string name = mw > 0 ? Renderer.Fit(g, Theme.Title, Ui.F(15, Active), Width - Ui.U(8) - mw) : Theme.Title; Ui.Text(g, name, Ui.F(15, Active), Active ? Ui.Ink : Ui.Dim, new RectangleF(Ui.U(2), ph + Ui.U(1), Width - Ui.U(4) - mw, Ui.U(24)));
         }
     }
 }

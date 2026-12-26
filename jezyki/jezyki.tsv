@@ -512,8 +512,6 @@ Powitanie przy starcie	Welcome at startup	启动时显示欢迎画面
 Pożegnanie przy zamykaniu	Goodbye when closing	关闭时显示告别画面
 Czas na ekranie	Time on screen	显示时长
 Odtwórz na ekranie	Play on the screen	在屏幕上播放
-Pojawia się raz, po uruchomieniu Ekranika. Potem wraca Twój motyw.	Appears once, after Ekranik starts. Then your theme returns.	Ekranik 启动后显示一次，然后恢复您的主题。
-Pojawia się, gdy zakończysz Ekranik albo wyłączysz komputer. Windows daje programom tylko kilka sekund, więc przy wyłączaniu może trwać krócej.	Appears when you exit Ekranik or shut down the PC. Windows gives apps only a few seconds, so it may be shorter at shutdown.	退出 Ekranik 或关闭电脑时显示。Windows 只给程序几秒钟，因此关机时可能较短。
 Wygląd, napisy i czas zmienisz w głównym oknie, w folderze Start i koniec.	Change the look, texts and time in the main window, in the Start and exit folder.	可在主窗口的“启动与退出”文件夹中更改外观、文字和时长。
 WITAJ	WELCOME	欢迎
 NA RAZIE	SEE YOU	再见
@@ -521,3 +519,14 @@ System aktywny	System online	系统已就绪
 Łącze zamknięte	Link closed	连接已关闭
 EKRANIK	EKRANIK	EKRANIK
 Start i koniec	Start and exit	启动与退出
+start i koniec	start and exit	启动与退出
+start	start	启动
+koniec	exit	退出
+Mój ekran	My screen	我的画面
+Powitanie lub pożegnanie	Welcome or goodbye	欢迎或告别画面
+Na wzór powitania	Based on the welcome screen	基于欢迎画面
+Na wzór pożegnania	Based on the goodbye screen	基于告别画面
+Skopiuj do Start i koniec	Copy to Start and exit	复制到“启动与退出”
+Na start i na koniec działa po jednym motywie. Włączenie tego zastępuje poprzedni.	One theme is used at startup and one on exit. Turning this one on replaces the previous one.	启动和退出各使用一个主题。启用此主题会替换之前的主题。
+Przy wyłączaniu komputera Windows daje programom tylko kilka sekund, więc pożegnanie może trwać krócej.	When the PC shuts down, Windows gives apps only a few seconds, so the goodbye may be shorter.	关机时 Windows 只给程序几秒钟，因此告别画面可能较短。
+Obraz w tle przesyła się do 3 s, dlatego lepiej sprawdza się jednolite tło.	A background image takes up to 3 s to send, so a plain background works better.	背景图片最多需要 3 秒传输，因此纯色背景效果更好。

@@ -1,9 +1,9 @@
 {
-  "wersja": "1.27.0.0",
-  "plik": "Ekranik-1.27.0.0.exe",
-  "sha256": "36b8b19018044e9fb73a4bb17e6e0501f32e177352b52725bc2bde60f19f40f9",
-  "rozmiar": 12859392,
-  "zmiany": "Powitanie po uruchomieniu i pożegnanie przy zamykaniu programu lub komputera, w stylu neonowym z efektem zakłóceń. Wygląd, napisy i czas zmienisz w folderze Start i koniec.",
-  "zmiany_en": "A welcome screen at startup and a goodbye screen when the app or PC shuts down, in neon style with a glitch effect. Change the look, texts and time in the Start and exit folder.",
-  "zmiany_zh": "启动时显示欢迎画面，退出程序或关机时显示告别画面，霓虹风格并带故障效果。可在“启动与退出”文件夹中更改外观、文字和时长。"
+  "wersja": "1.28.0.0",
+  "plik": "Ekranik-1.28.0.0.exe",
+  "sha256": "5778a6d4318a18ae2317f119c0afd55f0dd9abcb5d40dd8576f4ab0fc7d01bd4",
+  "rozmiar": 12864000,
+  "zmiany": "Własne ekrany powitania i pożegnania: twórz je od zera, na wzór gotowych albo z dowolnego motywu i wybieraj, który pokazuje się na start, a który na koniec.",
+  "zmiany_en": "Your own welcome and goodbye screens: make them from scratch, from the ready ones or from any theme, and choose which one appears at startup and which on exit.",
+  "zmiany_zh": "自定义欢迎与告别画面：可从零创建、基于现成画面或任意主题创建，并选择启动和退出时分别显示哪一个。"
 }

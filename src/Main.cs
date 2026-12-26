@@ -14,7 +14,7 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Ekranik")]
 [assembly: AssemblyCompany("Ekranik")]
 [assembly: AssemblyDescription("App for the Turing Smart Screen 3.5\"")]
-[assembly: AssemblyVersion("1.27.0.0")]
+[assembly: AssemblyVersion("1.28.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2", FrameworkDisplayName = ".NET Framework 4.7.2")]
 
 namespace Ekranik
@@ -168,8 +168,15 @@ namespace Ekranik
         /// Motyw, który ekran pokazuje na co dzień, także gdy w oknie otwarte jest powitanie.
         Theme Home { get { return Current.Greeting ? Themes.FirstOrDefault(t => t.Id == Cfg.ThemeId && !t.Greeting) ?? Themes[0] : Current; } }
         /// Nieruszony wzór układa się tak jak motyw na ekranie: poziomo albo pionowo.
-        Theme Greeting(bool bye) { var t = Themes.First(x => x.Id == (bye ? Builtin.Bye : Builtin.Hello)); return !t.Modified && Home.Portrait != t.Portrait ? Builtin.Greet(bye, Home.Portrait) : t; }
-        public void PlayGreeting(Theme t) { Link.Play(t, (t.Id == Builtin.Bye ? Cfg.ByeSec : Cfg.HelloSec) * 1000); }
+        Theme Greeting(bool bye) { var t = Themes.First(x => x.Id == GreetId(bye)); return t.BuiltIn && !t.Modified && Home.Portrait != t.Portrait ? Builtin.Greet(t.Id == Builtin.Bye, Home.Portrait) : t; }
+        /// Wybrany motyw; gdy został usunięty albo przeniesiony, wraca domyślny.
+        public string GreetId(bool bye) { string id = bye ? Cfg.ByeId : Cfg.HelloId; return Themes.Any(t => t.Id == id && t.Greeting) ? id : bye ? Builtin.Bye : Builtin.Hello; }
+        public bool Greets(Theme t, bool bye) { return (bye ? Cfg.ByeOn : Cfg.HelloOn) && GreetId(bye) == t.Id; }
+        /// Włącza ten motyw w miejsce poprzedniego albo wyłącza powitanie (pożegnanie) w ogóle.
+        public void SetGreeting(Theme t, bool bye, bool on) { if (bye) { Cfg.ByeOn = on; if (on) Cfg.ByeId = t.Id; } else { Cfg.HelloOn = on; if (on) Cfg.HelloId = t.Id; } Store.Save(Cfg); GreetingsChanged(); }
+        public void GreetingsChanged() { if (win != null) win.GreetingsChanged(); }
+        public void PlayGreeting(Theme t) { Link.Play(t, (Greets(t, true) && !Greets(t, false) ? Cfg.ByeSec : Cfg.HelloSec) * 1000); }
+        public bool Tall { get { return Home.Portrait; } }
         void Remember() { if (!Current.Greeting) Cfg.ThemeId = Current.Id; }
         readonly System.Windows.Forms.Timer away = new System.Windows.Forms.Timer { Interval = 2000 }; bool isAway;
         /// Powitanie otwarte do edycji nie zostaje na ekranie, gdy użytkownik przejdzie do innego programu.
@@ -213,7 +220,7 @@ namespace Ekranik
         {
             Join();
             Template(false);
-            foreach (var t in Themes) if (!t.BuiltIn && !string.IsNullOrEmpty(t.Folder) && !Sets.Sets.Any(s => s.Id == t.Folder)) { t.Folder = ""; Store.Save(t); }
+            foreach (var t in Themes) if (!t.BuiltIn && !string.IsNullOrEmpty(t.Folder) && !t.Greeting && !Sets.Sets.Any(s => s.Id == t.Folder)) { t.Folder = ""; Store.Save(t); }
             bool any = false;
             foreach (var s in Sets.Sets)
             {
@@ -580,7 +587,7 @@ namespace Ekranik
 
             head = new Panel { BackColor = Ui.Side }; left = new Panel { BackColor = Ui.Side }; right = new Panel { BackColor = Ui.Side, AutoScroll = true }; list = new Panel { BackColor = Ui.Side, AutoScroll = true }; mid = new Panel { BackColor = Ui.Bg };
             Ui.DarkScroll(right); Ui.DarkScroll(list);
-            status = new Lbl("", 15) { Tint = Ui.Ink }; gear = new Btn(L.T("Ustawienia"), () => { using (var s = new SettingsForm(app)) s.ShowDialog(this); }) { Quiet = true };
+            status = new Lbl("", 15) { Tint = Ui.Ink }; gear = new Btn(L.T("Ustawienia"), () => { using (var s = new SettingsForm(app)) s.ShowDialog(this); GreetingsChanged(); }) { Quiet = true };
             lang = new Btn(L.Name(L.Code), () => { var m = new DarkMenu(); foreach (var c in L.Codes) { var k = c; m.Item(L.Name(c), () => app.SetLang(k), c == L.Code); } m.Under(lang); }) { Quiet = true, Left = true, Arrow = true }; lang.Width += U(14);
             head.Controls.AddRange(new Control[] { status, lang, gear });
             head.Paint += (s, e) => { lock (Renderer.Gdi) { Ui.Quality(e.Graphics); using (var b = new SolidBrush(statusCol)) e.Graphics.FillEllipse(b, U(20), head.Height / 2f - U(4), U(9), U(9)); } };
@@ -677,7 +684,7 @@ namespace Ekranik
                 list.Controls.Add(h); y += h.Height + U(8);
                 if (!closed) foreach (var t in ts)
                     {
-                        var c = new ThemeCard(t, w) { Active = t == T, Location = new Point(U(14), y) }; var tt = t;
+                        var c = new ThemeCard(t, w) { Active = t == T, Mark = MarkOf(t), Location = new Point(U(14), y) }; var tt = t;
                         c.MouseClick += (s, e) => { if (tt != T) { Flush(); app.Pick(tt); } if (e.Button == MouseButtons.Right) ThemeMenu(); };
                         list.Controls.Add(c); y += c.Height + U(8);
                     }
@@ -688,6 +695,8 @@ namespace Ekranik
             folder(null, "", L.T("Moje motywy"), app.Sets.MineClosed, v => app.Sets.MineClosed = v); folder(null, null, L.T("Domyślne"), app.Sets.StockClosed, v => app.Sets.StockClosed = v);
             list.ResumeLayout();
         }
+        string MarkOf(Theme t) { if (!t.Greeting) return ""; bool a = app.Greets(t, false), b = app.Greets(t, true); return a && b ? L.T("start i koniec") : a ? L.T("start") : b ? L.T("koniec") : ""; }
+        public void GreetingsChanged() { foreach (var c in list.Controls.OfType<ThemeCard>()) { c.Mark = MarkOf(c.Theme); c.Invalidate(); } if (T.Greeting && canvas.Sel == null) BuildProps(); }
         public void ThemeChanged()
         {
             Flush(); back.Clear(); fwd.Clear(); canvas.Theme = T; canvas.Sel = null;
@@ -715,13 +724,24 @@ namespace Ekranik
         {
             var m = new DarkMenu();
             m.Item(L.T("Pusty, poziomy"), () => AddTheme(new Theme { Id = Store.NewId(), Name = L.T("Mój motyw") })); m.Item(L.T("Pusty, pionowy"), () => AddTheme(new Theme { Id = Store.NewId(), Name = L.T("Mój motyw"), Portrait = true }));
-            m.Item(L.T("Kopia bieżącego motywu"), Duplicate); m.Items.Add(new ToolStripSeparator());
+            m.Item(L.T("Kopia bieżącego motywu"), Duplicate);
+            var g = m.Item(L.T("Powitanie lub pożegnanie"), null); Action<string, Func<Theme>> add = (name, make) => m.Item(name, () => { var t = make(); t.Id = Store.NewId(); t.Name = L.T("Mój ekran"); t.BuiltIn = false; ToGreetings(t); }, false, g);
+            add(L.T("Pusty, poziomy"), () => new Theme { Back = "#000000" }); add(L.T("Pusty, pionowy"), () => new Theme { Back = "#000000", Portrait = true }); add(L.T("Na wzór powitania"), () => Builtin.Greet(false, app.Tall)); add(L.T("Na wzór pożegnania"), () => Builtin.Greet(true, app.Tall));
+            m.Items.Add(new ToolStripSeparator());
             m.Item(L.T("Gotowy zestaw: praca, muzyka, granie"), () => EditSet(app.NewSet(1))); m.Item(L.T("Gotowy zestaw: Neonowe miasto"), () => EditSet(app.Twin(app.Sets.Sets.First(x => x.IsTemplate)))); m.Item(L.T("Nowy zestaw"), () => EditSet(app.NewSet(0))); m.Show(newBtn, new Point(0, -m.PreferredSize.Height - 4));
         }
-        void Duplicate() { var t = T.Copy(); t.Id = Store.NewId(); t.Name = T.Title + L.T(" (kopia)"); t.Stock = ""; t.Folder = ""; t.BuiltIn = false; t.Touched = true; AddTheme(t); }
+        Theme Twin() { var t = T.Copy(); t.Id = Store.NewId(); t.Name = T.Title + L.T(" (kopia)"); t.Stock = ""; t.Folder = ""; t.BuiltIn = false; t.Touched = true; return t; }
+        void Duplicate() { var t = Twin(); if (T.Greeting) ToGreetings(t); else AddTheme(t); }
+        void ToGreetings(Theme t) { t.Folder = App.GreetFolder; t.Touched = true; if (app.Sets.GreetClosed) { app.Sets.GreetClosed = false; Store.Save(app.Sets); } AddTheme(t); }
         void ThemeMenu()
         {
-            var m = new DarkMenu(); m.Item(string.IsNullOrEmpty(App.FolderOf(T)) ? L.T("Powiel motyw") : L.T("Skopiuj do Moich motywów"), Duplicate);
+            var m = new DarkMenu(); m.Item(T.Greeting || string.IsNullOrEmpty(App.FolderOf(T)) ? L.T("Powiel motyw") : L.T("Skopiuj do Moich motywów"), Duplicate);
+            if (T.Greeting)
+            {
+                var t = T; m.Item(L.T("Pokazuj przy starcie"), () => app.SetGreeting(t, false, !app.Greets(t, false)), app.Greets(t, false)); m.Item(L.T("Pokazuj przy zamykaniu"), () => app.SetGreeting(t, true, !app.Greets(t, true)), app.Greets(t, true));
+                m.Item(L.T("Skopiuj do Moich motywów"), () => AddTheme(Twin()));
+            }
+            else m.Item(L.T("Skopiuj do Start i koniec"), () => ToGreetings(Twin()));
             if (app.Sets.Sets.Count > 0)
             {
                 var sub = m.Item(L.T("Skopiuj do zestawu"), null); var now = T;
@@ -729,7 +749,7 @@ namespace Ekranik
                 if (sub.DropDownItems.Count == 0) m.Items.Remove(sub);
             }
             m.Item(L.T("Zapisz motyw do pliku…"), () => { using (var d = new SaveFileDialog { Filter = L.T("Motyw Ekranika|*.ekranik"), FileName = string.Concat(T.Title.Split(Path.GetInvalidFileNameChars())) + ".ekranik" }) if (d.ShowDialog(this) == DialogResult.OK) try { Store.Export(T, d.FileName); } catch (Exception e) { Say(L.T("Nie udało się zapisać pliku.\n") + e.Message); } });
-            m.Item(L.T("Wczytaj motyw z pliku…"), () => { using (var d = new OpenFileDialog { Filter = L.T("Motyw Ekranika|*.ekranik") }) if (d.ShowDialog(this) == DialogResult.OK) { var t = Store.Import(d.FileName); if (t == null) Say(L.T("Ten plik nie jest motywem Ekranika.")); else AddTheme(t); } });
+            m.Item(L.T("Wczytaj motyw z pliku…"), () => { using (var d = new OpenFileDialog { Filter = L.T("Motyw Ekranika|*.ekranik") }) if (d.ShowDialog(this) == DialogResult.OK) { var t = Store.Import(d.FileName); if (t == null) Say(L.T("Ten plik nie jest motywem Ekranika.")); else if (T.Greeting) ToGreetings(t); else AddTheme(t); } });
             m.Items.Add(new ToolStripSeparator());
             var del = m.Item(L.T("Usuń motyw"), () =>
             {
@@ -894,12 +914,16 @@ namespace Ekranik
         }
         void GreetProps()
         {
-            bool bye = T.Id == Builtin.Bye; var c = app.Cfg; Title(T.Title);
-            Row(U(30), new Toggle(bye ? L.T("Pokazuj przy zamykaniu") : L.T("Pokazuj przy starcie"), bye ? c.ByeOn : c.HelloOn, v => { if (bye) c.ByeOn = v; else c.HelloOn = v; Store.Save(c); }));
-            Func<int, string> say = v => L.T("Czas na ekranie") + ": " + v + L.T(" s"); int now = bye ? c.ByeSec : c.HelloSec; py += U(4); var l = new Lbl(say(now), 14); Row(U(18), l); py -= U(6);
-            Row(U(26), new Slider(2, 10, Math.Max(2, Math.Min(10, now)), v => { l.Text = say(v); if (bye) c.ByeSec = v; else c.HelloSec = v; }) { Done = v => Store.Save(c) });
-            var tt = T; Row(U(32), new Btn(L.T("Odtwórz na ekranie"), () => { Flush(); app.PlayGreeting(tt); }) { Primary = true });
-            Note(bye ? L.T("Pojawia się, gdy zakończysz Ekranik albo wyłączysz komputer. Windows daje programom tylko kilka sekund, więc przy wyłączaniu może trwać krócej.") : L.T("Pojawia się raz, po uruchomieniu Ekranika. Potem wraca Twój motyw."));
+            var tt = T; var c = app.Cfg; Title(L.T("Start i koniec"));
+            foreach (bool bye in new[] { false, true })
+            {
+                bool k = bye, on = app.Greets(tt, k); Row(U(30), new Toggle(k ? L.T("Pokazuj przy zamykaniu") : L.T("Pokazuj przy starcie"), on, v => BeginInvokeSafe(() => app.SetGreeting(tt, k, v)))); if (!on) continue;
+                Func<int, string> say = v => L.T("Czas na ekranie") + ": " + v + L.T(" s"); int now = Math.Max(2, Math.Min(10, k ? c.ByeSec : c.HelloSec)); py -= U(2); var l = new Lbl(say(now), 14); Row(U(18), l); py -= U(6);
+                Row(U(26), new Slider(2, 10, now, v => { l.Text = say(v); if (k) c.ByeSec = v; else c.HelloSec = v; }) { Done = v => Store.Save(c) });
+            }
+            Row(U(32), new Btn(L.T("Odtwórz na ekranie"), () => { Flush(); app.PlayGreeting(tt); }) { Primary = true });
+            Note(L.T("Na start i na koniec działa po jednym motywie. Włączenie tego zastępuje poprzedni."));
+            if (app.Greets(tt, true)) Note(L.T("Przy wyłączaniu komputera Windows daje programom tylko kilka sekund, więc pożegnanie może trwać krócej.") + (T.BackImage != "" ? " " + L.T("Obraz w tle przesyła się do 3 s, dlatego lepiej sprawdza się jednolite tło.") : ""));
         }
         void Turn(bool p)
         {

@@ -20,7 +20,7 @@ namespace Auxel
             if (simIn == null) simIn = new System.IO.FileStream(Detail, System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.ReadWrite, 1); return simIn.Read(b, off, n);
         }
         /// Odpowiedź ma nagłówek 'A','X',numer,długość.
-        int askMs = 2500; bool probed, mine;
+        int askMs = 2500; bool probed, mine; int meets;
         byte[] Ask(int sub, int a = 0, int b = 0, int c = 0)
         {
             if (port != null && sim == null) { port.DiscardInBuffer(); port.ReadTimeout = askMs; }
@@ -42,7 +42,7 @@ namespace Auxel
             }
             if (rev != "A001") { ChipText = L.T("Program ekranu: fabryczny."); return; }
             Own = true; var v = Ask(1); if (v.Length < 2) throw new System.IO.IOException(L.T("Ekran nie odpowiada."));
-            Log.Add("Program ekranu: Auxel " + v[0] + (v[1] != 0 ? "" : ", wyświetlacz jeszcze nieznany"));
+            Log.Add("Program ekranu: Auxel " + v[0] + (v[1] != 0 ? "" : ", wyświetlacz jeszcze nieznany") + (v.Length < 6 ? "" : ", powód startu: " + new[] { "polecenie", "zasilanie", "strażnik", "nóżka RST" }[v[5] >> 4 & 3]) + ", połączenie nr " + ++meets);
             cfg = new byte[CFG]; for (int i = 0; i < CFG; i += 16) Array.Copy(Ask(9, i), 0, cfg, i, 16);
             if (v[1] == 0 && !searched) { searched = true; Learn(); v = Ask(1); }
             Fast = v[1] != 0; ChipText = L.T("Program ekranu: Auxel ") + v[0] + (Fast ? "." : L.T(", nie rozpoznał wyświetlacza."));

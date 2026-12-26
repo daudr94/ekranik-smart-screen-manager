@@ -68,7 +68,7 @@ namespace Auxel
         static IEnumerable<string> Kept()
         {
             foreach (var n in new[] { "ustawienia.xml", "zestawy.xml" }) { string f = Path.Combine(Store.Dir, n); if (File.Exists(f)) yield return f; }
-            foreach (var d in new[] { "motywy", "obrazy" }) { string p = Path.Combine(Store.Dir, d); if (Directory.Exists(p)) foreach (var f in Directory.GetFiles(p)) if (!f.EndsWith(".tmp")) yield return f; }
+            foreach (var d in new[] { "motywy", "obrazy", "klocki" }) { string p = Path.Combine(Store.Dir, d); if (Directory.Exists(p)) foreach (var f in Directory.GetFiles(p)) if (!f.EndsWith(".tmp")) yield return f; }
         }
         /// Sprawdza całą kopię, zanim cokolwiek ruszy, a dotychczasowe pliki odkłada obok. Potem program musi wystartować od nowa.
         public static bool LoadBackup(string file)
@@ -76,7 +76,7 @@ namespace Auxel
             var got = new Dictionary<string, byte[]>(); long all = 0;
             using (var z = ZipFile.OpenRead(file)) foreach (var e in z.Entries)
                 {
-                    if (e.Name == "") continue; var m = System.Text.RegularExpressions.Regex.Match(e.FullName, @"^(?:(ustawienia|zestawy)\.xml|(motywy)/[^/\\:]+\.xml|(obrazy)/[0-9a-f]{16}\.(?:png|jpg|jpeg|bmp|gif))$"); if (!m.Success || e.FullName.Contains("..")) continue; // tylko nasze pliki
+                    if (e.Name == "") continue; var m = System.Text.RegularExpressions.Regex.Match(e.FullName, @"^(?:(ustawienia|zestawy)\.xml|(motywy|klocki)/[^/\\:]+\.xml|(obrazy)/[0-9a-f]{16}\.(?:png|jpg|jpeg|bmp|gif))$"); if (!m.Success || e.FullName.Contains("..")) continue; // tylko nasze pliki
                     if ((all += e.Length) > 300L << 20) return false; using (var s = e.Open()) using (var b = new MemoryStream()) { s.CopyTo(b); got[e.FullName] = b.ToArray(); }
                 }
             byte[] cfg; if (!got.TryGetValue("ustawienia.xml", out cfg)) return false; Settings n; try { n = (Settings)new XmlSerializer(typeof(Settings)).Deserialize(new MemoryStream(cfg)); } catch { return false; } if (n == null) return false;
@@ -86,6 +86,8 @@ namespace Auxel
             Log.Add("Wczytano kopię, poprzednie pliki: " + old); return true;
         }
 
+        /// Wszystkie motywy zestawu dostają orientację tego motywu.
+        public void TurnSet(Theme from) { foreach (var t in InFolder(FolderOf(from))) if (t.Portrait != from.Portrait) { Arrange.Turn(t, from.Portrait); t.Touched = true; Store.Save(t); } SetsChanged(); }
         /// Przenosi ruch siatki z tego motywu na pozostałe motywy zestawu.
         public void FloorInSet(Theme from)
         {

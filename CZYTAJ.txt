@@ -15,7 +15,7 @@ PIERWSZE URUCHOMIENIE
 EDYTOR
 - Kliknij element na podglądzie, żeby go zaznaczyć. Przeciągnij, żeby przesunąć.
 - Białe kropki zmieniają rozmiar. Z wciśniętym Alt element zachowuje proporcje, razem z wielkością czcionki. Ctrl w trakcie przeciągania wyłącza przyciąganie do linii.
-- Kilka elementów: Ctrl i kliknięcie albo ramka przeciągnięta po pustym miejscu. Ctrl+G grupuje, Ctrl+Shift+G rozgrupowuje, Ctrl+A zaznacza wszystko. Dwuklik wybiera jeden element z grupy.
+- Kilka elementów: Ctrl i kliknięcie albo ramka przeciągnięta po pustym miejscu. Ctrl+G łączy w klocek, Ctrl+Shift+G rozdziela, Ctrl+A zaznacza wszystko. Dwuklik wybiera jeden element z klocka.
 - Zestawy: Nowy motyw > Gotowy zestaw. Lista jest sprawdzana od góry, pierwszy pasujący motyw trafia na ekran. Kilka motywów w jednej pozycji zmienia się co wybrany czas.
 - Gram w grę: gry ze Steama, Epic Games, GOG, Ubisoft i Xbox są rozpoznawane same. W warunku Wybrane programy zaznaczysz naraz dowolne gry i programy, także te, które teraz nie działają.
 - FPS: dodaj Wartość i wybierz odczyt z grupy Gry: ze wszystkimi klatkami albo bez wygenerowanych (DLSS, FSR, XeSS, AFMF). Jeśli widać kreskę, zajrzyj do Ustawień, do kategorii Odczyty i jednostki.
@@ -27,7 +27,11 @@ EDYTOR
 - W napisach i wiadomościach działają kolorowe emoji. W polu tekstowym wstawisz je klawiszami Windows i kropka.
 - Strzałki przesuwają o 1 piksel, z klawiszem Shift o 10. Delete usuwa.
 - Ctrl+C, Ctrl+X i Ctrl+V kopiują, wycinają i wklejają elementy, także do innego motywu. Ctrl+Shift+C i Ctrl+Shift+V przenoszą sam wygląd.
-- Ruch: po kliknięciu elementu rozwiń po prawej część Ruch. Wejście całego motywu ustawisz, gdy nic nie jest zaznaczone.
+- Panel po prawej ma cztery zakładki. Element: Treść, Wygląd, Ruch, Układ. Cały motyw: Motyw, Kolory, Ruch, Elementy.
+- Kolory: zmiana koloru w palecie motywu przemalowuje wszystko, co go używa. Element może też mieć własny kolor.
+- Gotowe klocki: przycisk pod podglądem. Własny klocek zapiszesz w zakładce Układ po zaznaczeniu kilku elementów.
+- Kreator motywu: Nowy motyw > Kreator motywu.
+- Poziomo i pionowo: motyw pamięta oba układy osobno. "Ułóż ten układ od nowa" cofa zmiany tylko w bieżącym.
 - Kiedy widać: element może pokazywać się tylko podczas gry, przy muzyce albo gdy odczyt przekroczy próg.
 - Zapis motywu lub zestawu do pliku zabiera też użyte obrazki. Folder ze zdjęciami nie jest dołączany.
 - Widmo dźwięku pokazuje to, co gra na głośnikach. Nic nie jest nagrywane.

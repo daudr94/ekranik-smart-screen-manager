@@ -147,18 +147,18 @@ namespace Auxel
     /// Liczba: wpisywanie, strzałki, kółko myszy.
     public class NumField : Field
     {
-        readonly string label; int min, max; readonly Action<int> act; int val;
+        readonly string label; int min, max; Action<int> act; int val; public bool After; /* jednostka za liczbą */ public Action<int> Act { set { act = value; } }
         public NumField(string lab, int v, int mn, int mx, Action<int> a) : base(v.ToString(), null)
         {
             label = lab; min = mn; max = mx; act = a; val = v; Box.TextAlign = HorizontalAlignment.Right;
-            Changed = s => { int x; if (int.TryParse(s, out x) && x >= min && x <= max && x != val) { val = x; act(x); } };
+            Changed = s => { int x; if (int.TryParse(s, out x) && x >= min && x <= max && x != val) { val = x; if (act != null) act(x); } };
             Box.KeyDown += (s, e) => { if (e.KeyCode == Keys.Up) Step(1, e); if (e.KeyCode == Keys.Down) Step(-1, e); };
             Box.LostFocus += (s, e) => Put(val.ToString());
         }
         void Step(int d, KeyEventArgs e) { e.Handled = true; Show(Math.Max(min, Math.Min(max, val + (e.Shift ? 10 * d : d))), true); }
-        public void Show(int v, bool fire = false) { if (v == val && !fire) { return; } bool ch = v != val; val = v; Put(v.ToString()); if (fire && ch) act(v); }
-        protected override void OnLayout(LayoutEventArgs e) { base.OnLayout(e); int l = Ui.TextW(label ?? "", Ui.F(14)) + Ui.U(16); Box.SetBounds(l, Box.Top, Math.Max(10, Width - l - Ui.U(9)), Box.Height); }
-        protected override void OnPaint(PaintEventArgs e) { base.OnPaint(e); Ui.Text(e.Graphics, label, Ui.F(14), Ui.Dim, new RectangleF(Ui.U(9), 0, Width, Height)); }
+        public void Show(int v, bool fire = false) { if (v == val && !fire) { return; } bool ch = v != val; val = v; Put(v.ToString()); if (fire && ch && act != null) act(v); }
+        protected override void OnLayout(LayoutEventArgs e) { base.OnLayout(e); int l = Ui.TextW(label ?? "", Ui.F(14)) + Ui.U(16); if (After) { l = string.IsNullOrEmpty(label) ? 0 : l - Ui.U(8); Box.SetBounds(Ui.U(6), Box.Top, Math.Max(10, Width - Ui.U(14) - l), Box.Height); return; } Box.SetBounds(l, Box.Top, Math.Max(10, Width - l - Ui.U(9)), Box.Height); }
+        protected override void OnPaint(PaintEventArgs e) { base.OnPaint(e); if (After) Ui.Text(e.Graphics, label, Ui.F(14), Ui.Dim, new RectangleF(0, 0, Width - Ui.U(8), Height), StringAlignment.Far); else Ui.Text(e.Graphics, label, Ui.F(14), Ui.Dim, new RectangleF(Ui.U(9), 0, Width, Height)); }
     }
 
     public class DarkMenu : ContextMenuStrip

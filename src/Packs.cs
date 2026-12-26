@@ -25,10 +25,16 @@ namespace Auxel
 
         public static List<Theme> More()
         {
-            return new List<Theme> { Szklo(), SzkloGra(), SzkloMuzyka(), SzkloPogoda(), SzkloWiadomosc(), SzkloNoc(), Term(), TermGra(), TermMuzyka(), TermPogoda(), TermWiadomosc(), TermNoc(), Fala(), FalaGra(), FalaMuzyka(), FalaPogoda(), FalaWiadomosc(), FalaNoc(), Zegary(), ZegaryGra(), ZegaryMuzyka(), ZegaryPogoda(), ZegaryWiadomosc(), ZegaryNoc() };
+            var l = new List<Theme> { Szklo(), SzkloGra(), SzkloMuzyka(), SzkloPogoda(), SzkloWiadomosc(), SzkloNoc(), Term(), TermGra(), TermMuzyka(), TermPogoda(), TermWiadomosc(), TermNoc(), Fala(), FalaGra(), FalaMuzyka(), FalaPogoda(), FalaWiadomosc(), FalaNoc(), Zegary(), ZegaryGra(), ZegaryMuzyka(), ZegaryPogoda(), ZegaryWiadomosc(), ZegaryNoc() }; foreach (var t in l) Whole(t); return l;
+        }
+        /// Karta razem z tym, co na niej leży, jest jednym klockiem.
+        static void Whole(Theme t)
+        {
+            if (t.Family != 1 && t.Family != 3) return; var l = t.Items.Where(e => !e.Locked).ToList(); if (!l.Any(e => e.Group != 0)) return; int g = 0;
+            foreach (var b in Arrange.Blocks(l)) { g++; bool card = b.Items.Any(e => e.Kind == Kind.Panel); foreach (var e in b.Items) e.Group = card && b.Items.Count > 1 ? g : 0; }
         }
         /// Świeży egzemplarz gotowego motywu.
-        public static Theme Find(string id) { return string.IsNullOrEmpty(id) ? null : All().FirstOrDefault(t => t.Id == id) ?? More().FirstOrDefault(t => t.Id == id); }
+        public static Theme Find(string id) { var r = string.IsNullOrEmpty(id) ? null : All().FirstOrDefault(t => t.Id == id) ?? More().FirstOrDefault(t => t.Id == id); if (r != null) Roles.Ready(r); return r; }
 
         static Element With(Element e, Action<Element> a) { a(e); return e; }
         static Element Spec(int x, int y, int w, int h, int n, int style, string col, string back) { return new Element { Kind = Kind.Spectrum, X = x, Y = y, W = w, H = h, Segments = n, Style = style, Color = col, Color2 = back }; }

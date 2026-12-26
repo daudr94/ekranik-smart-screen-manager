@@ -948,3 +948,143 @@ Kopia Auxela|*.zip	Auxel backup|*.zip	Auxel 备份|*.zip
 Płynąca siatka w tle	Moving background grid	流动的背景网格
 Tak samo w całym zestawie	Apply to the whole set	应用到整个套装
 Siatka zajmuje dużo łącza. Bez jej ruchu widmo dźwięku jest płynniejsze.	The grid uses a lot of the connection. The audio spectrum is smoother without its motion.	网格占用大量传输带宽。关闭其动画后，音频频谱会更流畅。
+Inny kolor…	Other colour…	其他颜色…
+Własny	Custom	自定义
+Linia	Line	直线
+Koło	Circle	圆形
+Kształt	Shape	形状
+Zaznaczono: 	Selected: 	已选：
+Klocek	Block	组件
+Zmiany dotyczą wszystkich naraz	Changes apply to all of them	更改会应用到全部所选
+Elementów: 	Elements: 	元素数：
+Cały motyw	Whole theme	整个主题
+Odczyty	Readings	读数
+Układ	Layout	布局
+Elementy	Elements	元素
+Motyw pamięta osobno oba układy, więc zmiany w jednym nie psują drugiego.	The theme keeps both layouts separately, so changes in one do not affect the other.	主题分别保存两种布局，修改其中一种不会影响另一种。
+Ułóż ten układ od nowa	Arrange this layout again	重新排列此布局
+Obraz w tle	Background picture	背景图片
+Paleta motywu	Theme palette	主题配色
+Zmiana koloru tutaj przemaluje wszystko, co go używa.	Changing a colour here repaints everything that uses it.	在此更改颜色会更新所有使用它的元素。
+Przejście koloru w tle	Background gradient	背景渐变
+Gotowe palety	Ready-made palettes	现成配色
+Usuń paletę	Delete palette	删除配色
+Zapisz obecną paletę…	Save current palette…	保存当前配色…
+Nazwa palety	Palette name	配色名称
+Własną paletę usuniesz prawym przyciskiem myszy.	Right-click your own palette to delete it.	右键点击自己的配色可将其删除。
+Elementy motywu	Theme elements	主题元素
+Kliknij nazwę, żeby zaznaczyć. Oko ukrywa element na ekranie, kłódka chroni przed przesunięciem. Wyżej na liście znaczy bliżej wierzchu.	Click a name to select it. The eye hides an element on the screen, the lock stops it from being moved. Higher on the list means closer to the top.	点击名称即可选择。眼睛图标可在屏幕上隐藏元素，锁图标可防止移动。列表中越靠上，图层越高。
+Motyw jest pusty. Dodaj element albo gotowy klocek przyciskami pod podglądem.	The theme is empty. Add an element or a ready-made block with the buttons below the preview.	主题为空。使用预览下方的按钮添加元素或现成组件。
+Tekst	Text	文字
+Dodatkowe linie	Extra lines	附加线条
+Pokazuje ostatnie	Shows the last	显示最近
+Dźwięk	Sound	声音
+Ostrzeżenie	Warning	警告
+Dodatkowo	Extra effect	附加效果
+Kształt niczego nie odczytuje. Wygląd ustawisz w zakładce Wygląd.	A shape shows no reading. Set its look on the Style tab.	形状不显示读数。可在“样式”选项卡中设置外观。
+Ten element sam wie, co pokazać. Wygląd ustawisz w zakładce Wygląd.	This element knows what to show. Set its look on the Style tab.	此元素会自动显示内容。可在“样式”选项卡中设置外观。
+Kolor linii	Line colour	线条颜色
+Rodzaj	Type	类型
+Wygląd widma	Spectrum style	频谱样式
+Pismo	Lettering	文字样式
+Podział na części (0 = ciągły)	Segments (0 = continuous)	分段数（0 = 连续）
+Kółko z liczbą	Number badge	数字徽标
+Kolor z okładki utworu	Colour from album cover	取自专辑封面的颜色
+Nie	No	否
+Płytki pod cyframi	Digit tiles	数字底牌
+Kolor cienia	Shadow colour	阴影颜色
+Kolor obrysu	Outline colour	描边颜色
+Przezroczystość	Transparency	透明度
+Rogi	Corners	边角
+Proste	Square	直角
+Okrągłe	Rounded	圆角
+Ścięte	Cut	切角
+Przejście kolorów	Gradient	渐变
+Kolor w środku	Middle colour	中间色
+Zmiana wartości	Value change	数值变化
+Efekt napisu	Text effect	文字效果
+Ciągły ruch	Continuous motion	持续动态
+Poniżej wartości	Below value	低于
+Ukryj na ekranie	Hide on the screen	在屏幕上隐藏
+Element	Element	元素
+Nazwa na liście	Name on the list	列表中的名称
+Cały klocek	Whole block	整个组件
+Wyjmij z klocka	Take out of block	移出组件
+Warstwa	Layer	图层
+Wyżej	Up	上移
+Niżej	Down	下移
+Kolory użyte w zaznaczeniu. Zmiana obejmie wszystkie miejsca, w których dany kolor występuje.	Colours used in the selection. A change applies everywhere that colour appears in it.	所选内容使用的颜色。更改会应用到所选内容中该颜色出现的所有位置。
+tło	background	背景
+Różne	Mixed	多种
+Mniejsze napisy	Smaller text	缩小文字
+Większe napisy	Larger text	放大文字
+Krycie elementów	Opacity	不透明度
+W zaznaczeniu nie ma żadnych odczytów.	The selection has no readings.	所选内容没有读数。
+Podzespół	Component	硬件
+Zmienia wszystkie odczyty i podpis naraz.	Changes all readings and the label at once.	同时更改所有读数和标签。
+Wejście elementów	Entrance	入场动画
+Rozdziel na elementy	Split into elements	拆分为元素
+Połącz w klocek	Join into a block	合并为组件
+Zapisz jako klocek…	Save as block…	保存为组件…
+Dwuklik na podglądzie wybiera jeden element z klocka.	Double-click in the preview selects one element of the block.	在预览中双击可选择组件中的单个元素。
+Klocek przesuwa się i skaluje w całości. Zapisany dodasz potem do każdego motywu.	A block moves and scales as a whole. Once saved, you can add it to any theme.	组件会整体移动和缩放。保存后可添加到任何主题。
+Nazwa klocka	Block name	组件名称
+Mój klocek	My block	我的组件
+Zapisano. Klocek znajdziesz w Gotowych klockach, w dziale Moje klocki.	Saved. You will find the block in Ready-made blocks, under My blocks.	已保存。可在“现成组件”的“我的组件”中找到。
+Gotowe klocki	Ready-made blocks	现成组件
+Gotowe klocki…	Ready-made blocks…	现成组件…
+Wczytaj z pliku…	Load from file…	从文件加载…
+Ten plik nie jest klockiem Auxela.	This file is not an Auxel block.	此文件不是 Auxel 组件。
+Zaznacz elementy w edytorze i wybierz „Zapisz jako klocek”. Prawy przycisk na klocku: zapis do pliku i usuwanie.	Select elements in the editor and choose “Save as block”. Right-click a block to save it to a file or delete it.	在编辑器中选择元素并点击“保存为组件”。右键点击组件可保存到文件或删除。
+Tło trafia pod Twoje elementy i jest zablokowane. Odblokujesz je na liście elementów motywu.	The background goes under your elements and is locked. Unlock it on the theme's element list.	背景会放在您的元素下方并锁定。可在主题的元素列表中解锁。
+Kliknij klocek, żeby dodać go do motywu. Przejmie jego kolory, a każdą część zmienisz osobno.	Click a block to add it to the theme. It takes on the theme's colours, and you can change every part of it.	点击组件即可添加到主题。它会采用主题的颜色，每个部分都可单独修改。
+Dodaj do motywu	Add to theme	添加到主题
+Zapisz do pliku…	Save to file…	保存到文件…
+Usuń klocek	Delete block	删除组件
+Usunąć klocek? Motywy, w których już jest, zostaną bez zmian.	Delete the block? Themes that already contain it will not change.	删除此组件？已包含它的主题不会改变。
+Kreator motywu	Theme wizard	主题向导
+Kreator motywu…	Theme wizard…	主题向导…
+Wybierz styl	Choose a style	选择风格
+Co ma pokazywać	What to show	显示内容
+Utwórz motyw	Create theme	创建主题
+Wybierz przynajmniej jedną rzecz albo zacznij od samego tła.	Choose at least one item, or start with just the background.	请至少选择一项，或仅从背景开始。
+To dużo jak na taki mały ekran. Najczytelniej jest z 3–6 rzeczami.	That is a lot for such a small screen. It reads best with 3–6 items.	对这样的小屏幕来说内容过多。3–6 项最清晰。
+To tylko punkt wyjścia. Potem przesuniesz i zmienisz wszystko w edytorze.	This is only a starting point. You can move and change everything in the editor afterwards.	这只是起点，之后可在编辑器中移动和修改所有内容。
+Liczba	Number	数字
+Czas i pogoda	Time and weather	时间与天气
+Zegar cyfrowy	Digital clock	数字时钟
+Zegar ze wskazówkami	Analogue clock	指针时钟
+Data	Date	日期
+Odliczanie	Countdown	倒计时
+Temperatura na dworze	Outdoor temperature	室外温度
+Tekst i obraz	Text and picture	文字与图片
+Drugi	Second	次色
+Trzeci	Third	第三色
+Opis	Label	说明文字
+Tło na dole	Background, bottom	底部背景
+Płyta	Card	卡片
+Podzespoły	Hardware	硬件
+Tła i ozdoby	Backgrounds and decor	背景与装饰
+Moje klocki	My blocks	我的组件
+Prosty	Simple	简约
+Zegar z datą	Clock with date	时钟与日期
+Zegar klapkowy	Flip clock	翻牌时钟
+Pogoda teraz	Weather now	当前天气
+Prognoza na 3 dni	3-day forecast	三天预报
+Duży odczyt karty	Large graphics reading	大号显卡读数
+Pierścień z temperaturą	Ring with temperature	带温度的圆环
+Pobieranie i wysyłanie	Download and upload	下载与上传
+Lista odczytów	List of readings	读数列表
+Wykres z podpisem	Chart with label	带标签的图表
+Dwie linie na wykresie	Two-line chart	双线图表
+Łuk z temperaturą	Arc with temperature	带温度的弧形
+Pasek odczytów	Row of readings	读数条
+Trzy aplikacje	Three apps	三个应用
+Zachód słońca i siatka	Sunset and grid	日落与网格
+Płynąca siatka	Moving grid	流动网格
+Ramka i linie kineskopu	Frame and CRT lines	边框与显像管扫描线
+Kolorowe światła	Coloured lights	彩色光斑
+Szklana karta	Glass card	玻璃卡片
+Neon	Neon	霓虹
+Klocek Auxela|*.auxelpart	Auxel block|*.auxelpart	Auxel 组件|*.auxelpart
+Obróć tak cały zestaw	Turn the whole set this way	整个套装使用此方向

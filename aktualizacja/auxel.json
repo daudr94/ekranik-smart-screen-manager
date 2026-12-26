@@ -1,9 +1,9 @@
 {
-  "wersja": "3.0.1.0",
-  "plik": "Auxel-3.0.1.0.exe",
-  "sha256": "0d0cf50b8ee4a8276f7682258415f011a5e846d6da6a881f610b5a8cc4babeef",
-  "rozmiar": 13069312,
-  "zmiany": "Pasek i pierścień postępu utworu znowu idą równo z muzyką. W motywach Synthwave wyłączysz płynącą siatkę, w jednym motywie albo w całym zestawie. W Synthwave: muzyka siatka domyślnie stoi, więc widmo dźwięku jest płynniejsze.",
-  "zmiany_en": "The song progress bar and ring follow the music again. In Synthwave themes you can turn off the moving grid, in one theme or the whole set. In Synthwave: music the grid is still by default, so the audio spectrum is smoother.",
-  "zmiany_zh": "歌曲进度条和进度环重新与音乐同步。合成波主题可关闭流动网格，可用于单个主题或整个套装。“合成波：音乐”中的网格默认静止，音频频谱更流畅。"
+  "wersja": "3.1.0.0",
+  "plik": "Auxel-3.1.0.0.exe",
+  "sha256": "30c259148728caec98d2c7eaaa2b3fb9b2e797cf74146ae2f4b786b5a4f08f3e",
+  "rozmiar": 13161472,
+  "zmiany": "Nowy panel edytora z czterema zakładkami. Kreator motywu i 72 gotowe klocki, które przejmują kolory Twojego motywu. Wspólna paleta kolorów, własne palety i klocki, zmiana wielu elementów naraz. Każdy gotowy motyw ma osobny układ poziomy i pionowy.",
+  "zmiany_en": "New editor panel with four tabs. Theme wizard and 72 ready-made blocks that take on your theme's colours. Shared colour palette, your own palettes and blocks, editing many elements at once. Every built-in theme has separate landscape and portrait layouts.",
+  "zmiany_zh": "全新编辑面板，分为四个选项卡。新增主题向导和 72 个现成组件，可自动采用您主题的颜色。支持统一配色、自定义配色和组件，以及同时修改多个元素。每个内置主题都有独立的横屏和竖屏布局。"
 }

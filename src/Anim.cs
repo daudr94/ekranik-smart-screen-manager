@@ -92,7 +92,7 @@ namespace Auxel
 
         void Element1(Graphics g, Theme t, Element e, DataView d)
         {
-            var k = Now(t, e, d); if (!Shown(e, d)) { if (!Editing) return; k.Alpha *= .3; }
+            var k = Now(t, e, d); if (e.Hidden || !Shown(e, d)) { if (!Editing) return; k.Alpha *= .3; }
             if (k.Alpha <= 0) return; if (entering) entering = Millis() - enterAt < t.EnterMs + t.EnterGap * (long)t.Items.Count + t.Items.Max(x => x.EnterDelay) + 200;
             if (k.Alpha >= .999 && k.Scale == 1 && k.Part >= 1 && k.X == 0 && k.Y == 0) One(g, e, d); else Layered(g, t, e, d, k);
         }

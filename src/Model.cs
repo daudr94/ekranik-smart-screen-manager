@@ -70,6 +70,9 @@ namespace Auxel
         [XmlAttribute] public int CoverTint;         // kolor z okładki utworu: 0 nie, 1 główny, 2 drugi, 3 ciemny
         [XmlAttribute] public int Cond;              // widoczny: 0 zawsze, 1 odczyt od, 2 odczyt poniżej, 3 gra muzyka, 4 cisza, 5 trwa gra, 6 nie ma gry
         [XmlAttribute] public string CondSource = "cpu.temp"; [XmlAttribute] public int CondValue = 80;
+        [XmlAttribute] public string Link = "";      // które kolory idą z palety motywu, np. "Color:0,Color2:7"
+        [XmlAttribute] public string Name = "";      // własna nazwa na liście elementów
+        [XmlAttribute] public bool Hidden;           // ukryty na ekranie, na podglądzie przygaszony
         [XmlAttribute] public bool Locked;           // nie daje się złapać na podglądzie
         [XmlAttribute] public string Until = "";     // odliczanie: data i godzina, rrrr-MM-dd HH:mm
         [XmlAttribute] public int Gain = 100;        // widmo dźwięku: czułość w %
@@ -94,8 +97,11 @@ namespace Auxel
         [XmlAttribute] public int Enter;             // wejście: 0 brak, 1 pojawianie, 2 z lewej, 3 z prawej, 4 z dołu, 5 z góry, 6 powiększenie, 7 odsłanianie
         [XmlAttribute] public int EnterMs = 500, EnterGap = 60, EnterOrder; // kolejność: 0 warstwami, 1 z góry na dół, 2 od lewej
         [XmlAttribute] public bool CoverBack;        // tło w ciemnym kolorze okładki, gdy gra muzyka
+        [XmlAttribute] public string Ink = "";       // paleta motywu: dziewięć kolorów w kolejności ról (Roles)
         [XmlAttribute] public int Family;            // z której rodziny są warianty kolorów
         public List<Element> Items = new List<Element>();
+        public List<Element> Alt;                    // ten sam motyw ułożony w drugiej orientacji
+        public bool ShouldSerializeAlt() { return Alt != null && Alt.Count > 0; }
         public List<Blob> Pics; // tylko w pliku do przekazania komuś
         public bool ShouldSerializePics() { return Pics != null && Pics.Count > 0; }
         [XmlIgnore] public bool BuiltIn, Modified;
@@ -113,7 +119,7 @@ namespace Auxel
         public Theme Copy()
         {
             var t = (Theme)MemberwiseClone();
-            t.Items = Items.Select(i => i.Copy()).ToList();
+            t.Items = Items.Select(i => i.Copy()).ToList(); if (Alt != null) t.Alt = Alt.Select(i => i.Copy()).ToList();
             return t;
         }
     }
@@ -136,6 +142,7 @@ namespace Auxel
         public bool CpuTemp; // włączona temperatura procesora = start jako administrator
         public bool TrayHintShown;
         public int Motion = 2, MotionFps = 20; public bool MotionGame = true; // animacje: 0 wyłączone, 1 oszczędne, 2 pełne; limit klatek; oszczędzanie w grze
+        public List<SavedPalette> Palettes = new List<SavedPalette>();
         public bool NightOn; public string NightFrom = "22:00", NightTo = "07:00"; public int NightBright = 20;
         public bool IdleLock, IdleBusy = true; public int IdleMin, IdleDim; // wygaszanie: po blokadzie, po minutach bezczynności; 0 w IdleDim = zgaś całkiem
         public bool Fahrenheit, Mph; public string PingHost = "1.1.1.1"; public List<int> HotKeys = new List<int>(); public List<OwnSource> Own = new List<OwnSource>();
@@ -245,7 +252,7 @@ namespace Auxel
             foreach (var b in Builtin.All())
             {
                 var over = File.Exists(FileOf(b.Id)) ? Read<Theme>(FileOf(b.Id)) : null;
-                var t = over ?? b; Builtin.Tidy(t);
+                var t = over ?? b; Builtin.Tidy(t); Roles.Ready(t);
                 t.Id = b.Id; t.BuiltIn = true; t.Modified = over != null;
                 list.Add(t);
             }
@@ -255,7 +262,7 @@ namespace Auxel
                     string id = System.IO.Path.GetFileNameWithoutExtension(f);
                     if (list.Any(t => t.Id == id)) continue;
                     var t2 = Read<Theme>(f);
-                    if (t2 != null) { t2.Id = id; Builtin.Tidy(t2); list.Add(t2); }
+                    if (t2 != null) { t2.Id = id; Builtin.Tidy(t2); Roles.Ready(t2); list.Add(t2); }
                 }
             return list;
         }
@@ -283,9 +290,14 @@ namespace Auxel
         public static Theme Import(string file)
         {
             var t = Read<Theme>(file);
-            if (t != null) { UnpackPics(t); t.Id = NewId(); t.Folder = ""; t.Touched = true; }
+            if (t != null) { Roles.Ready(t); UnpackPics(t); t.Id = NewId(); t.Folder = ""; t.Touched = true; }
             return t;
         }
+        static string PartDir { get { return System.IO.Path.Combine(Dir, "klocki"); } }
+        public static List<Theme> LoadParts() { var l = new List<Theme>(); if (Directory.Exists(PartDir)) foreach (var f in Directory.GetFiles(PartDir, "*.xml").OrderBy(x => x)) { var t = Read<Theme>(f); if (t != null && t.Items.Count > 0) { t.Id = System.IO.Path.GetFileNameWithoutExtension(f); l.Add(t); } } return l; }
+        public static void SavePart(Theme t) { try { Write(System.IO.Path.Combine(PartDir, t.Id + ".xml"), t); } catch (Exception e) { Log.Add(e); } }
+        public static void DeletePart(Theme t) { try { File.Delete(System.IO.Path.Combine(PartDir, t.Id + ".xml")); } catch (Exception e) { Log.Add(e); } }
+        public static Theme ImportPart(string file) { var t = Import(file); if (t == null || t.Items.Count == 0) return null; SavePart(t); return t; }
         static string lastId; static int more;
         public static string NewId() { string s = "moj-" + DateTime.Now.ToString("yyyyMMdd-HHmmss-fff"); if (s == lastId) return s + "-" + ++more; lastId = s; more = 0; return s; } // kilka kopii naraz też ma różne numery
     }

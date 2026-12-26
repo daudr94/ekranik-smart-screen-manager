@@ -88,7 +88,7 @@ namespace Auxel
         public double Lat = 52.2298, Lon = 21.0118; public int CityId; // numer miasta w Open-Meteo, żeby znać jego nazwę w innym języku
         public List<string> Recent = new List<string>(); // ostatnio wybrane kolory
         public bool FillOn = true, FillBlack, FillWhite, PureBlack = true; // szybkie zamalowywanie ekranu, potwierdzone przez użytkownika
-        public int LinkChunk, LinkBaud; public bool LinkRts = true; // wynik testu łącza
+        public int LinkChunk, LinkBaud, LinkPack; public bool LinkRts = true; // wynik testu łącza
         public List<string> AlertRules = new List<string>(); // powiadomienia wskazane ręcznie
         public bool AutoUpdate = true; public string SkipVersion = "";
         public bool CpuTemp; // włączona temperatura procesora = start jako administrator

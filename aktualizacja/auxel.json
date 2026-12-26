@@ -1,9 +1,9 @@
 {
-  "wersja": "2.0.4.0",
-  "plik": "Auxel-2.0.4.0.exe",
-  "sha256": "1737e38e2ba88ff20f81b9f1e2c6ff3be82ba20268608eb1190e6490e7772a03",
-  "rozmiar": 12797952,
-  "zmiany": "Auxel nie pomyli już ekranu z innym urządzeniem na dawnym numerze portu. Test łącza zapisuje dokładny wynik i gniazdo USB.",
-  "zmiany_en": "Auxel no longer mistakes another device on an old port number for the screen. The link test now records the exact result and USB socket.",
-  "zmiany_zh": "Auxel 不会再把占用旧端口号的其他设备误认为屏幕。链路测试现在会记录精确结果和 USB 插口。"
+  "wersja": "2.0.5.0",
+  "plik": "Auxel-2.0.5.0.exe",
+  "sha256": "e7166c45f7b4b97a29ad3472d8834a50bf60a0577c5a9b82214b89f770ac8dd0",
+  "rozmiar": 12799488,
+  "zmiany": "Test łącza sprawdza też mniejsze paczki danych i sam włącza szybsze ustawienie, jeśli je znajdzie.",
+  "zmiany_en": "The link test now also tries smaller data packets and turns on a faster setting if it finds one.",
+  "zmiany_zh": "链路测试现在还会尝试更小的数据包，如果找到更快的设置会自动启用。"
 }

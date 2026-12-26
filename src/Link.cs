@@ -358,7 +358,7 @@ namespace Auxel
                 p.Dispose(); State = LinkState.Busy;
                 Detail = L.T("Port ") + name + L.T(" zajmuje inny program. Zamknij program Turing Smart Screen (także przy zegarze)."); return false;
             }
-            catch (Exception e) { p.Dispose(); baud = 115200; rts = true; chunk = 3840; State = LinkState.Error; Detail = L.T("Nie mogę otworzyć ") + name + ": " + e.Message; return false; }
+            catch (Exception e) { p.Dispose(); baud = 115200; rts = true; chunk = 3840; pack = 0; State = LinkState.Error; Detail = L.T("Nie mogę otworzyć ") + name + ": " + e.Message; return false; }
             port = p; Detail = name; Log.Add("Otwarto port " + name + (cfg == "auto" && place != "" ? ", gniazdo " + place : ""));
             return true;
         }
@@ -410,7 +410,7 @@ namespace Auxel
 
         /// Zmierzona przepustowość (bajty/s) i koszt jednego polecenia. Startują od wartości typowych dla tego ekranu.
         public double Rate = 120000, RectMs = 1.5;
-        int chunk = 3840, baud = 115200; bool rts = true;
+        int chunk = 3840, baud = 115200, pack = 0; bool rts = true; // pack: wielkość jednej paczki USB, 0 = dzieli system
         void Put(ushort[] f, int w, Rectangle r, Stopwatch sw)
         {
             int n = r.Width * r.Height * 2; double t0 = sw.Elapsed.TotalSeconds; Send(f, w, r); double dt = sw.Elapsed.TotalSeconds - t0;
@@ -418,9 +418,9 @@ namespace Auxel
             if (n > 20000 && dt > .01) Rate = Math.Max(30000, Math.Min(3000000, Rate * .7 + n / dt * .3)); // krótkie wysyłki kłamią, bo znikają w buforze
         }
 
-        volatile bool testWanted; public volatile string TestText; public Action<int, int, bool> TestSaved;
-        public void Tune(int c, int b, bool r) { if (c > 0) chunk = c; if (b > 0) baud = b; rts = r; }
-        public void Test() { if (State != LinkState.Connected) { TestText = L.T("Najpierw podłącz ekran."); return; } TestText = L.T("Mierzę, to potrwa do minuty…"); testWanted = true; wake.Set(); }
+        volatile bool testWanted; public volatile string TestText; public Action<int, int, bool, int> TestSaved;
+        public void Tune(int c, int b, bool r, int k) { pack = k >= 16 && k <= 64 ? k : 0; if (c > 0) chunk = c; if (b > 0) baud = b; rts = r; }
+        public void Test() { if (State != LinkState.Connected) { TestText = L.T("Najpierw podłącz ekran."); return; } TestText = L.T("Mierzę, to potrwa około minuty…"); testWanted = true; wake.Set(); }
 
         double Speed(ushort[] f, int w, int h, Stopwatch sw)
         {
@@ -431,22 +431,31 @@ namespace Auxel
         /// Sprawdza po kolei ustawienia, które mogłyby przyspieszyć łącze, i zostawia najszybsze.
         void RunTest(ushort[] f, int w, int h, Stopwatch sw)
         {
-            int c0 = chunk, b0 = baud; bool r0 = rts; var log = new List<string>();
+            int c0 = chunk, b0 = baud, k0 = pack; bool r0 = rts; var log = new List<string>();
             try
             {
-                chunk = 3840; if (baud != 115200 || !rts) { baud = 115200; rts = true; Reopen(); }
+                chunk = 3840; pack = 0; if (baud != 115200 || !rts) { baud = 115200; rts = true; Reopen(); }
                 double basic = Speed(f, w, h, sw), best = basic; int bc = chunk, bb = baud; bool br = rts; log.Add("zwykłe " + (basic / 1024).ToString("0.0"));
                 Action<string> tryIt = n => { double v = Speed(f, w, h, sw); log.Add(n + " " + (v / 1024).ToString("0.0")); if (v > best * 1.05) { best = v; bc = chunk; bb = baud; br = rts; } };
                 TestText = L.T("Mierzę: większe paczki…"); chunk = 30720; tryIt("większe paczki"); chunk = bc;
                 TestText = L.T("Mierzę: bez RTS/CTS…"); rts = false; Reopen(); tryIt("bez RTS/CTS"); rts = br;
                 TestText = L.T("Mierzę: wyższa prędkość portu…"); baud = 2000000; Reopen(); tryIt("2 Mbaud"); chunk = bc; baud = bb; rts = br; Reopen();
+                // Mniejsza paczka może zdążyć przed wcześniejszym odpytaniem ekranu przez kontroler USB.
+                int bk = 0; var small = new List<string>();
+                foreach (int k in new[] { 64, 60, 56, 48, 40, 32 })
+                {
+                    TestText = L.T("Mierzę: mniejsze paczki…") + " " + k; pack = k; double v = Speed(f, w, h, sw);
+                    if (v > best * 1.05) { v = Math.Min(v, Speed(f, w, h, sw)); if (v > best * 1.05) { best = v; bk = k; } } // rekord musi się powtórzyć
+                    small.Add(k + ": " + (v / 1024).ToString("0.0"));
+                }
+                pack = bk; log.Add("paczki " + string.Join(" ", small.ToArray()) + " (wybrane " + bk + ")");
                 double t = sw.Elapsed.TotalSeconds; for (int i = 0; i < 200; i++) Send(f, w, new Rectangle(i % 20 * 8, i / 20 * 8, 8, 8));
                 RectMs = Math.Max(.1, Math.Min(10, ((sw.Elapsed.TotalSeconds - t) - 200 * 128 / best) / 200 * 1000)); Rate = best;
                 log.Add("polecenie " + RectMs.ToString("0.0") + " ms");
                 TestText = L.T("Ekran przyjmuje ") + (int)(best / 1024) + L.T(" KB/s, cały obraz w ") + (w * h * 2 / best).ToString("0.0") + L.T(" s. ") + (best > basic * 1.05 ? L.T("Znalazłem szybsze ustawienie (+") + (int)(best / basic * 100 - 100) + L.T("%) i je włączyłem.") : L.T("Obecne ustawienie jest najszybsze."));
-                if (TestSaved != null) TestSaved(chunk, baud, rts);
+                if (TestSaved != null) TestSaved(chunk, baud, rts, pack);
             }
-            catch (Exception e) { chunk = c0; baud = b0; rts = r0; TestText = L.T("Test się nie udał, wracam do poprzednich ustawień."); Log.Add("Test łącza: " + e.Message); throw; }
+            catch (Exception e) { chunk = c0; baud = b0; rts = r0; pack = k0; TestText = L.T("Test się nie udał, wracam do poprzednich ustawień."); Log.Add("Test łącza: " + e.Message); throw; }
             finally { Log.Add("Test łącza (KB/s)" + (place != "" ? ", gniazdo " + place : "") + ", " + DateTime.Now.ToString("HH:mm:ss") + ": " + string.Join(", ", log.ToArray())); }
         }
 
@@ -473,7 +482,19 @@ namespace Auxel
             int k = 0;
             for (int y = r.Y; y < r.Bottom; y++) for (int x = r.X; x < r.Right; x++) { ushort v = f[y * w + x]; buf[k++] = (byte)v; buf[k++] = (byte)(v >> 8); }
             Write(Head(BITMAP, r.X, r.Y, r.Right - 1, r.Bottom - 1), 0, 6);
-            for (int o = 0; o < n; o += chunk) Write(buf, o, Math.Min(chunk, n - o));
+            if (pack > 0) Packets(sim != null ? null : port.BaseStream, n); else for (int o = 0; o < n; o += chunk) Write(buf, o, Math.Min(chunk, n - o));
+        }
+        /// Każdy zapis to osobna paczka USB. Kilkanaście czeka w kolejce, żeby między nimi nie było przerw.
+        void Packets(System.IO.Stream s, int n)
+        {
+            if (s == null) { for (int o = 0; o < n; o += pack) Write(buf, o, Math.Min(pack, n - o)); return; }
+            var q = new Queue<IAsyncResult>(); Exception bad = null;
+            Action end = () => { int t = Environment.TickCount; s.EndWrite(q.Dequeue()); if (Environment.TickCount - t > 2500) throw new TimeoutException(L.T("Ekran przestał odbierać dane.")); }; // przekroczony czas system zgłasza tu jako sukces
+            try { for (int o = 0; o < n; o += pack) { if (q.Count >= 16) end(); q.Enqueue(s.BeginWrite(buf, o, Math.Min(pack, n - o), null, null)); } }
+            catch (Exception e) { bad = e; }
+            while (q.Count > 0) try { end(); } catch (Exception e) { bad = bad ?? e; } // bufor jest wspólny, więc nic nie może zostać w drodze
+            if (bad != null) throw bad;
+            Interlocked.Add(ref Sent, n);
         }
 
         static int[] line = new int[0];

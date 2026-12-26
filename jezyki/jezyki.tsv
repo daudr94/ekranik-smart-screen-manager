@@ -69,23 +69,23 @@ Przelotny deszcz	Showers	阵雨
 Ulewa	Downpour	强阵雨
 Przelotny śnieg	Snow showers	阵雪
 Burza	Thunderstorm	雷雨
-Poprzednie uruchomienie Ekranika nie odpowiada. Zakończyć je i uruchomić program od nowa?	The running copy of Ekranik is not responding. Close it and start again?	正在运行的 Ekranik 没有响应。要结束它并重新启动吗？
-Ekranik musi się zamknąć przez błąd.	Ekranik has to close because of an error.	Ekranik 因错误需要关闭。
-Wystąpił błąd, ale Ekranik działa dalej.	An error occurred, but Ekranik is still running.	发生错误，但 Ekranik 仍在运行。
+Poprzednie uruchomienie Auxela nie odpowiada. Zakończyć je i uruchomić program od nowa?	The running copy of Auxel is not responding. Close it and start again?	正在运行的 Auxel 没有响应。要结束它并重新启动吗？
+Auxel musi się zamknąć przez błąd.	Auxel has to close because of an error.	Auxel 因错误需要关闭。
+Wystąpił błąd, ale Auxel działa dalej.	An error occurred, but Auxel is still running.	发生错误，但 Auxel 仍在运行。
 \nNaciśnij Ctrl+C, aby skopiować tę wiadomość.\n\n	\nPress Ctrl+C to copy this message.\n\n	\n按 Ctrl+C 可复制此消息。\n\n
-Ekranik – błąd	Ekranik – error	Ekranik – 错误
+Auxel – błąd	Auxel – error	Auxel – 错误
 Masz najnowszą wersję 	You have the latest version, 	已是最新版本 
 Repozytorium z aktualizacjami jeszcze nie istnieje.	The update repository does not exist.	更新仓库不存在。
 Nie mogę sprawdzić. Brak połączenia z GitHubem.	Can't check. No connection to GitHub.	无法检查，连接不到 GitHub。
 Opis nowej wersji jest nieprawidłowy.	The new version's description is invalid.	新版本的说明文件无效。
-Nowa wersja Ekranika 	New Ekranik version 	Ekranik 新版本 
+Nowa wersja Auxela 	New Auxel version 	Auxel 新版本 
 Kliknij, aby zobaczyć zmiany i zaktualizować.	Click to see what's new and update.	点击查看更新内容并升级。
-Nowa wersja jest gotowa. Uruchom Ekranik ponownie.	The new version is ready. Start Ekranik again.	新版本已就绪，请重新启动 Ekranik。
-Otwórz Ekranik	Open Ekranik	打开 Ekranik
+Nowa wersja jest gotowa. Uruchom Auxel ponownie.	The new version is ready. Start Auxel again.	新版本已就绪，请重新启动 Auxel。
+Otwórz Auxel	Open Auxel	打开 Auxel
 Motyw	Theme	主题
 Zaktualizuj do 	Update to 	更新到 
 Zakończ	Quit	退出
-Ekranik działa dalej	Ekranik is still running	Ekranik 仍在运行
+Auxel działa dalej	Auxel is still running	Auxel 仍在运行
 Znajdziesz go przy zegarze. Aby go wyłączyć, kliknij ikonę prawym przyciskiem i wybierz „Zakończ”.	You'll find it in the system tray. To turn it off, right-click the icon and choose “Quit”.	它在系统托盘中。如需关闭，请右键点击图标并选择“退出”。
 Sterownik jest zainstalowany. Uruchom ponownie komputer, żeby zobaczyć temperaturę procesora.	The driver is installed. Restart the computer to see the processor temperature.	驱动已安装。请重启电脑以显示处理器温度。
 Nie udało się zainstalować sterownika PawnIO. Reszta programu działa normalnie.\nSzczegóły są w Ustawieniach, w dzienniku błędów.	The PawnIO driver could not be installed. The rest of the app works normally.\nSee the error log in Settings for details.	无法安装 PawnIO 驱动，程序的其他功能不受影响。\n详情请查看“设置”中的错误日志。
@@ -119,10 +119,10 @@ Kopia bieżącego motywu	Copy of the current theme	复制当前主题
  (kopia)	 (copy)	（副本）
 Powiel motyw	Duplicate theme	复制主题
 Zapisz motyw do pliku…	Save theme to a file…	将主题保存到文件…
-Motyw Ekranika|*.ekranik	Ekranik theme|*.ekranik	Ekranik 主题|*.ekranik
+Motyw Auxela|*.auxel;*.ekranik	Auxel theme|*.auxel;*.ekranik	Auxel 主题|*.auxel;*.ekranik
 Nie udało się zapisać pliku.\n	The file could not be saved.\n	无法保存文件。\n
 Wczytaj motyw z pliku…	Load theme from a file…	从文件加载主题…
-Ten plik nie jest motywem Ekranika.	This file is not an Ekranik theme.	此文件不是 Ekranik 主题。
+Ten plik nie jest motywem Auxela.	This file is not an Auxel theme.	此文件不是 Auxel 主题。
 Usuń motyw	Delete theme	删除主题
 Usunąć motyw „	Delete the theme “	要删除主题“
 ”? Tego nie da się cofnąć.	”? This can't be undone.	”吗？此操作无法撤销。
@@ -225,7 +225,7 @@ Nie działa? Sprawdź, co widzę	Not working? See what I see	不起作用？查�
  Włącz dostęp aplikacji do powiadomień.	 Allow apps to access notifications.	请允许应用访问通知。
 Otwórz ustawienia Windows	Open Windows settings	打开 Windows 设置
 Messenger działa dziś przez przeglądarkę, więc włącz powiadomienia dla messenger.com albo facebook.com, nie dla obu naraz.	Messenger works through the browser, so turn on notifications for messenger.com or facebook.com, not both.	Messenger 通过浏览器运行，请只为 messenger.com 或 facebook.com 其中之一开启通知。
-Co widzi Ekranik	What Ekranik sees	Ekranik 检测到的通知
+Co widzi Auxel	What Auxel sees	Auxel 检测到的通知
 Poproś kogoś o wiadomość i patrz na listę. Jeśli się pojawi, ale nie jest liczona jako 	Ask someone to message you and watch the list. If the message appears but isn't counted as 	请让别人给您发一条消息并查看列表。如果消息出现了但没有计入 
 , kliknij przycisk obok niej.	, click the button next to it.	，请点击旁边的按钮。
 Kopiuj raport	Copy report	复制报告
@@ -243,7 +243,7 @@ Dane z serwisu Open-Meteo. Program wysyła tam tylko nazwę wyszukiwanego miasta
 Uruchamianie	Startup	启动
 Uruchamiaj razem z Windows	Start with Windows	随 Windows 启动
 Nie udało się zmienić tego ustawienia. Uruchom program jako administrator i spróbuj ponownie.	This setting could not be changed. Run the app as administrator and try again.	无法更改此设置。请以管理员身份运行程序后重试。
-Po włączeniu Ekranik widać też w Ustawieniach Windows: Aplikacje > Autostart.	When on, Ekranik also appears in Windows Settings: Apps > Startup.	启用后，Ekranik 也会显示在 Windows 设置的“应用 > 启动”中。
+Po włączeniu Auxel widać też w Ustawieniach Windows: Aplikacje > Autostart.	When on, Auxel also appears in Windows Settings: Apps > Startup.	启用后，Auxel 也会显示在 Windows 设置的“应用 > 启动”中。
 Aktualizacje	Updates	更新
 Sprawdzaj nowe wersje automatycznie	Check for new versions automatically	自动检查新版本
 Masz wersję 	You have version 	当前版本 
@@ -251,10 +251,10 @@ Sprawdź teraz	Check now	立即检查
 Sprawdzam…	Checking…	正在检查…
 Jest nowa wersja.	A new version is available.	有新版本。
 Temperatura procesora	Processor temperature	处理器温度
-Włączona. Ekranik działa jako administrator, bo Windows tego wymaga.	On. Ekranik runs as administrator because Windows requires it.	已启用。由于 Windows 的要求，Ekranik 以管理员身份运行。
+Włączona. Auxel działa jako administrator, bo Windows tego wymaga.	On. Auxel runs as administrator because Windows requires it.	已启用。由于 Windows 的要求，Auxel 以管理员身份运行。
 Wyłącz od następnego uruchomienia	Turn off from the next start	从下次启动起关闭
 Wyłączona od następnego uruchomienia. Sterownik PawnIO usuniesz w Ustawieniach Windows, w sekcji Aplikacje.	Off from the next start. You can remove the PawnIO driver in Windows Settings, under Apps.	下次启动后关闭。可在 Windows 设置的“应用”中卸载 PawnIO 驱动。
-Do jej odczytu potrzebny jest sterownik PawnIO. Jeden przycisk zainstaluje go i uruchomi Ekranik ponownie jako administrator. Windows zapyta o zgodę.	Reading it requires the PawnIO driver. One button installs it and restarts Ekranik as administrator. Windows will ask for permission.	读取温度需要 PawnIO 驱动。点击按钮即可安装，并以管理员身份重启 Ekranik。Windows 会请求您的许可。
+Do jej odczytu potrzebny jest sterownik PawnIO. Jeden przycisk zainstaluje go i uruchomi Auxel ponownie jako administrator. Windows zapyta o zgodę.	Reading it requires the PawnIO driver. One button installs it and restarts Auxel as administrator. Windows will ask for permission.	读取温度需要 PawnIO 驱动。点击按钮即可安装，并以管理员身份重启 Auxel。Windows 会请求您的许可。
 Włącz temperaturę procesora	Turn on processor temperature	启用处理器温度
 Odczyty karty graficznej są wyłączone, bo przy poprzednim uruchomieniu nie dokończyły się poprawnie.	Graphics card readings are off because they did not finish correctly last time.	由于上次启动时未能正常完成，显卡读数已关闭。
 Spróbuj ponownie po restarcie programu	Try again after restarting the app	重启程序后重试
@@ -349,7 +349,7 @@ nd	Su	日
 Plik jest za duży	The file is too large	文件过大
 Pobrany plik jest uszkodzony albo niepełny. Nic nie zmieniłem.	The downloaded file is damaged or incomplete. Nothing was changed.	下载的文件已损坏或不完整，未做任何更改。
 Pobrany plik to nie ta wersja programu. Nic nie zmieniłem.	The downloaded file is a different version. Nothing was changed.	下载的文件版本不符，未做任何更改。
-Aktualizacja Ekranika	Ekranik update	Ekranik 更新
+Aktualizacja Auxela	Auxel update	Auxel 更新
 Jest nowa wersja 	New version 	新版本 
 Masz 	You have 	当前版本 
 . Motywy i ustawienia zostaną.	. Your themes and settings stay.	。主题和设置会保留。
@@ -358,7 +358,7 @@ Później	Later	稍后
 Zaktualizuj	Update	更新
 Pobieram…	Downloading…	正在下载…
 Pobieram… 	Downloading… 	正在下载… 
-Nie mogę zapisać pliku w folderze programu. Przenieś Ekranik.exe na przykład do Dokumentów i spróbuj ponownie.	Can't write to the app's folder. Move Ekranik.exe, for example to Documents, and try again.	无法写入程序所在文件夹。请将 Ekranik.exe 移到“文档”等位置后重试。
+Nie mogę zapisać pliku w folderze programu. Przenieś Auxel.exe na przykład do Dokumentów i spróbuj ponownie.	Can't write to the app's folder. Move Auxel.exe, for example to Documents, and try again.	无法写入程序所在文件夹。请将 Auxel.exe 移到“文档”等位置后重试。
 Nie udało się pobrać nowej wersji. Sprawdź internet i spróbuj ponownie.	The new version could not be downloaded. Check your internet connection and try again.	无法下载新版本。请检查网络连接后重试。
 Format godziny	Time format	时间格式
 Pokaż AM/PM	Show AM/PM	显示 AM/PM
@@ -473,7 +473,7 @@ Gotowe. Zaloguj się ponownie do Windows	Done. Sign out of Windows and back in	�
 Gra jest uruchomiona	A game is running	游戏正在运行
 Gram w grę	Playing a game	正在玩游戏
 Gry na tym komputerze	Games on this PC	此电脑上的游戏
-Gry z tego komputera Ekranik zna sam: ze Steama, Epic Games, GOG, Ubisoft, Xbox i z listy gier Windows. Inne rozpoznaje po pełnym ekranie i pracy karty graficznej.	Ekranik already knows the games on this PC from Steam, Epic Games, GOG, Ubisoft, Xbox and the Windows game list. It recognizes others by full screen and a busy graphics card.	Ekranik 会自动识别此电脑上来自 Steam、Epic Games、GOG、Ubisoft、Xbox 以及 Windows 游戏列表的游戏。其他游戏通过全屏和显卡占用来识别。
+Gry z tego komputera Auxel zna sam: ze Steama, Epic Games, GOG, Ubisoft, Xbox i z listy gier Windows. Inne rozpoznaje po pełnym ekranie i pracy karty graficznej.	Auxel already knows the games on this PC from Steam, Epic Games, GOG, Ubisoft, Xbox and the Windows game list. It recognizes others by full screen and a busy graphics card.	Auxel 会自动识别此电脑上来自 Steam、Epic Games、GOG、Ubisoft、Xbox 以及 Windows 游戏列表的游戏。其他游戏通过全屏和显卡占用来识别。
 Klatki liczy dołączony program PresentMon firmy Intel. Czyta zdarzenia Windows i nie zmienia nic w grze. Niektóre gry z ochroną przed oszustwami mogą go zablokować, wtedy zobaczysz kreskę.	Frames are counted by the bundled PresentMon tool from Intel. It reads Windows events and changes nothing in the game. Some games with anti-cheat may block it; you will then see a dash.	帧数由随附的 Intel PresentMon 工具统计。它读取 Windows 事件，不会更改游戏中的任何内容。某些带反作弊的游戏可能会阻止它，此时会显示短横线。
 Licznik FPS	FPS counter	FPS 计数器
 Nie udało się. Spróbuj ponownie	That didn't work. Try again	未成功，请重试
@@ -517,7 +517,7 @@ WITAJ	WELCOME	欢迎
 NA RAZIE	SEE YOU	再见
 System aktywny	System online	系统已就绪
 Łącze zamknięte	Link closed	连接已关闭
-EKRANIK	EKRANIK	EKRANIK
+AUXEL	AUXEL	AUXEL
 Start i koniec	Start and exit	启动与退出
 start i koniec	start and exit	启动与退出
 start	start	启动

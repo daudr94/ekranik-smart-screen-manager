@@ -4,7 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Reflection;
 
-namespace Ekranik
+namespace Auxel
 {
     /// Tłumaczenia. Kluczem jest polski tekst z kodu; tabela leży w jezyki/jezyki.tsv (polski, angielski, chiński).
     public static class L

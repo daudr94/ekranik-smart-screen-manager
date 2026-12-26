@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using Microsoft.Win32;
 
-namespace Ekranik
+namespace Auxel
 {
     /// Porównuje klatkę z tym, co ekran już pokazuje, i zwraca możliwie małe prostokąty do wysłania.
     public static class Diff

@@ -7,7 +7,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
-namespace Ekranik
+namespace Auxel
 {
     public static class Ui
     {
@@ -17,10 +17,10 @@ namespace Ekranik
             Ink = Hex(0xECEEF0), Dim = Hex(0xA3ABB4), Acc = Hex(0xFF8A5C), AccInk = Hex(0x25120A), Good = Hex(0x7BD3A0), Bad = Hex(0xFFB45E);
         static Color Hex(int c) { return Color.FromArgb(255, Color.FromArgb(c)); }
         public static Font F(float px, bool strong = false) { return Fonts.Get(L.Chinese ? strong ? Fonts.Cjk + "|b" : Fonts.Cjk : strong ? "Barlow Bold" : "Barlow", (float)Math.Round(px * S)); }
-        public static void Quality(Graphics g) { Ekranik.Renderer.NeedLock(); g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = TextRenderingHint.AntiAlias; g.PixelOffsetMode = PixelOffsetMode.Half; }
+        public static void Quality(Graphics g) { Auxel.Renderer.NeedLock(); g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = TextRenderingHint.AntiAlias; g.PixelOffsetMode = PixelOffsetMode.Half; }
         public static void Text(Graphics g, string s, Font f, Color c, RectangleF r, StringAlignment h = StringAlignment.Near, bool wrap = false)
         {
-            Ekranik.Renderer.NeedLock();
+            Auxel.Renderer.NeedLock();
             if (!wrap && Glyphs.Split(s, f) != null)
             {   // flagi, emoji i pismo, którego czcionka nie ma
                 string q = Renderer.Fit(g, s, f, r.Width); float w = Renderer.Measure(g, q, f), x = h == StringAlignment.Near ? r.X : h == StringAlignment.Far ? r.Right - w : r.X + (r.Width - w) / 2;
@@ -30,7 +30,7 @@ namespace Ekranik
             using (var b = new SolidBrush(c)) { if (!wrap) fmt.FormatFlags |= StringFormatFlags.NoWrap; g.DrawString(s, f, b, r, fmt); }
         }
         public static void Box(Graphics g, RectangleF r, float rad, Color c) { using (var p = Renderer.Round(r, rad)) using (var b = new SolidBrush(c)) g.FillPath(b, p); }
-        public static int TextW(string s, Font f) { lock (Ekranik.Renderer.Gdi) using (var b = new Bitmap(1, 1)) using (var g = Graphics.FromImage(b)) return (int)Math.Ceiling(Renderer.Measure(g, s, f)); }
+        public static int TextW(string s, Font f) { lock (Auxel.Renderer.Gdi) using (var b = new Bitmap(1, 1)) using (var g = Graphics.FromImage(b)) return (int)Math.Ceiling(Renderer.Measure(g, s, f)); }
 
         [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int s);
         [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)] static extern int SetWindowTheme(IntPtr h, string a, string b);
@@ -43,7 +43,7 @@ namespace Ekranik
         protected bool Over, Down;
         public Ctl() { SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true); BackColor = Ui.Side; TabStop = false; }
         // całe malowanie kontrolek pod tą samą blokadą co rysowanie ekranu
-        protected override void WndProc(ref Message m) { if (m.Msg == 0x0F || m.Msg == 0x318) lock (Ekranik.Renderer.Gdi) base.WndProc(ref m); else base.WndProc(ref m); }
+        protected override void WndProc(ref Message m) { if (m.Msg == 0x0F || m.Msg == 0x318) lock (Auxel.Renderer.Gdi) base.WndProc(ref m); else base.WndProc(ref m); }
         protected override void OnMouseEnter(EventArgs e) { Over = true; Invalidate(); base.OnMouseEnter(e); }
         protected override void OnMouseLeave(EventArgs e) { Over = false; Invalidate(); base.OnMouseLeave(e); }
         protected override void OnMouseDown(MouseEventArgs e) { Down = true; Invalidate(); base.OnMouseDown(e); }
@@ -58,7 +58,7 @@ namespace Ekranik
         public Font Face; public Color Tint = Ui.Dim; public bool Wrap; public StringAlignment Al = StringAlignment.Near;
         public Lbl(string t, float px = 14, bool strong = false) { Text = t; Face = Ui.F(px, strong); }
         protected override void OnTextChanged(EventArgs e) { Invalidate(); base.OnTextChanged(e); }
-        public int Fit(int w) { lock (Ekranik.Renderer.Gdi) using (var b = new Bitmap(1, 1)) using (var g = Graphics.FromImage(b)) return (int)Math.Ceiling(g.MeasureString(Text, Face, w, StringFormat.GenericTypographic).Height) + Ui.U(3); }
+        public int Fit(int w) { lock (Auxel.Renderer.Gdi) using (var b = new Bitmap(1, 1)) using (var g = Graphics.FromImage(b)) return (int)Math.Ceiling(g.MeasureString(Text, Face, w, StringFormat.GenericTypographic).Height) + Ui.U(3); }
         protected override void OnPaint(PaintEventArgs e) { Ui.Quality(e.Graphics); Ui.Text(e.Graphics, Text, Face, Tint, new RectangleF(0, 0, Width, Height), Al, Wrap); }
     }
 
@@ -187,7 +187,7 @@ namespace Ekranik
                 if (char.IsSurrogate(e.Text, 0))
                 {
                     var st = e.Graphics.Save();
-                    try { lock (Ekranik.Renderer.Gdi) { Ui.Quality(e.Graphics); Ui.Text(e.Graphics, e.Text, Ui.F(15), Ui.Ink, new RectangleF(e.TextRectangle.X, 0, e.Item.Width - e.TextRectangle.X, e.Item.Height)); } }
+                    try { lock (Auxel.Renderer.Gdi) { Ui.Quality(e.Graphics); Ui.Text(e.Graphics, e.Text, Ui.F(15), Ui.Ink, new RectangleF(e.TextRectangle.X, 0, e.Item.Width - e.TextRectangle.X, e.Item.Height)); } }
                     finally { e.Graphics.Restore(st); }
                     return;
                 } // języki z flagami
@@ -210,7 +210,7 @@ namespace Ekranik
         public ThemeCard(Theme t, int w) { Theme = t; Width = w; Height = w * 2 / 3 + Ui.U(30); Cursor = Cursors.Hand; Redraw(); }
         public void Redraw()
         {
-            lock (Ekranik.Renderer.Gdi) Make();
+            lock (Auxel.Renderer.Gdi) Make();
             Invalidate();
         }
         void Make()

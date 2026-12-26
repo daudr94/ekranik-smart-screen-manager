@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace Ekranik
+namespace Auxel
 {
     public static class Builtin
     {
@@ -25,6 +25,7 @@ namespace Ekranik
         /// Poprawka układu z 1.20: w motywach zapisanych wcześniej zbliża "Wysyłanie" do liczby, o ile nikt tych pól nie ruszał.
         public static void Tidy(Theme t)
         {
+            foreach (var e in t.Items) if (e.Kind == Kind.Text && !e.Own && e.Text == "EKRANIK") e.Text = "AUXEL"; // dawna nazwa programu
             System.Func<Element, int[], bool> At = (e, r) => e.X == r[0] && e.Y == r[1] && e.W == r[2] && e.H == r[3];
             System.Action<Element, int[], int> Put = (e, r, al) => { e.X = r[0]; e.Y = r[1]; e.W = r[2]; e.H = r[3]; e.Align = al; };
             foreach (var m in new[] { new[] { new[] { 256, 280, 90, 26 }, new[] { 346, 280, 116, 26 }, new[] { 252, 280, 99, 26 }, new[] { 364, 280, 102, 26 } }, new[] { new[] { 250, 272, 80, 30 }, new[] { 338, 272, 122, 30 }, new[] { 240, 272, 96, 30 }, new[] { 348, 272, 116, 30 } } })
@@ -150,6 +151,7 @@ namespace Ekranik
             return t;
         }
 
+        public const string Logo = "auxel:logo.png"; // obrazek wbudowany w program
         public const string Hello = "powitanie", Bye = "pozegnanie";
         /// Powitanie i pożegnanie. Dużo czystej czerni: ekran maluje ją sam, więc napis pojawia się szybciej.
         public static Theme Greet(bool bye, bool tall)
@@ -157,7 +159,7 @@ namespace Ekranik
             int pal = bye ? 1 : 0; string main = Palettes[pal][0], sec = Palettes[pal][1]; var t = new Theme { Id = bye ? Bye : Hello, Name = bye ? "Pożegnanie" : "Powitanie", Back = "#000000", Palette = pal + 1, Portrait = tall }; var i = t.Items;
             int w = t.Width, h = t.Height, mid = tall ? 206 : 132; string one = bye ? "WYPINANIE" : "INICJACJA POŁĄCZENIA", two = bye ? "Z SIECI..." : "NEURONOWEGO...", line = bye ? "Zrywanie połączenia" : "Synchronizacja";
             int s1 = bye ? tall ? 44 : 58 : tall ? 22 : 35, s2 = bye ? tall ? 44 : 58 : tall ? 32 : 52, h1 = s1 * 11 / 10, h2 = s2 * 11 / 10, top = mid - (h1 + h2) / 2;
-            i.Add(Plate(14, 14, w - 28, 10, main, 0, 2)); i.Add(T(16, 34, 150, 26, "EKRANIK", NB, 20, sec)); i.Add(V(w - 136, 32, 120, 30, "time", NB, 26, NI, 2));
+            i.Add(Plate(14, 14, w - 28, 10, main, 0, 2)); i.Add(new Element { Kind = Kind.Picture, X = 16, Y = 33, W = 28, H = 28, Path = Logo }); i.Add(T(52, 34, 130, 26, "AUXEL", NB, 21, NI)); i.Add(V(w - 136, 32, 120, 30, "time", NB, 26, NI, 2));
             i.Add(Glitch(T(10, top, w - 20, h1, one, NB, s1, main, 1))); i.Add(Glitch(T(10, top + h1, w - 20, h2, two, NB, s2, main, 1)));
             i.Add(Plate(tall ? 40 : 110, mid + 80, w - (tall ? 80 : 220), 38, sec, 12)); i.Add(T(tall ? 46 : 116, mid + 84, w - (tall ? 92 : 232), 30, line, NB, 22, "#000000", 1));
             i.Add(V(16, h - 58, w - 32, 26, "datelong", NF, 19, ND, 1)); i.Add(Plate(14, h - 24, w - 28, 10, main, 0, 2));

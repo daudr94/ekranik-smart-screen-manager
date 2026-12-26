@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
 
-namespace Ekranik
+namespace Auxel
 {
     public class Reading
     {

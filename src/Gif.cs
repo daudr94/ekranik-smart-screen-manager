@@ -4,7 +4,7 @@ using System.Drawing;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 
-namespace Ekranik
+namespace Auxel
 {
     /// Własny odtwarzacz GIF: systemowy gubi się na plikach, w których klatki zawierają tylko zmiany.
     /// Klatki dekoduje na bieżąco, więc nawet długa animacja zajmuje mało pamięci.

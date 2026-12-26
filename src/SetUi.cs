@@ -5,7 +5,7 @@ using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 
-namespace Ekranik
+namespace Auxel
 {
     /// Nagłówek folderu na liście motywów. Zestaw otwiera się kliknięciem, zwykły folder zwija; strzałka zwija każdy.
     public class SetHead : Ctl
@@ -53,7 +53,7 @@ namespace Ekranik
         Bitmap pic; public Mini(Theme t, int w, int h)
         {
             Size = new Size(w, h); if (t == null) return;
-            lock (Ekranik.Renderer.Gdi)
+            lock (Auxel.Renderer.Gdi)
             {
                 using (var b = new Bitmap(t.Width, t.Height))
                 {
@@ -96,7 +96,7 @@ namespace Ekranik
             Btn add = null; add = new Btn(L.T("Dodaj motyw z warunkiem"), () => Pick(add, t => { set.Cases.Add(new Case { Themes = { app.CopyInto(set, t).Id } }); Changed(); })) { Bounds = new Rectangle(x, h - U(48), U(200), U(34)) }; Controls.Add(add);
             show = new Btn(L.T("Pokaz"), Tour) { Bounds = new Rectangle(x + U(206), h - U(48), U(84), U(34)) }; Controls.Add(show);
             Controls.Add(new Btn(L.T("Powiel"), () => { Twin = true; Close(); }) { Bounds = new Rectangle(x + U(296), h - U(48), U(88), U(34)) });
-            if (set.IsTemplate) Controls.Add(new Btn(L.T("Przywróć wzór"), () => { if (MessageBox.Show(this, L.T("Przywrócić wzór? Zmiany w nim przepadną."), "Ekranik", MessageBoxButtons.OKCancel) != DialogResult.OK) return; Reset = true; Close(); }) { Quiet = true, Bounds = new Rectangle(x + U(388), h - U(48), U(126), U(34)) });
+            if (set.IsTemplate) Controls.Add(new Btn(L.T("Przywróć wzór"), () => { if (MessageBox.Show(this, L.T("Przywrócić wzór? Zmiany w nim przepadną."), "Auxel", MessageBoxButtons.OKCancel) != DialogResult.OK) return; Reset = true; Close(); }) { Quiet = true, Bounds = new Rectangle(x + U(388), h - U(48), U(126), U(34)) });
             else Controls.Add(new Btn(L.T("Usuń zestaw"), () => { if (!app.AskDrop(this, set)) return; Removed = true; Close(); }) { Quiet = true, Bounds = new Rectangle(x + U(388), h - U(48), U(126), U(34)) });
             Controls.Add(new Btn(L.T("Gotowe"), Close) { Primary = true, Bounds = new Rectangle(x + w - U(120), h - U(48), U(120), U(34)) });
             app.Inspect(set, true); tm.Tick += (s2, e) => Live(); tm.Start(); walk.Tick += (s2, e) => Step(); FormClosed += (s2, e) => { tm.Dispose(); walk.Dispose(); app.Tour(null); app.Inspect(set, false); }; Build(); Live();
@@ -203,7 +203,7 @@ namespace Ekranik
                 case When.Music:
                     Note(L.T("Liczy się każdy odtwarzacz, który Windows pokazuje przy suwaku głośności, także film w przeglądarce.")); Slide(L.T("Znika po pauzie dłuższej niż"), 5, 300, r.Seconds, L.T(" s"), v => r.Seconds = v); break;
                 case When.Game:
-                    Note(L.T("Gry z tego komputera Ekranik zna sam: ze Steama, Epic Games, GOG, Ubisoft, Xbox i z listy gier Windows. Inne rozpoznaje po pełnym ekranie i pracy karty graficznej."));
+                    Note(L.T("Gry z tego komputera Auxel zna sam: ze Steama, Epic Games, GOG, Ubisoft, Xbox i z listy gier Windows. Inne rozpoznaje po pełnym ekranie i pracy karty graficznej."));
                     Front(L.T("Tylko gdy gra jest na wierzchu"));
                     Chooser(L.T("Zawsze traktuj jako grę"), L.T("Zawsze traktuj jako grę"), () => app.Sets.Games, v => app.Sets.Games = v); Chooser(L.T("Nigdy nie traktuj jako gry"), L.T("Nigdy nie traktuj jako gry"), () => app.Sets.NotGames, v => app.Sets.NotGames = v); Note(L.T("Obie listy działają we wszystkich zestawach.")); break;
                 case When.Load:

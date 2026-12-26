@@ -1,9 +1,9 @@
 {
-  "wersja": "1.29.0.0",
-  "plik": "Ekranik-1.29.0.0.exe",
-  "sha256": "7f4e23108135acc07b05cb5ae8722c021adb3d6247bf8332953f327ab967b7b5",
-  "rozmiar": 12864512,
-  "zmiany": "Nowe napisy na domyślnych ekranach: „Inicjacja połączenia neuronowego...” na start i „Wypinanie z sieci...” na koniec.",
-  "zmiany_en": "New texts on the default screens: “Initiating neural link...” at startup and “Jacking out...” on exit.",
-  "zmiany_zh": "默认画面的新文字：启动时显示“正在建立神经连接...”，退出时显示“正在退出网络空间...”。"
+  "wersja": "2.0.0.0",
+  "plik": "Ekranik-2.0.0.0.exe",
+  "sha256": "5eec59530284d845c9b598e6305fdf3f5529520bcdf841772b32bf535bdfa17a",
+  "rozmiar": 12795904,
+  "zmiany": "Ekranik nazywa się teraz Auxel i ma nowe logo. Ustawienia, motywy i start z Windows przenoszą się same.",
+  "zmiany_en": "Ekranik is now called Auxel and has a new logo. Settings, themes and startup with Windows move over by themselves.",
+  "zmiany_zh": "Ekranik 现更名为 Auxel，并启用新标志。设置、主题和开机启动会自动迁移。"
 }

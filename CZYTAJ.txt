@@ -1,4 +1,4 @@
-﻿EKRANIK - program do ekranu Turing Smart Screen 3.5"
+﻿AUXEL - program do ekranu Turing Smart Screen 3.5"
 
 PIERWSZE URUCHOMIENIE
 0. Żeby Windows nie ostrzegał: kliknij pobrany plik zip prawym przyciskiem > Właściwości,
@@ -6,7 +6,7 @@ PIERWSZE URUCHOMIENIE
 1. Rozpakuj plik zip: prawy przycisk myszy > Wyodrębnij wszystkie.
 2. Zamknij dotychczasowy program Turing Smart Screen, także ikonę przy zegarze.
    Ekran może obsługiwać tylko jeden program naraz. Wyłącz też jego uruchamianie razem z Windows.
-3. Uruchom Ekranik.exe.
+3. Uruchom Auxel.exe.
    Windows może pokazać "System Windows ochronił ten komputer", bo program nie ma
    płatnego podpisu cyfrowego. Kliknij "Więcej informacji", potem "Uruchom mimo to".
 4. U góry okna powinno pojawić się "Ekran połączony". Wybierz motyw po lewej.
@@ -22,7 +22,7 @@ EDYTOR
 - Powitanie i pożegnanie: folder Start i koniec na liście motywów. Własne dodasz przez Nowy motyw > Powitanie lub pożegnanie, a przełącznikami po prawej wybierzesz, który pokazuje się na start i na koniec.
 - Neon: wzór to gotowy zestaw, który jest zawsze na liście. Otwórz go i kliknij Pokaz, żeby zobaczyć wszystkie motywy po kolei.
 - Foldery: Domyślne, Moje motywy i zestawy. Zestaw ma własne kopie motywów, więc zmiany w nim nie ruszają oryginałów.
-- Kopia ustawień i motywów sprzed wersji 1.21 leży w %AppData%\Ekranik\kopia-1.20.
+- Kopia ustawień i motywów sprzed wersji 1.21 leży w %AppData%\Auxel\kopia-1.20.
 - Język (angielski, chiński, polski) wybierasz obok przycisku Ustawienia. Napisy, które wpiszesz sam, nie są tłumaczone.
 - W napisach i wiadomościach działają kolorowe emoji. W polu tekstowym wstawisz je klawiszami Windows i kropka.
 - Strzałki przesuwają o 1 piksel, z klawiszem Shift o 10. Delete usuwa.
@@ -47,16 +47,20 @@ i uruchomi się ponownie jako administrator. Windows zapyta o zgodę.
 Reszta działa bez tego.
 
 AKTUALIZACJE
-Ekranik sam sprawdza nowe wersje na GitHubie (github.com/daudr94/ekranik-smart-screen-manager) i pyta, czy je zainstalować.
+Auxel sam sprawdza nowe wersje na GitHubie (github.com/daudr94/auxel) i pyta, czy je zainstalować.
 Możesz to wyłączyć albo sprawdzić od razu w Ustawieniach. Motywy i ustawienia zostają.
 
 GDY COŚ NIE DZIAŁA
-- Okno się nie pokazuje: wejdź do folderu %APPDATA%\Ekranik i prześlij plik dziennik.txt.
+- Okno się nie pokazuje: wejdź do folderu %APPDATA%\Auxel i prześlij plik dziennik.txt.
 - "Port zajmuje inny program": nadal działa program producenta.
 - Obraz przesunięty lub pocięty: Ustawienia > Zrestartuj ekran.
 - Inny problem: Ustawienia > Pokaż dziennik błędów i prześlij jego treść.
 
+DAWNA NAZWA
+Do wersji 1.29 program nazywał się Ekranik. Ustawienia, motywy i start z Windows przenoszą się same.
+Stary folder %APPDATA%\Ekranik zostaje jako kopia zapasowa. Możesz go usunąć, gdy wszystko działa.
+
 USUWANIE
 Wyłącz w Ustawieniach uruchamianie z Windows, zakończ program (ikona przy zegarze,
 prawy przycisk > Zakończ) i usuń pliki. Sterownik PawnIO odinstalujesz osobno:
-Ustawienia Windows > Aplikacje. Motywy i ustawienia są w folderze %APPDATA%\Ekranik.
+Ustawienia Windows > Aplikacje. Motywy i ustawienia są w folderze %APPDATA%\Auxel.

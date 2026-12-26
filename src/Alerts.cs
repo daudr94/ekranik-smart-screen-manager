@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Ekranik
+namespace Auxel
 {
     public class Alert { public int Count; public DateTime Last = DateTime.MinValue; public string From = ""; public Image Icon; }
 
@@ -110,7 +110,7 @@ namespace Ekranik
         /// Raport bez treści wiadomości: aplikacja, strona, liczba tekstów.
         public string Report()
         {
-            var b = new StringBuilder("Ekranik " + Assembly.GetExecutingAssembly().GetName().Version + ", administrator: " + (Admin.IsAdmin ? "yes" : "no") + "\r\n" + (Problem ?? "Notification access: works") + "\r\nIn the notification center: " + InCenter + "\r\n");
+            var b = new StringBuilder("Auxel " + Assembly.GetExecutingAssembly().GetName().Version + ", administrator: " + (Admin.IsAdmin ? "yes" : "no") + "\r\n" + (Problem ?? "Notification access: works") + "\r\nIn the notification center: " + InCenter + "\r\n");
             foreach (var e in Recent()) b.Append(e.At.ToString("HH:mm:ss") + "  app=[" + e.T.App + "] id=[" + e.T.AppId + "] site=[" + Site(e.T) + "] texts=" + e.T.Texts.Count + "\r\n");
             return b.ToString();
         }
@@ -144,7 +144,7 @@ namespace Ekranik
                 hold = GCHandle.Alloc(f); try { EnumWindows(f, IntPtr.Zero); } finally { hold.Free(); }
             }
             catch (Exception e) { Log.Add("Okna: " + e.Message); }
-            if (toasts == null && Environment.GetEnvironmentVariable("EKRANIK_POWIADOMIENIA") != null) // test wyglądu bez Windows
+            if (toasts == null && Environment.GetEnvironmentVariable("AUXEL_POWIADOMIENIA") != null) // test wyglądu bez Windows
             { Problem = null; toasts = new List<Toast> { new Toast { Id = 1, At = DateTime.Today.AddHours(14), App = "Zen", Texts = { "Kasia", "hej", "www.messenger.com" } }, new Toast { Id = 2, At = DateTime.Today.AddHours(13), App = "", AppId = "F0DC299D809B9700", Texts = { "Tomek", "co tam" } }, new Toast { Id = 3, At = DateTime.Today.AddHours(12), App = "Discord", Texts = { "Ola" } } }; Remember(toasts); }
             Step(keys, toasts, titles, front, DateTime.UtcNow);
             foreach (var k in keys) Icon(k);

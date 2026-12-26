@@ -1,11 +1,11 @@
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
-namespace Ekranik
+namespace Auxel
 {
     static class Dev
     {
-        /// Ekranik.exe --render folder  → zapisuje wszystkie motywy jako PNG
+        /// Auxel.exe --render folder  → zapisuje wszystkie motywy jako PNG
         public static void RenderAll(string dir)
         {
             Directory.CreateDirectory(dir);

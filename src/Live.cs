@@ -16,7 +16,7 @@ using System.Threading;
 using LibreHardwareMonitor.Hardware;
 using Microsoft.Win32;
 
-namespace Ekranik
+namespace Auxel
 {
     /// Prawdziwe dane. Czyta tylko to, czego używa bieżący motyw.
     public class LiveData : DataView, IDisposable
@@ -310,7 +310,7 @@ namespace Ekranik
         static string Http(string url)
         {
             var r = (HttpWebRequest)WebRequest.Create(url);
-            r.UserAgent = "Ekranik/1.0"; r.Timeout = 15000; r.ReadWriteTimeout = 15000;
+            r.UserAgent = "Auxel/1.0"; r.Timeout = 15000; r.ReadWriteTimeout = 15000;
             using (var a = r.GetResponse()) using (var s = new StreamReader(a.GetResponseStream(), Encoding.UTF8)) return s.ReadToEnd();
         }
 

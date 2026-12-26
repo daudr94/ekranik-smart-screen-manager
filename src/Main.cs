@@ -10,14 +10,14 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: AssemblyTitle("Ekranik")]
-[assembly: AssemblyProduct("Ekranik")]
-[assembly: AssemblyCompany("Ekranik")]
+[assembly: AssemblyTitle("Auxel")]
+[assembly: AssemblyProduct("Auxel")]
+[assembly: AssemblyCompany("Auxel")]
 [assembly: AssemblyDescription("App for the Turing Smart Screen 3.5\"")]
-[assembly: AssemblyVersion("1.29.0.0")]
+[assembly: AssemblyVersion("2.0.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2", FrameworkDisplayName = ".NET Framework 4.7.2")]
 
-namespace Ekranik
+namespace Auxel
 {
     static class Program
     {
@@ -60,13 +60,14 @@ namespace Ekranik
                 }
                 if (!got)
                 {
-                    if (MessageBox.Show(L.T("Poprzednie uruchomienie Ekranika nie odpowiada. Zakończyć je i uruchomić program od nowa?"), "Ekranik", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+                    if (MessageBox.Show(L.T("Poprzednie uruchomienie Auxela nie odpowiada. Zakończyć je i uruchomić program od nowa?"), "Auxel", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
                     int me = Process.GetCurrentProcess().Id;
                     foreach (var p in Process.GetProcessesByName(Process.GetCurrentProcess().ProcessName)) if (p.Id != me) try { p.Kill(); p.WaitForExit(3000); } catch (Exception x) { Log.Add(x); }
                     try { mutex.WaitOne(3000); } catch (AbandonedMutexException) { }
                     if (show != null) show.Reset();
                 }
             }
+            Store.MoveIn(); // stary program już się zamknął, więc nic nie dopisze do poprzedniego folderu
             try { SetProcessDPIAware(); } catch { }
             Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
             Application.ThreadException += (s, e) => Fail(e.Exception, false);
@@ -74,7 +75,7 @@ namespace Ekranik
             Log.Add("--- Start " + Assembly.GetExecutingAssembly().GetName().Version + ", " + Environment.OSVersion + ", .NET " + Environment.Version);
             try { System.Net.ServicePointManager.SecurityProtocol |= System.Net.SecurityProtocolType.Tls12; } catch { }
             using (var g = Graphics.FromHwnd(IntPtr.Zero)) Ui.S = Math.Max(1, g.DpiX / 96f);
-            string sc = Environment.GetEnvironmentVariable("EKRANIK_SKALA"); if (sc != null) Ui.S = float.Parse(sc, System.Globalization.CultureInfo.InvariantCulture);
+            string sc = Environment.GetEnvironmentVariable("AUXEL_SKALA"); if (sc != null) Ui.S = float.Parse(sc, System.Globalization.CultureInfo.InvariantCulture);
             if (App.RunNewer(args)) return; // zainstalowana kopia jest nowsza niż ten plik
             bool admin = Admin.IsAdmin, restarted = args.Contains("--restart");
             if (args.Contains("--temp") && admin) CpuDriver.Enable();
@@ -92,6 +93,7 @@ namespace Ekranik
                 if (!quiet && App.Elevate("--restart")) return;
                 try { mutex.WaitOne(3000); } catch (AbandonedMutexException) { }
             }
+            App.MoveStart();
             App app;
             try { app = new App(args.Contains("--tray"), show); }
             catch (Exception e) { Fail(e, true); Environment.Exit(1); return; }
@@ -99,11 +101,11 @@ namespace Ekranik
             GC.KeepAlive(mutex);
         }
 
-        // Ekranik może działać jako administrator, a drugie kliknięcie ikony już nie.
+        // Auxel może działać jako administrator, a drugie kliknięcie ikony już nie.
         // Bez jawnych praw dla użytkownika Windows odmówiłby dostępu do wspólnej blokady.
         static Mutex OneMutex(out bool first)
         {
-            const string n = @"Local\Ekranik.jeden";
+            const string n = @"Local\Ekranik.jeden"; // dawna nazwa zostaje: stara i nowa wersja nie mogą działać naraz
             try
             {
                 var q = new System.Security.AccessControl.MutexSecurity();
@@ -130,7 +132,7 @@ namespace Ekranik
         {
             Log.Add(e); if (told) return; told = true;
             string t = e.ToString(); if (t.Length > 1500) t = t.Substring(0, 1500);
-            try { MessageBox.Show((fatal ? L.T("Ekranik musi się zamknąć przez błąd.") : L.T("Wystąpił błąd, ale Ekranik działa dalej.")) + L.T("\nNaciśnij Ctrl+C, aby skopiować tę wiadomość.\n\n") + t, L.T("Ekranik – błąd")); } catch { }
+            try { MessageBox.Show((fatal ? L.T("Auxel musi się zamknąć przez błąd.") : L.T("Wystąpił błąd, ale Auxel działa dalej.")) + L.T("\nNaciśnij Ctrl+C, aby skopiować tę wiadomość.\n\n") + t, L.T("Auxel – błąd")); } catch { }
         }
     }
 
@@ -144,9 +146,9 @@ namespace Ekranik
         {
             var h = ui.Handle; away.Tick += (s, e) => Away();
             Cfg = Store.LoadSettings(); Themes = Store.LoadThemes(); Current = Themes.FirstOrDefault(t => t.Id == Cfg.ThemeId) ?? Themes[0];
-            Alerts.Rules = Cfg.AlertRules.ToList(); Sets = Store.LoadSets(); Adopt(); Data = new LiveData(Cfg); Eyes = new Watch(Data); Needs(); View = Environment.GetEnvironmentVariable("EKRANIK_DEMO") != null ? (DataView)Ekranik.MainForm.Demo : Data; Link = new ScreenLink(View, Current, Cfg); SetFill(); Link.Tune(Cfg.LinkChunk, Cfg.LinkBaud, Cfg.LinkRts);
+            Alerts.Rules = Cfg.AlertRules.ToList(); Sets = Store.LoadSets(); Adopt(); Data = new LiveData(Cfg); Eyes = new Watch(Data); Needs(); View = Environment.GetEnvironmentVariable("AUXEL_DEMO") != null ? (DataView)Auxel.MainForm.Demo : Data; Link = new ScreenLink(View, Current, Cfg); SetFill(); Link.Tune(Cfg.LinkChunk, Cfg.LinkBaud, Cfg.LinkRts);
             Link.TestSaved = (c, b, r) => { Cfg.LinkChunk = c; Cfg.LinkBaud = b; Cfg.LinkRts = r; Store.Save(Cfg); };
-            tray = new NotifyIcon { Icon = AppIcon(), Text = "Ekranik", Visible = true };
+            tray = new NotifyIcon { Icon = AppIcon(), Text = "Auxel", Visible = true };
             tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) Open(); };
             var m = new DarkMenu(); m.Opening += (s, e) => { Menu(m); e.Cancel = false; }; tray.ContextMenuStrip = m; Menu(m);
             if (show != null) new Thread(() => { while (!quitting) if (show.WaitOne(1000)) { if (quitting) { Link.Cut(); break; } try { ui.BeginInvoke((Action)(() => { if (quitting) return; Open(); Answer(); })); } catch { } } }) { IsBackground = true }.Start();
@@ -192,7 +194,7 @@ namespace Ekranik
         public SetFile Sets; public Watch Eyes; readonly Director boss = new Director(); readonly Stopwatch clock = Stopwatch.StartNew(); double touched = double.NegativeInfinity; ThemeSet inspected;
         public ThemeSet Auto { get { return Sets.Sets.FirstOrDefault(s => s.Id == Sets.Active); } }
         public string AutoState = ""; public Facts Facts { get { return Eyes.Last; } } public Facts FactsOther;
-        /// Ruch użytkownika w oknie Ekranika. Dopóki coś zmienia, podgląd mu nie ucieka.
+        /// Ruch użytkownika w oknie Auxela. Dopóki coś zmienia, podgląd mu nie ucieka.
         class Hands : IMessageFilter { public Action Used; public bool PreFilterMessage(ref Message m) { if (m.Msg == 0x201 || m.Msg == 0x204 || m.Msg == 0x100 || m.Msg == 0x20A) Used(); return false; } }
 
         // Foldery: domyślne (null), "Moje motywy" (pusty) i zestawy. Zestaw ma własne kopie, więc nic nie zabiera z pozostałych folderów.
@@ -270,7 +272,7 @@ namespace Ekranik
         public bool AskDrop(IWin32Window w, ThemeSet s)
         {
             bool own = InFolder(s.Id).Any(t => t.Touched);
-            return MessageBox.Show(w, L.T("Usunąć zestaw i jego kopie motywów?") + "\n" + (own ? L.T("Motywy, które w nim zmieniałeś, trafią do folderu Moje motywy.") : L.T("Motywy domyślne i Twoje własne zostaną.")), "Ekranik", MessageBoxButtons.OKCancel) == DialogResult.OK;
+            return MessageBox.Show(w, L.T("Usunąć zestaw i jego kopie motywów?") + "\n" + (own ? L.T("Motywy, które w nim zmieniałeś, trafią do folderu Moje motywy.") : L.T("Motywy domyślne i Twoje własne zostaną.")), "Auxel", MessageBoxButtons.OKCancel) == DialogResult.OK;
         }
 
         void Needs()
@@ -323,7 +325,7 @@ namespace Ekranik
                     {
                         if (tell != null) tell(msg ?? ""); if (v == null || quitting || (!manual && Cfg.SkipVersion == v.Number.ToString())) return;
                         if (manual || (win != null && win.Visible && Form.ActiveForm == win)) { ShowUpdate(v); return; }
-                        waiting = v; tray.ShowBalloonTip(10000, L.T("Nowa wersja Ekranika ") + Updater.Short(v.Number), L.T("Kliknij, aby zobaczyć zmiany i zaktualizować."), ToolTipIcon.None);
+                        waiting = v; tray.ShowBalloonTip(10000, L.T("Nowa wersja Auxela ") + Updater.Short(v.Number), L.T("Kliknij, aby zobaczyć zmiany i zaktualizować."), ToolTipIcon.None);
                     }));
                 }
                 catch { }
@@ -332,14 +334,14 @@ namespace Ekranik
         void ShowUpdate(NewVersion v) { if (asking) return; asking = true; waiting = null; try { using (var f = new UpdateForm(this, v)) { if (win != null && win.Visible) f.ShowDialog(Form.ActiveForm ?? win); else f.ShowDialog(); } } finally { asking = false; } }
         public void Relaunch()
         {
-            try { Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--restart") { UseShellExecute = false }); } catch (Exception e) { Log.Add(e); MessageBox.Show(L.T("Nowa wersja jest gotowa. Uruchom Ekranik ponownie."), "Ekranik"); }
+            try { Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--restart") { UseShellExecute = false }); } catch (Exception e) { Log.Add(e); MessageBox.Show(L.T("Nowa wersja jest gotowa. Uruchom Auxel ponownie."), "Auxel"); }
             Quit(false); Environment.Exit(0); // otwarte okna nie mogą zatrzymać starej wersji, bo trzyma port ekranu
         }
         static void Answer() { try { using (var a = Program.Signal("jestem")) { a.Set(); Thread.Sleep(50); } } catch { } }
 
         void Menu(DarkMenu m)
         {
-            m.Items.Clear(); m.Item(L.T("Otwórz Ekranik"), Open);
+            m.Items.Clear(); m.Item(L.T("Otwórz Auxel"), Open);
             var top = m.Item(L.T("Motyw"), null);
             Action<string, string> add = (id, name) => { var l = InFolder(id); if (l.Count == 0) return; var t = m.Item(name, null, false, top); foreach (var x in l) { var y = x; m.Item(x.Title, () => { if (Auto != null) SetAuto(null); Use(y); }, x == Current, t); } };
             add("", L.T("Moje motywy")); add(null, L.T("Domyślne")); foreach (var q in Sets.Sets) add(q.Id, q.Title);
@@ -382,7 +384,7 @@ namespace Ekranik
         void Hint()
         {
             if (quitting || Cfg.TrayHintShown) return; Cfg.TrayHintShown = true; Store.Save(Cfg);
-            tray.ShowBalloonTip(6000, L.T("Ekranik działa dalej"), L.T("Znajdziesz go przy zegarze. Aby go wyłączyć, kliknij ikonę prawym przyciskiem i wybierz „Zakończ”."), ToolTipIcon.None);
+            tray.ShowBalloonTip(6000, L.T("Auxel działa dalej"), L.T("Znajdziesz go przy zegarze. Aby go wyłączyć, kliknij ikonę prawym przyciskiem i wybierz „Zakończ”."), ToolTipIcon.None);
         }
         public void SetFill() { Link.FillBlack = Cfg.FillOn && Cfg.FillBlack; Link.FillWhite = Cfg.FillOn && Cfg.FillWhite; Renderer.PureBlack = Link.FillBlack && Cfg.PureBlack; }
         public void Use(Theme t) { Current = t; isAway = false; Remember(); Store.Save(Cfg); Needs(); Link.SetTheme(t); if (win != null) win.ThemeChanged(); }
@@ -403,7 +405,7 @@ namespace Ekranik
 
         public static Icon AppIcon()
         {
-            try { using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("ekranik.ico")) return new Icon(s, SystemInformation.SmallIconSize); }
+            try { using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("auxel.ico")) return new Icon(s, SystemInformation.SmallIconSize); }
             catch (Exception e) { Log.Add(e); return SystemIcons.Application; }
         }
 
@@ -412,7 +414,8 @@ namespace Ekranik
         // Autostart to zawsze zwykły wpis użytkownika, więc Windows pokazuje go w Ustawieniach > Aplikacje > Autostart
         // i w Menedżerze zadań. Jeśli potrzebne są uprawnienia administratora, wpis uruchamia program,
         // a ten przekazuje start zadaniu w Harmonogramie, które działa bez pytania o zgodę.
-        const string RUN = @"Software\Microsoft\Windows\CurrentVersion\Run", OFF = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run", NAME = "Ekranik", TASK = "EkranikAdministrator", OLDTASK = "Ekranik";
+        const string RUN = @"Software\Microsoft\Windows\CurrentVersion\Run", OFF = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run", NAME = "Auxel", TASK = "AuxelAdministrator", OLDTASK = "Ekranik";
+        const string OLDNAME = "Ekranik", OLDADMIN = "EkranikAdministrator"; // nazwy sprzed wersji 2.0
         static string LocalDir { get { return Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData); } }
         static string AdminDir { get { return Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles); } }
         static bool HasTask(string n) { return Sch("/Query /TN " + n) == 0; }
@@ -429,6 +432,24 @@ namespace Ekranik
                 catch (Exception e) { Log.Add(e); return false; }
             }
         }
+        /// Start z Windows ustawiony pod dawną nazwą przechodzi na nową. Zadanie administratora może przenieść tylko administrator.
+        public static void MoveStart()
+        {
+            try
+            {
+                bool had, on = true, task = false; using (var k = Registry.CurrentUser.OpenSubKey(RUN)) had = k != null && k.GetValue(OLDNAME) != null;
+                if (!had && !Admin.IsAdmin) return; task = HasTask(OLDADMIN); if (task && !Admin.IsAdmin) return;
+                if (had)
+                {
+                    using (var k = Registry.CurrentUser.OpenSubKey(OFF)) { var v = k == null ? null : k.GetValue(OLDNAME) as byte[]; on = v == null || v.Length == 0 || (v[0] & 1) == 0; }
+                    if (on && !SetAutoStart(true)) return;
+                    using (var k = Registry.CurrentUser.CreateSubKey(RUN)) k.DeleteValue(OLDNAME, false); using (var k = Registry.CurrentUser.CreateSubKey(OFF)) k.DeleteValue(OLDNAME, false);
+                    Log.Add("Start z Windows przeniesiony na nową nazwę: " + (on ? "włączony" : "wyłączony"));
+                }
+                if (task) Log.Add("Usunięto dawne zadanie: " + Sch("/Delete /F /TN " + OLDADMIN));
+            }
+            catch (Exception e) { Log.Add(e); }
+        }
         public static bool SetAutoStart(bool on)
         {
             try
@@ -438,7 +459,7 @@ namespace Ekranik
                 using (var k = Registry.CurrentUser.CreateSubKey(RUN))
                 {
                     if (!on) { k.DeleteValue(NAME, false); return true; }
-                    string f = HasTask(TASK) ? Path.Combine(AdminDir, "Ekranik", "Ekranik.exe") : CopyTo(LocalDir, Application.ExecutablePath);
+                    string f = HasTask(TASK) ? Path.Combine(AdminDir, "Auxel", "Auxel.exe") : CopyTo(LocalDir, Application.ExecutablePath);
                     k.SetValue(NAME, "\"" + f + "\" --tray"); return true;
                 }
             }
@@ -461,7 +482,7 @@ namespace Ekranik
         {
             try
             {
-                string f = Path.Combine(AdminDir, "Ekranik", "Ekranik.exe"); var mine = Assembly.GetExecutingAssembly().GetName().Version;
+                string f = Path.Combine(AdminDir, "Auxel", "Auxel.exe"); var mine = Assembly.GetExecutingAssembly().GetName().Version;
                 if (HasTask(OLDTASK) || !HasTask(TASK) || !File.Exists(f) || AssemblyName.GetAssemblyName(f).Version < mine) Log.Add("Tryb administratora odświeżony: " + SetAdminMode(true));
             }
             catch (Exception e) { Log.Add(e); }
@@ -471,7 +492,7 @@ namespace Ekranik
         {
             try
             {
-                string f = Path.Combine(AdminDir, "Ekranik", "Ekranik.exe");
+                string f = Path.Combine(AdminDir, "Auxel", "Auxel.exe");
                 return File.Exists(f) && AssemblyName.GetAssemblyName(f).Version == Assembly.GetExecutingAssembly().GetName().Version && Sch("/Run /TN " + TASK) == 0;
             }
             catch (Exception e) { Log.Add(e); return false; }
@@ -493,7 +514,7 @@ namespace Ekranik
             foreach (var root in new[] { AdminDir, LocalDir })
                 try
                 {
-                    string f = Path.Combine(root, "Ekranik", "Ekranik.exe"); if (!File.Exists(f) || AssemblyName.GetAssemblyName(f).Version <= Assembly.GetExecutingAssembly().GetName().Version) continue;
+                    string f = Path.Combine(root, "Auxel", "Auxel.exe"); if (!File.Exists(f) || AssemblyName.GetAssemblyName(f).Version <= Assembly.GetExecutingAssembly().GetName().Version) continue;
                     Process.Start(new ProcessStartInfo(f, string.Join(" ", args.Where(x => x == "--tray" || x == "--temp" || x == "--restart").Concat(new[] { "--czekaj" }).ToArray())) { UseShellExecute = false }); return true;
                 }
                 catch (Exception e) { Log.Add(e); }
@@ -503,9 +524,10 @@ namespace Ekranik
         static void Refresh()
         {
             foreach (var root in new[] { Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolder.ProgramFiles })
+                foreach (var name in new[] { "Auxel", OLDNAME }) // skróty mogą nadal prowadzić do kopii pod dawną nazwą
                 try
                 {
-                    string f = Path.Combine(Environment.GetFolderPath(root), "Ekranik", "Ekranik.exe"), me = Application.ExecutablePath;
+                    string f = Path.Combine(Environment.GetFolderPath(root), name, name + ".exe"), me = Application.ExecutablePath;
                     if (string.Equals(f, me, StringComparison.OrdinalIgnoreCase) || !File.Exists(f)) continue;
                     if (AssemblyName.GetAssemblyName(f).Version < Assembly.GetExecutingAssembly().GetName().Version) { CopyFile(me, f); Log.Add("Zaktualizowano kopię: " + f); }
                 }
@@ -513,7 +535,7 @@ namespace Ekranik
         }
         static string CopyTo(string root, string me)
         {
-            string d = Path.Combine(root, "Ekranik"), f = Path.Combine(d, "Ekranik.exe"); Directory.CreateDirectory(d);
+            string d = Path.Combine(root, "Auxel"), f = Path.Combine(d, "Auxel.exe"); Directory.CreateDirectory(d);
             if (!string.Equals(f, me, StringComparison.OrdinalIgnoreCase)) CopyFile(me, f);
             return f;
         }
@@ -550,23 +572,23 @@ namespace Ekranik
                 if (!Admin.PawnIo)
                 {
                     // Program Files: zwykły program nie podmieni tam pliku przed uruchomieniem
-                    string d = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Ekranik"), f = Path.Combine(d, "PawnIO_setup.exe"); Directory.CreateDirectory(d);
+                    string d = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Auxel"), f = Path.Combine(d, "PawnIO_setup.exe"); Directory.CreateDirectory(d);
                     using (var r = Assembly.GetExecutingAssembly().GetManifestResourceStream("PawnIO_setup.exe")) using (var o = File.Create(f)) r.CopyTo(o);
                     try
                     {
                         using (var p = Process.Start(new ProcessStartInfo(f, "-install -silent") { UseShellExecute = false }))
                         {
                             bool done = p.WaitForExit(120000); Log.Add("Instalator PawnIO: " + (done ? "kod " + p.ExitCode : "nie zakończył się w 2 minuty"));
-                            if (done && p.ExitCode == 3010) MessageBox.Show(L.T("Sterownik jest zainstalowany. Uruchom ponownie komputer, żeby zobaczyć temperaturę procesora."), "Ekranik");
+                            if (done && p.ExitCode == 3010) MessageBox.Show(L.T("Sterownik jest zainstalowany. Uruchom ponownie komputer, żeby zobaczyć temperaturę procesora."), "Auxel");
                         }
                     }
                     finally { try { File.Delete(f); } catch { } }
                 }
-                if (!Admin.PawnIo) { MessageBox.Show(L.T("Nie udało się zainstalować sterownika PawnIO. Reszta programu działa normalnie.\nSzczegóły są w Ustawieniach, w dzienniku błędów."), "Ekranik"); return; }
+                if (!Admin.PawnIo) { MessageBox.Show(L.T("Nie udało się zainstalować sterownika PawnIO. Reszta programu działa normalnie.\nSzczegóły są w Ustawieniach, w dzienniku błędów."), "Auxel"); return; }
                 var s = Store.LoadSettings(); s.CpuTemp = true; Store.Save(s);
                 Log.Add("Tryb administratora: " + App.SetAdminMode(true));
             }
-            catch (Exception e) { Log.Add(e); MessageBox.Show(L.T("Nie udało się włączyć temperatury procesora.\n") + e.Message, "Ekranik"); }
+            catch (Exception e) { Log.Add(e); MessageBox.Show(L.T("Nie udało się włączyć temperatury procesora.\n") + e.Message, "Auxel"); }
         }
     }
 
@@ -582,7 +604,7 @@ namespace Ekranik
 
         public MainForm(App a)
         {
-            app = a; Text = "Ekranik"; Icon = App.AppIcon(); BackColor = Ui.Bg; ForeColor = Ui.Ink; Font = new Font("Segoe UI", 9); AutoScaleMode = AutoScaleMode.None; KeyPreview = true; Ui.DarkTitle(this);
+            app = a; Text = "Auxel"; Icon = App.AppIcon(); BackColor = Ui.Bg; ForeColor = Ui.Ink; Font = new Font("Segoe UI", 9); AutoScaleMode = AutoScaleMode.None; KeyPreview = true; Ui.DarkTitle(this);
             var wa = Screen.FromPoint(Cursor.Position).WorkingArea; Size = new Size(Math.Min(wa.Width - 20, U(1240)), Math.Min(wa.Height - 20, U(800))); MinimumSize = new Size(Math.Min(U(960), wa.Width - 20), Math.Min(U(580), wa.Height - 20)); StartPosition = FormStartPosition.CenterScreen;
 
             head = new Panel { BackColor = Ui.Side }; left = new Panel { BackColor = Ui.Side }; right = new Panel { BackColor = Ui.Side, AutoScroll = true }; list = new Panel { BackColor = Ui.Side, AutoScroll = true }; mid = new Panel { BackColor = Ui.Bg };
@@ -748,17 +770,17 @@ namespace Ekranik
                 foreach (var s in app.Sets.Sets.Where(x => x.Id != App.FolderOf(now))) { var q = s; m.Item(s.Title, () => { Flush(); string id = app.CopyInto(q, now).Id; if (q.Rest.Themes.Count == 0) q.Rest.Themes.Add(id); else q.Cases.Add(new Case { Themes = { id } }); app.SetsChanged(); EditSet(q); }, false, sub); }
                 if (sub.DropDownItems.Count == 0) m.Items.Remove(sub);
             }
-            m.Item(L.T("Zapisz motyw do pliku…"), () => { using (var d = new SaveFileDialog { Filter = L.T("Motyw Ekranika|*.ekranik"), FileName = string.Concat(T.Title.Split(Path.GetInvalidFileNameChars())) + ".ekranik" }) if (d.ShowDialog(this) == DialogResult.OK) try { Store.Export(T, d.FileName); } catch (Exception e) { Say(L.T("Nie udało się zapisać pliku.\n") + e.Message); } });
-            m.Item(L.T("Wczytaj motyw z pliku…"), () => { using (var d = new OpenFileDialog { Filter = L.T("Motyw Ekranika|*.ekranik") }) if (d.ShowDialog(this) == DialogResult.OK) { var t = Store.Import(d.FileName); if (t == null) Say(L.T("Ten plik nie jest motywem Ekranika.")); else if (T.Greeting) ToGreetings(t); else AddTheme(t); } });
+            m.Item(L.T("Zapisz motyw do pliku…"), () => { using (var d = new SaveFileDialog { Filter = L.T("Motyw Auxela|*.auxel;*.ekranik").Replace(";*.ekranik", ""), DefaultExt = "auxel", FileName = string.Concat(T.Title.Split(Path.GetInvalidFileNameChars())) + ".auxel" }) if (d.ShowDialog(this) == DialogResult.OK) try { Store.Export(T, d.FileName); } catch (Exception e) { Say(L.T("Nie udało się zapisać pliku.\n") + e.Message); } });
+            m.Item(L.T("Wczytaj motyw z pliku…"), () => { using (var d = new OpenFileDialog { Filter = L.T("Motyw Auxela|*.auxel;*.ekranik") }) if (d.ShowDialog(this) == DialogResult.OK) { var t = Store.Import(d.FileName); if (t == null) Say(L.T("Ten plik nie jest motywem Auxela.")); else if (T.Greeting) ToGreetings(t); else AddTheme(t); } });
             m.Items.Add(new ToolStripSeparator());
             var del = m.Item(L.T("Usuń motyw"), () =>
             {
-                if (MessageBox.Show(this, L.T("Usunąć motyw „") + T.Title + L.T("”? Tego nie da się cofnąć."), "Ekranik", MessageBoxButtons.OKCancel, MessageBoxIcon.None, MessageBoxDefaultButton.Button2) != DialogResult.OK) return;
+                if (MessageBox.Show(this, L.T("Usunąć motyw „") + T.Title + L.T("”? Tego nie da się cofnąć."), "Auxel", MessageBoxButtons.OKCancel, MessageBoxIcon.None, MessageBoxDefaultButton.Button2) != DialogResult.OK) return;
                 dirty = false; var t = T; var near = app.InFolder(App.FolderOf(t)).Where(q => q != t).Concat(app.Themes.Where(q => q != t)).First(); app.Themes.Remove(t); Store.Delete(t); foreach (var s in app.Sets.Sets) { foreach (var c in s.All) c.Themes.Remove(t.Id); s.Cases.RemoveAll(c => c.Themes.Count == 0); } app.SetsChanged(false); app.Pick(near); BuildList();
             }); del.Enabled = !T.BuiltIn;
             m.Show(Cursor.Position);
         }
-        void Say(string s) { MessageBox.Show(this, s, "Ekranik"); }
+        void Say(string s) { MessageBox.Show(this, s, "Auxel"); }
         void Restore()
         {
             var o = Builtin.All().FirstOrDefault(b => b.Id == (T.BuiltIn ? T.Id : T.Stock)); if (o == null) return;
@@ -1046,7 +1068,7 @@ namespace Ekranik
         static int U(int v) { return Ui.U(v); }
         public AlertsForm(App a, string k)
         {
-            app = a; key = k; Text = L.T("Co widzi Ekranik"); Icon = App.AppIcon(); BackColor = Ui.Side; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false; StartPosition = FormStartPosition.CenterParent; ShowInTaskbar = false; AutoScaleMode = AutoScaleMode.None; Ui.DarkTitle(this);
+            app = a; key = k; Text = L.T("Co widzi Auxel"); Icon = App.AppIcon(); BackColor = Ui.Side; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false; StartPosition = FormStartPosition.CenterParent; ShowInTaskbar = false; AutoScaleMode = AutoScaleMode.None; Ui.DarkTitle(this);
             int w = U(560), x = U(20); ClientSize = new Size(w + 2 * x, U(520));
             state = new Lbl("", 15) { Tint = Ui.Ink, Bounds = new Rectangle(x, U(16), w, U(24)) }; front = new Lbl("", 14) { Bounds = new Rectangle(x, U(42), w, U(22)) };
             var tip = new Lbl(L.T("Poproś kogoś o wiadomość i patrz na listę. Jeśli się pojawi, ale nie jest liczona jako ") + Alerts.Label(key) + L.T(", kliknij przycisk obok niej."), 14) { Wrap = true, Bounds = new Rectangle(x, U(70), w, U(40)) };
@@ -1094,8 +1116,8 @@ namespace Ekranik
             var f = new Field(app.Cfg.City, null); Btn go = null; go = new Btn(L.T("Szukaj miasta"), () => Search(f.Box.Text, go)); Put(f, U(32), 0, U(284)); Put(go, U(32), U(292), U(124)); f.Box.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; Search(f.Box.Text, go); } }; y += U(38);
             Note(L.T("Dane z serwisu Open-Meteo. Program wysyła tam tylko nazwę wyszukiwanego miasta i jego współrzędne."));
 
-            Head(L.T("Uruchamianie")); Toggle t = null; t = new Toggle(L.T("Uruchamiaj razem z Windows"), App.AutoStart, v => { if (!App.SetAutoStart(v)) { MessageBox.Show(this, L.T("Nie udało się zmienić tego ustawienia. Uruchom program jako administrator i spróbuj ponownie."), "Ekranik"); t.On = App.AutoStart; t.Invalidate(); } }); Put(t, U(30)); y += U(34);
-            Note(L.T("Po włączeniu Ekranik widać też w Ustawieniach Windows: Aplikacje > Autostart."));
+            Head(L.T("Uruchamianie")); Toggle t = null; t = new Toggle(L.T("Uruchamiaj razem z Windows"), App.AutoStart, v => { if (!App.SetAutoStart(v)) { MessageBox.Show(this, L.T("Nie udało się zmienić tego ustawienia. Uruchom program jako administrator i spróbuj ponownie."), "Auxel"); t.On = App.AutoStart; t.Invalidate(); } }); Put(t, U(30)); y += U(34);
+            Note(L.T("Po włączeniu Auxel widać też w Ustawieniach Windows: Aplikacje > Autostart."));
 
             Head(L.T("Powitanie i pożegnanie")); Put(new Toggle(L.T("Powitanie przy starcie"), app.Cfg.HelloOn, v => { app.Cfg.HelloOn = v; Store.Save(app.Cfg); }), U(30)); y += U(32); Put(new Toggle(L.T("Pożegnanie przy zamykaniu"), app.Cfg.ByeOn, v => { app.Cfg.ByeOn = v; Store.Save(app.Cfg); }), U(30)); y += U(34);
             Note(L.T("Wygląd, napisy i czas zmienisz w głównym oknie, w folderze Start i koniec."));
@@ -1106,13 +1128,13 @@ namespace Ekranik
             Head(L.T("Temperatura procesora")); bool adm = Admin.IsAdmin, drv = Admin.PawnIo;
             if (adm && drv)
             {
-                Note(L.T("Włączona. Ekranik działa jako administrator, bo Windows tego wymaga."));
+                Note(L.T("Włączona. Auxel działa jako administrator, bo Windows tego wymaga."));
                 if (app.Cfg.CpuTemp) { Put(new Btn(L.T("Wyłącz od następnego uruchomienia"), () => { app.DisableCpuTemp(); App.SetAdminMode(false); Rebuild(); }), U(32)); y += U(38); }
                 else Note(L.T("Wyłączona od następnego uruchomienia. Sterownik PawnIO usuniesz w Ustawieniach Windows, w sekcji Aplikacje."));
             }
             else
             {
-                Note(L.T("Do jej odczytu potrzebny jest sterownik PawnIO. Jeden przycisk zainstaluje go i uruchomi Ekranik ponownie jako administrator. Windows zapyta o zgodę."));
+                Note(L.T("Do jej odczytu potrzebny jest sterownik PawnIO. Jeden przycisk zainstaluje go i uruchomi Auxel ponownie jako administrator. Windows zapyta o zgodę."));
                 Put(new Btn(L.T("Włącz temperaturę procesora"), () => { if (app.EnableCpuTemp()) { DialogResult = DialogResult.OK; Close(); app.Quit(false); } }) { Primary = true }, U(32)); y += U(38);
             }
 
@@ -1149,17 +1171,17 @@ namespace Ekranik
             else { Put(new Btn(L.T("Włącz szybką zmianę motywu"), FillTest) { Primary = true }, U(32)); y += U(36); }
             if (app.Cfg.FillBlack || app.Cfg.FillWhite) { }
             else Note(L.T("Ekran zamaluje się na chwilę na czarno i na biało, a program zapyta, czy to widać."));
-            Put(new Btn(L.T("Pokaż dziennik błędów"), () => { try { if (!File.Exists(Log.File)) MessageBox.Show(this, L.T("Dziennik jest pusty. Program nie zapisał żadnych błędów."), "Ekranik"); else Process.Start("notepad.exe", "\"" + Log.File + "\""); } catch { } }) { Quiet = true }, U(32), 0, U(204)); Put(new Btn(L.T("Gotowe"), Close) { Primary = true }, U(32), U(212), U(204)); y += U(46);
+            Put(new Btn(L.T("Pokaż dziennik błędów"), () => { try { if (!File.Exists(Log.File)) MessageBox.Show(this, L.T("Dziennik jest pusty. Program nie zapisał żadnych błędów."), "Auxel"); else Process.Start("notepad.exe", "\"" + Log.File + "\""); } catch { } }) { Quiet = true }, U(32), 0, U(204)); Put(new Btn(L.T("Gotowe"), Close) { Primary = true }, U(32), U(212), U(204)); y += U(46);
             int max = Screen.FromPoint(Cursor.Position).WorkingArea.Height - U(60); AutoScroll = y > max; ClientSize = new Size(U(460) + (y > max ? SystemInformation.VerticalScrollBarWidth : 0), Math.Min(y, max));
         }
 
         void FillTest()
         {
-            if (app.Link.State != LinkState.Connected) { MessageBox.Show(this, L.T("Najpierw podłącz ekran."), "Ekranik"); return; }
+            if (app.Link.State != LinkState.Connected) { MessageBox.Show(this, L.T("Najpierw podłącz ekran."), "Auxel"); return; }
             try
             {
-                app.Link.Hold(1); Thread.Sleep(1500); app.Cfg.FillBlack = MessageBox.Show(this, L.T("Spójrz na ekran Turing.\nCzy jest teraz CAŁY CZARNY, bez resztek obrazu?"), "Ekranik", MessageBoxButtons.YesNo) == DialogResult.Yes;
-                app.Link.Hold(2); Thread.Sleep(1500); app.Cfg.FillWhite = MessageBox.Show(this, L.T("A teraz: czy ekran jest CAŁY BIAŁY, bez resztek obrazu?"), "Ekranik", MessageBoxButtons.YesNo) == DialogResult.Yes;
+                app.Link.Hold(1); Thread.Sleep(1500); app.Cfg.FillBlack = MessageBox.Show(this, L.T("Spójrz na ekran Turing.\nCzy jest teraz CAŁY CZARNY, bez resztek obrazu?"), "Auxel", MessageBoxButtons.YesNo) == DialogResult.Yes;
+                app.Link.Hold(2); Thread.Sleep(1500); app.Cfg.FillWhite = MessageBox.Show(this, L.T("A teraz: czy ekran jest CAŁY BIAŁY, bez resztek obrazu?"), "Auxel", MessageBoxButtons.YesNo) == DialogResult.Yes;
             }
             finally { app.Link.Hold(0); }
             app.Cfg.FillOn = true; Log.Add("Zamalowywanie: czarne " + app.Cfg.FillBlack + ", białe " + app.Cfg.FillWhite); Store.Save(app.Cfg); app.SetFill(); app.Edited(); Rebuild();
@@ -1175,8 +1197,8 @@ namespace Ekranik
                 {
                     BeginInvoke((Action)(() =>
                     {
-                        b.Enabled = true; b.Text = L.T("Szukaj miasta"); if (err != null) { MessageBox.Show(this, err, "Ekranik"); return; }
-                        if (r.Count == 0) { MessageBox.Show(this, L.T("Nie znalazłem takiego miasta. Sprawdź pisownię."), "Ekranik"); return; }
+                        b.Enabled = true; b.Text = L.T("Szukaj miasta"); if (err != null) { MessageBox.Show(this, err, "Auxel"); return; }
+                        if (r.Count == 0) { MessageBox.Show(this, L.T("Nie znalazłem takiego miasta. Sprawdź pisownię."), "Auxel"); return; }
                         var m = new DarkMenu(); foreach (var p in r) { var x = p; m.Item(p.Full, () => { app.Cfg.City = x.Name; app.Cfg.CityId = x.Id; app.Cfg.Lat = x.Lat; app.Cfg.Lon = x.Lon; Store.Save(app.Cfg); app.Data.SetPlace(x.Name, x.Lat, x.Lon); Rebuild(); }); } m.Under(b);
                     }));
                 }

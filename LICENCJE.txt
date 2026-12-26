@@ -5,7 +5,7 @@ Obrazki są niezmienione, spakowane do jednego pliku emoji.bin.
 
 ----------------------------------------
 
-EKRANIK korzysta z:
+AUXEL korzysta z:
 
 LibreHardwareMonitorLib 0.9.6 - licencja MPL 2.0 - https://github.com/LibreHardwareMonitor/LibreHardwareMonitor
 Biblioteki dołączane przez ten projekt: HidSharp, RAMSPDToolkit, DiskInfoToolkit, BlackSharp.Core, System.* (Microsoft).

@@ -5,7 +5,7 @@ using System.Drawing.Drawing2D;
 using System.Linq;
 using System.Windows.Forms;
 
-namespace Ekranik
+namespace Auxel
 {
     /// Podgląd ekranu, na którym elementy przesuwa się i skaluje myszą.
     public class Canvas : Ctl

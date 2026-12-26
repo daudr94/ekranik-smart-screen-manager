@@ -6,7 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Xml.Serialization;
 
-namespace Ekranik
+namespace Auxel
 {
     public enum Kind { Text, Value, Bar, Ring, Chart, Clock, WeatherIcon, Calendar, Cover, Picture, Panel, Notify }
 
@@ -99,7 +99,27 @@ namespace Ekranik
     public static class Store
     {
         public static string Dir = System.IO.Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Ekranik");
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Auxel");
+        static readonly string New = Dir, Old = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Ekranik");
+        /// Do wersji 2.0 program nazywał się Ekranik. Dopóki ustawienia nie są skopiowane, czytamy je ze starego folderu.
+        static Store() { if (!Directory.Exists(New) && Directory.Exists(Old)) Dir = Old; }
+        /// Kopiuje ustawienia i motywy do nowego folderu. Stary zostaje nietknięty jako kopia zapasowa.
+        public static void MoveIn()
+        {
+            if (Dir != Old) return;
+            try
+            {
+                string tmp = New + ".tmp"; if (Directory.Exists(tmp)) Directory.Delete(tmp, true); CopyAll(Old, tmp);
+                foreach (var f in Directory.GetFiles(tmp, "*.xml", SearchOption.AllDirectories)) { string s = File.ReadAllText(f), t = s.Replace(System.Security.SecurityElement.Escape(Old + System.IO.Path.DirectorySeparatorChar), System.Security.SecurityElement.Escape(New + System.IO.Path.DirectorySeparatorChar)); if (t != s) File.WriteAllText(f, t); } // obrazy wskazane w starym folderze
+                Directory.Move(tmp, New); Dir = New; Log.Add("Ustawienia i motywy skopiowane do " + New);
+            }
+            catch (Exception e) { Log.Add("Przenoszenie ustawień: " + e); } // zostajemy przy starym folderze, następny start spróbuje ponownie
+        }
+        static void CopyAll(string from, string to)
+        {
+            Directory.CreateDirectory(to); foreach (var f in Directory.GetFiles(from)) File.Copy(f, System.IO.Path.Combine(to, System.IO.Path.GetFileName(f)), true);
+            foreach (var d in Directory.GetDirectories(from)) CopyAll(d, System.IO.Path.Combine(to, System.IO.Path.GetFileName(d)));
+        }
         static string ThemeDir { get { return System.IO.Path.Combine(Dir, "motywy"); } }
         static readonly object Gate = new object();
 
@@ -128,7 +148,7 @@ namespace Ekranik
             var s = Read<Settings>(SettingsFile) ?? Read<Settings>(SettingsFile + ".tmp") ?? new Settings();
             if (Array.IndexOf(L.Codes, s.Lang) < 0) s.Lang = "pl"; return s;
         }
-        /// Pierwsza rzecz po starcie. Nowy użytkownik dostaje angielski; kto miał Ekranik przed wyborem języka, zostaje przy polskim.
+        /// Pierwsza rzecz po starcie. Nowy użytkownik dostaje angielski; kto miał Auxel przed wyborem języka, zostaje przy polskim.
         public static void ChooseLanguage()
         {
             try

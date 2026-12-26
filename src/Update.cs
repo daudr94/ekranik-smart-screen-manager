@@ -12,21 +12,22 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 
-namespace Ekranik
+namespace Auxel
 {
     public class NewVersion { public Version Number; public string File, Sha, Notes; public long Size; }
 
-    /// Aktualizacje z publicznego repozytorium na GitHubie: plik aktualizacja/wersja.json i program obok niego.
+    /// Aktualizacje z publicznego repozytorium na GitHubie: plik aktualizacja/auxel.json i program obok niego.
     public static class Updater
     {
-        public const string Repo = "daudr94/ekranik-smart-screen-manager";
+        /// Nowa nazwa repozytorium i dawna, na wypadek gdyby jeszcze nie było przemianowane. Repo to ta, która ostatnio odpowiedziała.
+        static readonly string[] Repos = { "daudr94/auxel", "daudr94/ekranik-smart-screen-manager" }; static volatile string Repo = Repos[0];
         public static Version Mine { get { return Assembly.GetExecutingAssembly().GetName().Version; } }
         public static string Short(Version v) { return v.Major + "." + v.Minor + (v.Build > 0 ? "." + v.Build : ""); }
-        static string Base { get { return Environment.GetEnvironmentVariable("EKRANIK_AKTUALIZACJE") ?? "https://raw.githubusercontent.com/" + Repo + "/main/aktualizacja/"; } }
+        static string Base { get { return Environment.GetEnvironmentVariable("AUXEL_AKTUALIZACJE") ?? "https://raw.githubusercontent.com/" + Repo + "/main/aktualizacja/"; } }
 
         static byte[] Get(string url, long max, Action<int> progress, long expect, string accept = null)
         {
-            var r = (HttpWebRequest)WebRequest.Create(url); r.UserAgent = "Ekranik/" + Mine; if (accept != null) r.Accept = accept; r.Timeout = 20000; r.ReadWriteTimeout = 30000; r.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore);
+            var r = (HttpWebRequest)WebRequest.Create(url); r.UserAgent = "Auxel/" + Mine; if (accept != null) r.Accept = accept; r.Timeout = 20000; r.ReadWriteTimeout = 30000; r.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore);
             using (var a = r.GetResponse()) using (var s = a.GetResponseStream())
             {
                 var m = new MemoryStream(); var b = new byte[65536]; int n;
@@ -39,10 +40,13 @@ namespace Ekranik
         /// Zwykły adres pliku GitHub trzyma w pamięci do 5 minut po wydaniu, API najwyżej minutę. API ma limit zapytań, więc zwykły adres zostaje w zapasie.
         static byte[] Description()
         {
-            if (Environment.GetEnvironmentVariable("EKRANIK_AKTUALIZACJE") == null)
-                try { return Get("https://api.github.com/repos/" + Repo + "/contents/aktualizacja/wersja.json?ref=main", 100000, null, 0, "application/vnd.github.raw"); }
-                catch (WebException e) { Log.Add("Aktualizacje, API: " + e.Message); }
-            return Get(Base + "wersja.json?t=" + DateTime.UtcNow.Ticks, 100000, null, 0);
+            if (Environment.GetEnvironmentVariable("AUXEL_AKTUALIZACJE") != null) return Get(Base + "auxel.json", 100000, null, 0);
+            WebException last = null;
+            foreach (bool api in new[] { true, false })
+                foreach (var r in Repos)
+                    try { var d = api ? Get("https://api.github.com/repos/" + r + "/contents/aktualizacja/auxel.json?ref=main", 100000, null, 0, "application/vnd.github.raw") : Get("https://raw.githubusercontent.com/" + r + "/main/aktualizacja/auxel.json?t=" + DateTime.UtcNow.Ticks, 100000, null, 0); Repo = r; return d; }
+                    catch (WebException e) { last = e; if (e.Response == null) throw; } // brak internetu: dalsze próby nic nie dadzą
+            Log.Add("Aktualizacje: żaden adres nie odpowiada"); throw last;
         }
         /// null = masz najnowszą
         public static NewVersion Check()
@@ -64,7 +68,7 @@ namespace Ekranik
             try
             {
                 var n = AssemblyName.GetAssemblyName(fresh);
-                if (n.Name != "Ekranik" || n.Version != v.Number) throw new InvalidDataException(L.T("Pobrany plik to nie ta wersja programu. Nic nie zmieniłem."));
+                if (n.Name != "Auxel" || n.Version != v.Number) throw new InvalidDataException(L.T("Pobrany plik to nie ta wersja programu. Nic nie zmieniłem."));
                 if (File.Exists(old)) File.Delete(old);
                 File.Move(me, old);
                 try { File.Move(fresh, me); } catch { File.Move(old, me); throw; }
@@ -82,7 +86,7 @@ namespace Ekranik
         static int U(int x) { return Ui.U(x); }
         public UpdateForm(App a, NewVersion n)
         {
-            app = a; v = n; Text = L.T("Aktualizacja Ekranika"); Icon = App.AppIcon(); BackColor = Ui.Side; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false; StartPosition = FormStartPosition.CenterScreen; AutoScaleMode = AutoScaleMode.None; Ui.DarkTitle(this);
+            app = a; v = n; Text = L.T("Aktualizacja Auxela"); Icon = App.AppIcon(); BackColor = Ui.Side; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false; StartPosition = FormStartPosition.CenterScreen; AutoScaleMode = AutoScaleMode.None; Ui.DarkTitle(this);
             int x = U(22), w = U(416), y = U(18);
             Controls.Add(new Lbl(L.T("Jest nowa wersja ") + Updater.Short(v.Number), 20, true) { Tint = Ui.Ink, Bounds = new Rectangle(x, y, w, U(28)) }); y += U(32);
             Controls.Add(new Lbl(L.T("Masz ") + Updater.Short(Updater.Mine) + L.T(". Motywy i ustawienia zostaną."), 15) { Bounds = new Rectangle(x, y, w, U(22)) }); y += U(32);
@@ -99,7 +103,7 @@ namespace Ekranik
             {
                 string err = null;
                 try { Updater.Install(v, p => { if (p / 5 == shown) return; shown = p / 5; try { BeginInvoke((Action)(() => info.Text = L.T("Pobieram… ") + p + "%")); } catch { } }); }
-                catch (UnauthorizedAccessException) { err = L.T("Nie mogę zapisać pliku w folderze programu. Przenieś Ekranik.exe na przykład do Dokumentów i spróbuj ponownie."); }
+                catch (UnauthorizedAccessException) { err = L.T("Nie mogę zapisać pliku w folderze programu. Przenieś Auxel.exe na przykład do Dokumentów i spróbuj ponownie."); }
                 catch (Exception e) { Log.Add(e); err = e is WebException ? L.T("Nie udało się pobrać nowej wersji. Sprawdź internet i spróbuj ponownie.") : e.Message; }
                 try { BeginInvoke((Action)(() => { busy = false; if (err == null) { Close(); app.Relaunch(); return; } info.Text = err; info.Tint = Ui.Bad; info.Invalidate(); go.Enabled = later.Enabled = skip.Enabled = true; })); } catch { }
             });

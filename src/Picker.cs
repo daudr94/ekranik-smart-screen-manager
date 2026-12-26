@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
 
-namespace Ekranik
+namespace Auxel
 {
     /// Kolor jako odcień, nasycenie, jasność i krycie. Odcień nie ginie, gdy kolor zrobi się szary.
     public class Hsva
@@ -253,7 +253,7 @@ namespace Ekranik
         protected override void OnKeyDown(KeyEventArgs e) { base.OnKeyDown(e); if (e.KeyCode == Keys.Escape) DialogResult = DialogResult.Cancel; }
         protected override void OnPaint(PaintEventArgs e)
         {
-            lock (Ekranik.Renderer.Gdi)
+            lock (Auxel.Renderer.Gdi)
             {
                 var g = e.Graphics; g.DrawImage(shot, e.ClipRectangle, e.ClipRectangle, GraphicsUnit.Pixel);
                 var l = Lens(p); int s = Z * N;

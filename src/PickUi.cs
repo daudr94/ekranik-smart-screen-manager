@@ -4,7 +4,7 @@ using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 
-namespace Ekranik
+namespace Auxel
 {
     /// Długa lista z polami wyboru i nagłówkami. Rysuje tylko to, co widać.
     public class CheckList : Ctl

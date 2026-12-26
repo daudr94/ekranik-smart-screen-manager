@@ -1,22 +1,24 @@
-# Ekranik
+<img src="logo/auxel.png" width="112" alt="Auxel logo">
 
-A Windows 11 app for the Turing Smart Screen 3.5" (USB). It shows hardware load and temperatures, clock, weather, calendar, music, photos and new messages from Messenger, Slack and Discord. Themes are arranged with the mouse in a built-in editor. Languages: English, 中文, Polski.
+# Auxel
 
-![Ekranik window](obrazy/window.png)
+*Auxiliary + pixel.* A Windows 11 app for the Turing Smart Screen 3.5" (USB). It shows hardware load and temperatures, clock, weather, calendar, music, photos and new messages from Messenger, Slack and Discord. Themes are arranged with the mouse in a built-in editor. Languages: English, 中文, Polski.
+
+![Auxel window](obrazy/window.png)
 
 The built-in Neon template: six themes that switch by game, message, music, time of day and rotation. Open it and press Demo to see them all:
 
 ![Neon city theme](obrazy/neon.png)
 
-**Install:** download `Ekranik-….exe` from the [aktualizacja](aktualizacja) folder, close the vendor's app, and run the file. Windows may warn about an unknown publisher because the app has no paid signature. Later versions are found by the app, which asks before installing them.
+**Install:** download `Auxel-….exe` from the [aktualizacja](aktualizacja) folder (`Ekranik-….exe` is only a bridge from older versions), close the vendor's app, and run the file. Windows may warn about an unknown publisher because the app has no paid signature. Later versions are found by the app, which asks before installing them.
 
 Translations are in [jezyki/jezyki.tsv](jezyki/jezyki.tsv).
 
 ---
 
-Ekranik recognizes games installed from Steam, Epic Games, GOG, Ubisoft and Xbox, and can show the FPS of the game you are playing. Frames are counted by the bundled, unmodified [PresentMon](https://github.com/GameTechDev/PresentMon) from Intel (MIT).
+Auxel recognizes games installed from Steam, Epic Games, GOG, Ubisoft and Xbox, and can show the FPS of the game you are playing. Frames are counted by the bundled, unmodified [PresentMon](https://github.com/GameTechDev/PresentMon) from Intel (MIT).
 
-A welcome screen appears when Ekranik starts and a goodbye screen when it exits or the PC shuts down. Both are ordinary themes in the Start and exit folder: edit them, or make your own and choose which one appears.
+A welcome screen appears when Auxel starts and a goodbye screen when it exits or the PC shuts down. Both are ordinary themes in the Start and exit folder: edit them, or make your own and choose which one appears.
 
 ## Po polsku
 
@@ -28,7 +30,7 @@ Program na Windows 11 do ekranu Turing Smart Screen 3,5" (USB). Pokazuje obcią�
 
 ## Instalacja
 
-1. Pobierz plik `Ekranik-….exe` z folderu [aktualizacja](aktualizacja).
+1. Pobierz plik `Auxel-….exe` (`Ekranik-….exe` to tylko przejście ze starszych wersji) z folderu [aktualizacja](aktualizacja).
 2. Zamknij program producenta ekranu, bo port może zajmować tylko jeden program.
 3. Uruchom pobrany plik. Windows może ostrzec przed nieznanym wydawcą, bo program nie ma płatnego podpisu cyfrowego.
 
@@ -46,7 +48,11 @@ Linux z Monem 6.8 (`apt install mono-complete`):
 
 1. Zmień numer `AssemblyVersion` w `src/Main.cs` i uruchom `./build.sh`.
 2. Uruchom `./wydaj.sh . "Co się zmieniło" "What changed" "更新内容"`.
-3. Wyślij zmiany na gałąź `main`. Programy użytkowników sprawdzają `aktualizacja/wersja.json` co 12 godzin.
+3. Wyślij zmiany na gałąź `main`. Programy użytkowników sprawdzają `aktualizacja/auxel.json` co 12 godzin.
+
+## Dawna nazwa
+
+Do wersji 1.29 program nazywał się Ekranik. Od 2.0 ustawienia, motywy i start z Windows przenoszą się same, a stary folder `%AppData%\Ekranik` zostaje jako kopia. Pliki `aktualizacja/wersja.json` i `aktualizacja/Ekranik-2.0.0.0.exe` muszą zostać w repozytorium, bo korzystają z nich wersje 1.x.
 
 ## Licencje
 

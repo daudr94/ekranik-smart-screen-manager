@@ -7,7 +7,7 @@ using System.Linq;
 using System.Reflection;
 using System.Threading;
 
-namespace Ekranik
+namespace Auxel
 {
     /// Wynik pomiaru. Real: klatki narysowane przez grę, bez wygenerowanych; NaN, gdy nie da się ich odróżnić.
     public struct FpsRead { public double All, Real, Low; public string Gen; }
@@ -78,7 +78,7 @@ namespace Ekranik
     /// Uruchamia dołączony, niezmieniony PresentMon (Intel, licencja MIT) dla jednej gry. Czyta on zdarzenia Windows, nie dotyka gry.
     public class Fps : IDisposable
     {
-        const string Session = "EkranikFps"; readonly FpsMeter meter = new FpsMeter(); readonly Stopwatch clock = Stopwatch.StartNew(); Process run; uint pid; int fails; double retry, still = 4, seen; string exe; readonly object gate = new object();
+        const string Session = "AuxelFps"; readonly FpsMeter meter = new FpsMeter(); readonly Stopwatch clock = Stopwatch.StartNew(); Process run; uint pid; int fails; double retry, still = 4, seen; string exe; readonly object gate = new object();
         int rows; bool Watching(Process p) { return p == run; }
         public volatile bool Denied; public bool Active { get { return run != null; } }
         public FpsRead Read() { return meter.Read(clock.Elapsed.TotalSeconds); }
@@ -102,9 +102,9 @@ namespace Ekranik
         }
         string Tool()
         {
-            string test = Environment.GetEnvironmentVariable("EKRANIK_FPS"); if (test != null) return test; if (exe != null && File.Exists(exe)) return exe;
+            string test = Environment.GetEnvironmentVariable("AUXEL_FPS"); if (test != null) return test; if (exe != null && File.Exists(exe)) return exe;
             // jako administrator tylko z folderu, do którego zwykły program nie ma zapisu
-            string d = Path.Combine(Environment.GetFolderPath(Admin.IsAdmin ? Environment.SpecialFolder.ProgramFiles : Environment.SpecialFolder.LocalApplicationData), "Ekranik"), f = Path.Combine(d, "PresentMon.exe"); Directory.CreateDirectory(d);
+            string d = Path.Combine(Environment.GetFolderPath(Admin.IsAdmin ? Environment.SpecialFolder.ProgramFiles : Environment.SpecialFolder.LocalApplicationData), "Auxel"), f = Path.Combine(d, "PresentMon.exe"); Directory.CreateDirectory(d);
             using (var r = Assembly.GetExecutingAssembly().GetManifestResourceStream("PresentMon.exe")) { bool same = false; if (File.Exists(f) && new FileInfo(f).Length == r.Length) { var a = new byte[r.Length]; int o = 0, k; while (o < a.Length && (k = r.Read(a, o, a.Length - o)) > 0) o += k; same = a.SequenceEqual(File.ReadAllBytes(f)); r.Position = 0; } if (!same) using (var o = File.Create(f)) r.CopyTo(o); }
             return exe = f;
         }

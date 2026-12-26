@@ -8,7 +8,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 
-namespace Ekranik
+namespace Auxel
 {
     public static class Fonts
     {
@@ -37,7 +37,7 @@ namespace Ekranik
         {
             try
             {
-                string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Ekranik", "czcionki");
+                string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Auxel", "czcionki");
                 Directory.CreateDirectory(dir);
                 string path = Path.Combine(dir, file);
                 using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream(file))
@@ -61,15 +61,15 @@ namespace Ekranik
 
         static Fonts()
         {
-            Embedded("Barlow", "EkranikSans.ttf");
-            Embedded("Barlow Light", "EkranikSansLight.ttf");
-            Embedded("Barlow Bold", "EkranikSansStrong.ttf");
-            Embedded("Barlow Condensed", "EkranikNarrow.ttf");
-            Embedded("Barlow Condensed Bold", "EkranikNarrowStrong.ttf");
-            Embedded("Chakra Petch", "EkranikTech.ttf");
-            Embedded("Chakra Petch Bold", "EkranikTechStrong.ttf");
-            Embedded("Plex Mono", "EkranikMono.ttf");
-            Embedded("DM Serif", "EkranikSerif.ttf");
+            Embedded("Barlow", "AuxelSans.ttf");
+            Embedded("Barlow Light", "AuxelSansLight.ttf");
+            Embedded("Barlow Bold", "AuxelSansStrong.ttf");
+            Embedded("Barlow Condensed", "AuxelNarrow.ttf");
+            Embedded("Barlow Condensed Bold", "AuxelNarrowStrong.ttf");
+            Embedded("Chakra Petch", "AuxelTech.ttf");
+            Embedded("Chakra Petch Bold", "AuxelTechStrong.ttf");
+            Embedded("Plex Mono", "AuxelMono.ttf");
+            Embedded("DM Serif", "AuxelSerif.ttf");
             foreach (var n in new[] { "Segoe UI", "Bahnschrift", "Consolas", "Georgia", "Impact" })
                 try { var f = new FontFamily(n); if (f.Name == n) { map[n] = f; Names.Add(n); } } catch { }
         }
@@ -217,6 +217,7 @@ namespace Ekranik
 
         // ---------- obrazy ----------
 
+        static byte[] Inside(string name) { using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream(name)) using (var m = new MemoryStream()) { s.CopyTo(m); return m.ToArray(); } }
         Pic Load(string file)
         {
             Pic p;
@@ -224,7 +225,7 @@ namespace Ekranik
             if (pics.Count > 6) { foreach (var o in pics.Values) if (o != null) o.Free(); pics.Clear(); }
             try
             {
-                var raw = File.ReadAllBytes(file); // plik na dysku nie zostaje zablokowany
+                var raw = file == Builtin.Logo ? Inside("logo.png") : File.ReadAllBytes(file); // plik na dysku nie zostaje zablokowany
                 if (IsAnimated(file)) { var gif = new Gif(raw); p = new Pic { Anim = gif, Img = gif.Image }; }
                 else
                 {
@@ -260,6 +261,7 @@ namespace Ekranik
 
         string Pick(string path, int seconds)
         {
+            if (path == Builtin.Logo) return path;
             if (!Directory.Exists(path)) return path;
             Dir d;
             if (!dirs.TryGetValue(path, out d) || (DateTime.UtcNow - d.Read).TotalSeconds > 60)

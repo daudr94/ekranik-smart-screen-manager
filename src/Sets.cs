@@ -8,7 +8,7 @@ using System.Text;
 using System.Threading;
 using System.Xml.Serialization;
 
-namespace Ekranik
+namespace Auxel
 {
     public enum When { Music, Game, Load, App, Time, Message }
 
@@ -172,7 +172,7 @@ namespace Ekranik
     public class Watch : IDisposable
     {
         // na pełnym ekranie, ale to nie gry
-        public const string Usual = "chrome, msedge, firefox, zen, opera, brave, vivaldi, waterfox, librewolf, vlc, mpc-hc, mpc-hc64, mpc-be64, mpv, potplayermini64, wmplayer, microsoft.media.player, netflix, plex, kodi, powerpnt, acrobat, acrord32, mstsc, explorer, lockapp, searchhost, startmenuexperiencehost, shellexperiencehost, applicationframehost, code, devenv, photoshop, obs64, discord, slack, spotify, photos, ekranik";
+        public const string Usual = "chrome, msedge, firefox, zen, opera, brave, vivaldi, waterfox, librewolf, vlc, mpc-hc, mpc-hc64, mpc-be64, mpv, potplayermini64, wmplayer, microsoft.media.player, netflix, plex, kodi, powerpnt, acrobat, acrord32, mstsc, explorer, lockapp, searchhost, startmenuexperiencehost, shellexperiencehost, applicationframehost, code, devenv, photoshop, obs64, discord, slack, spotify, photos, auxel, ekranik";
         readonly LiveData data; volatile bool stop; readonly AutoResetEvent wake = new AutoResetEvent(false); string latched; int slow; HashSet<string> running = new HashSet<string>(), paths = new HashSet<string>(); Dictionary<int, string> known = new Dictionary<int, string>(); uint gamePid; string gameDir; public readonly Fps Meter = new Fps();
         public volatile bool On, WantRunning, WantGames, WantFps; public volatile string Games = "", NotGames = ""; public volatile Facts Last; public Action<Facts> Seen;
         public Watch(LiveData d) { data = d; new Thread(Loop) { IsBackground = true, Name = "warunki", Priority = ThreadPriority.BelowNormal }.Start(); }
@@ -185,7 +185,7 @@ namespace Ekranik
             var f = new Facts { Music = data.Playing };
             foreach (var id in new[] { "cpu.load", "cpu.temp", "gpu.load", "gpu.temp", "ram.load" }) f.Nums[id] = data.Num(id);
             foreach (var a in data.AlertApps()) { var x = data.Alerts.Get(a); if (x.Count > 0) f.Messages[a] = (DateTime.UtcNow - x.Last).TotalSeconds; }
-            bool exclusive = false; string test = Environment.GetEnvironmentVariable("EKRANIK_FAKTY");
+            bool exclusive = false; string test = Environment.GetEnvironmentVariable("AUXEL_FAKTY");
             if (test != null) Fake(f, test);
             else
             {

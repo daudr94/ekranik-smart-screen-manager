@@ -8,7 +8,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using Microsoft.Win32;
 
-namespace Ekranik
+namespace Auxel
 {
     /// Gry i programy na tym komputerze: zainstalowane w sklepach, rozpoznane przez Windows i uruchomione.
     public static class Library
@@ -36,7 +36,7 @@ namespace Ekranik
             lock (gate)
             {
                 if (!force && (DateTime.UtcNow - read).TotalMinutes < 10) return found; var l = new List<Entry>();
-                string test = Environment.GetEnvironmentVariable("EKRANIK_GRY"); if (test != null) { foreach (var x in File.ReadAllLines(test)) { var p = x.Split(';'); l.Add(new Entry { Name = p[0], Key = p[1], Group = p[2] }); } }
+                string test = Environment.GetEnvironmentVariable("AUXEL_GRY"); if (test != null) { foreach (var x in File.ReadAllLines(test)) { var p = x.Split(';'); l.Add(new Entry { Name = p[0], Key = p[1], Group = p[2] }); } }
                 else foreach (var a in new Action<List<Entry>>[] { Steam, Epic, Gog, Ubisoft, Xbox, Windows }) try { a(l); } catch (Exception e) { Log.Add("Lista gier: " + e.Message); }
                 read = DateTime.UtcNow; return found = l.GroupBy(x => x.Key).Select(g => g.First()).ToList();
             }
@@ -87,7 +87,7 @@ namespace Ekranik
             {
                 try
                 {
-                    string n = p.ProcessName, k = n.ToLowerInvariant(); if (k == "ekranik" || k == "idle" || k == "system" || k == "svchost") continue; bool open = p.MainWindowHandle != IntPtr.Zero && p.MainWindowTitle != "";
+                    string n = p.ProcessName, k = n.ToLowerInvariant(); if (k == "auxel" || k == "ekranik" || k == "idle" || k == "system" || k == "svchost") continue; bool open = p.MainWindowHandle != IntPtr.Zero && p.MainWindowTitle != "";
                     (open ? l : h).Add(new Entry { Name = open ? p.MainWindowTitle : n, Key = k, Group = "", Path = Watch.PathOf((uint)p.Id) });
                 }
                 catch { } finally { p.Dispose(); }

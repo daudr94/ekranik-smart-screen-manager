@@ -9,7 +9,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 
-namespace Ekranik
+namespace Auxel
 {
     /// Dzieli tekst na kawałki: zwykła czcionka, kolorowe emoji (obrazki Twemoji) i znaki, których czcionka nie ma.
     /// Wszystko tu działa pod blokadą Renderer.Gdi.

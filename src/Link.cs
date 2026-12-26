@@ -17,13 +17,14 @@ namespace Auxel
         const int T = 8;
         /// cost: ile pikseli "kosztuje" osobne polecenie; bliskie kawałki opłaca się wtedy połączyć.
         /// loose: pomija różnice niewidoczne dla oka (o jeden stopień koloru), ważne przy animacjach.
-        public static List<Rectangle> Find(ushort[] a, ushort[] b, int w, int h, int cost = 90, bool loose = false)
+        public static List<Rectangle> Find(ushort[] a, ushort[] b, int w, int h, int cost = 45, bool loose = false, int top = 0, int bottom = int.MaxValue)
         {
             var res = new List<Rectangle>();
             if (b == null || b.Length != a.Length) { res.Add(new Rectangle(0, 0, w, h)); return res; }
-            for (int y0 = 0; y0 < h; y0 += T)
+            if (bottom > h) bottom = h;
+            for (int y0 = top; y0 < bottom; y0 += T)
             {
-                int y1 = Math.Min(h, y0 + T), from = -1, last = 0; int gap = Math.Max(4, cost / T);
+                int y1 = Math.Min(bottom, y0 + T), from = -1, last = 0; int gap = Math.Max(4, cost / T);
                 for (int x = 0; x <= w; x++)
                 {
                     bool ch = false; if (x < w) for (int y = y0; y < y1 && !ch; y++) ch = Differs(a[y * w + x], b[y * w + x], loose);
@@ -194,7 +195,7 @@ namespace Auxel
 
                     long t0 = sw.ElapsedMilliseconds;
                     lock (Renderer.Gdi) { rend.Draw(g, t, Sample ?? data); g.Flush(); To565(bmp, frame); }
-                    int cost = (int)(Rate * RectMs / 1000 / 2);
+                    int cost = Cost;
                     var rects = Diff.Find(frame, shown, t.Width, t.Height, cost, animated);
                     if (animated && rects.Count == 0) rects = Diff.Find(frame, shown, t.Width, t.Height, cost);
                     if (shown == null) { shown = new ushort[frame.Length]; for (int i = 0; i < shown.Length; i++) shown[i] = (ushort)~frame[i]; wipe = true; } // nie wiadomo, co jest na ekranie, więc idzie wszystko
@@ -298,7 +299,7 @@ namespace Auxel
         bool Wipe(ushort[] f, int w, int h, Stopwatch sw)
         {
             const int strip = 8;
-            for (int y = 0; y < h; y += strip) { if (stop || drop || asleep || reset || Newer) return false; var q = Changed(f, w, h, new Rectangle(0, y, w, strip)); if (q.Width > 0) Put(f, w, q, sw); }
+            for (int y = 0; y < h; y += strip) { if (stop || drop || asleep || reset || Newer) return false; foreach (var q in Diff.Find(f, shown, w, h, Cost, false, y, y + strip).OrderBy(q => q.X)) Put(f, w, q, sw); } // puste miejsca w pasie są pomijane
             return true;
         }
         /// Najmniejszy prostokąt w tym pasie, który różni się od tego, co ekran już pokazuje.
@@ -410,17 +411,19 @@ namespace Auxel
         }
 
         /// Zmierzona przepustowość (bajty/s) i koszt jednego polecenia. Startują od wartości typowych dla tego ekranu.
-        public double Rate = 120000, RectMs = 1.5;
+        public double Rate = 120000, RectMs = .4; int Cost { get { return Math.Max(16, (int)(Rate * RectMs / 1000 / 2)); } }
         int chunk = 3840, baud = 115200; bool rts = true;
         void Put(ushort[] f, int w, Rectangle r, Stopwatch sw)
         {
+            // Drobiazgi idą co najmniej jedną pełną paczką USB: serie bardzo krótkich potrafią zawiesić ekran.
+            if (r.Width * r.Height < 32) { r.Width = Math.Min(w, (31 + r.Height) / r.Height); r.X = Math.Min(r.X, w - r.Width); }
             int n = r.Width * r.Height * 2; double t0 = sw.Elapsed.TotalSeconds; Send(f, w, r); double dt = sw.Elapsed.TotalSeconds - t0;
             for (int y = r.Y; y < r.Bottom; y++) Array.Copy(f, y * w + r.X, shown, y * w + r.X, r.Width);
             if (n > 20000 && dt > .01) Rate = Math.Max(30000, Math.Min(3000000, Rate * .7 + n / dt * .3)); // krótkie wysyłki kłamią, bo znikają w buforze
         }
 
-        volatile bool testWanted; public volatile string TestText; public Action<int, int, bool> TestSaved;
-        public void Tune(int c, int b, bool r) { if (c > 0) chunk = c; if (b > 0) baud = b; rts = r; }
+        volatile bool testWanted; public volatile string TestText; public Action<int, int, bool, double> TestSaved;
+        public void Tune(int c, int b, bool r, double ms) { if (ms > 0) RectMs = ms; if (c > 0) chunk = c; if (b > 0) baud = b; rts = r; }
         public void Test() { if (State != LinkState.Connected) { TestText = L.T("Najpierw podłącz ekran."); return; } TestText = L.T("Mierzę, to potrwa do minuty…"); testWanted = true; wake.Set(); }
 
         double Speed(ushort[] f, int w, int h, Stopwatch sw)
@@ -441,11 +444,12 @@ namespace Auxel
                 TestText = L.T("Mierzę: większe paczki…"); chunk = 30720; tryIt("większe paczki"); chunk = bc;
                 TestText = L.T("Mierzę: bez RTS/CTS…"); rts = false; Reopen(); tryIt("bez RTS/CTS"); rts = br;
                 TestText = L.T("Mierzę: wyższa prędkość portu…"); baud = 2000000; Reopen(); tryIt("2 Mbaud"); chunk = bc; baud = bb; rts = br; Reopen();
-                double t = sw.Elapsed.TotalSeconds; for (int i = 0; i < 200; i++) Send(f, w, new Rectangle(i % 20 * 8, i / 20 * 8, 8, 8));
-                RectMs = Math.Max(.1, Math.Min(10, ((sw.Elapsed.TotalSeconds - t) - 200 * 128 / best) / 200 * 1000)); Rate = best;
-                log.Add("polecenie " + RectMs.ToString("0.0") + " ms");
+                Speed(f, w, h, sw); // po ponownym otwarciu portu bufory są puste i zaniżałyby wynik
+                double t = sw.Elapsed.TotalSeconds; for (int i = 0; i < 400; i++) Send(f, w, new Rectangle(i % 40 * 8, i / 40 * 8, 8, 8));
+                RectMs = Math.Max(.05, Math.Min(10, ((sw.Elapsed.TotalSeconds - t) - 400 * 128 / best) / 400 * 1000)); Rate = best;
+                log.Add("polecenie " + RectMs.ToString("0.00") + " ms");
                 TestText = L.T("Ekran przyjmuje ") + (int)(best / 1024) + L.T(" KB/s, cały obraz w ") + (w * h * 2 / best).ToString("0.0") + L.T(" s. ") + (best > basic * 1.05 ? L.T("Znalazłem szybsze ustawienie (+") + (int)(best / basic * 100 - 100) + L.T("%) i je włączyłem.") : L.T("Obecne ustawienie jest najszybsze."));
-                if (TestSaved != null) TestSaved(chunk, baud, rts);
+                if (TestSaved != null) TestSaved(chunk, baud, rts, RectMs);
             }
             catch (Exception e) { chunk = c0; baud = b0; rts = r0; TestText = L.T("Test się nie udał, wracam do poprzednich ustawień."); Log.Add("Test łącza: " + e.Message); throw; }
             finally { Log.Add("Test łącza (KB/s)" + (place != "" ? ", gniazdo " + place : "") + ", " + DateTime.Now.ToString("HH:mm:ss") + ": " + string.Join(", ", log.ToArray())); }

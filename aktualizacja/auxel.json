@@ -1,9 +1,9 @@
 {
-  "wersja": "2.0.6.0",
-  "plik": "Auxel-2.0.6.0.exe",
-  "sha256": "ce27dc85d4ebb6da14a9656613affaae09b876fa39d6d72c2029ac118652375d",
-  "rozmiar": 12797952,
-  "zmiany": "Test łącza nie zawiesza już ekranu: próba z małymi paczkami została usunięta. Restart ekranu próbuje dłużej.",
-  "zmiany_en": "The link test no longer freezes the screen: the small-packet trial is gone. Restarting the screen tries for longer.",
-  "zmiany_zh": "链路测试不再导致屏幕卡死：已移除小数据包测试。重启屏幕会尝试更长时间。"
+  "wersja": "2.0.7.0",
+  "plik": "Auxel-2.0.7.0.exe",
+  "sha256": "32df92736c3ed8bba316e1ac7f7854f651ddfe84d6ce91ca2897ab3e17fc899f",
+  "rozmiar": 12798464,
+  "zmiany": "Szybsza zmiana ciemnych motywów przy włączonej „Szybkiej zmianie motywu” i mniej zbędnych danych przy zwykłym odświeżaniu.",
+  "zmiany_en": "Faster switching to dark themes with fast theme change turned on, and less unnecessary data during normal refreshes.",
+  "zmiany_zh": "开启快速切换主题后，切换到深色主题更快；日常刷新时发送的多余数据更少。"
 }

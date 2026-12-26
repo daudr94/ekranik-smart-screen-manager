@@ -243,10 +243,8 @@ Dane z serwisu Open-Meteo. Program wysyła tam tylko nazwę wyszukiwanego miasta
 Uruchamianie	Startup	启动
 Uruchamiaj razem z Windows	Start with Windows	随 Windows 启动
 Nie udało się zmienić tego ustawienia. Uruchom program jako administrator i spróbuj ponownie.	This setting could not be changed. Run the app as administrator and try again.	无法更改此设置。请以管理员身份运行程序后重试。
-Po włączeniu Auxel widać też w Ustawieniach Windows: Aplikacje > Autostart.	When on, Auxel also appears in Windows Settings: Apps > Startup.	启用后，Auxel 也会显示在 Windows 设置的“应用 > 启动”中。
 Aktualizacje	Updates	更新
 Sprawdzaj nowe wersje automatycznie	Check for new versions automatically	自动检查新版本
-Masz wersję 	You have version 	当前版本 
 Sprawdź teraz	Check now	立即检查
 Sprawdzam…	Checking…	正在检查…
 Jest nowa wersja.	A new version is available.	有新版本。
@@ -263,16 +261,12 @@ Port: wykrywaj sam	Port: automatic	端口：自动检测
 Port: 	Port: 	端口：
 Wykrywaj sam	Automatic	自动检测
 Zrestartuj ekran	Restart the screen	重启屏幕
-Restart pomaga, gdy obraz jest przesunięty albo pocięty.	Restarting helps when the image is shifted or broken up.	如果画面错位或破碎，重启屏幕可解决。
-Ekran przyjmuje teraz około 	The screen now accepts about 	屏幕当前接收速度约 
  KB/s.	 KB/s.	 KB/s。
-Zmierz i przyspiesz łącze	Measure and speed up the connection	测试并加速连接
 Szybka zmiana motywu	Fast theme switching	快速切换主题
 Bardzo ciemne tła jako czerń (najszybciej)	Very dark backgrounds as black (fastest)	极暗背景显示为黑色（最快）
 Sprawdź ponownie, czy ekran to obsługuje	Check again if the screen supports it	重新检查屏幕是否支持
 Włącz szybką zmianę motywu	Turn on fast theme switching	启用快速切换主题
 Ekran zamaluje się na chwilę na czarno i na biało, a program zapyta, czy to widać.	The screen will briefly turn black and then white, and the app will ask if you can see it.	屏幕会短暂变黑再变白，程序会询问您是否看到。
-Pokaż dziennik błędów	Show error log	显示错误日志
 Dziennik jest pusty. Program nie zapisał żadnych błędów.	The log is empty. The app has not recorded any errors.	日志为空，程序没有记录任何错误。
 Spójrz na ekran Turing.\nCzy jest teraz CAŁY CZARNY, bez resztek obrazu?	Look at the Turing screen.\nIs it now COMPLETELY BLACK, with no traces of the image?	请看 Turing 屏幕。\n它现在是否全黑，没有残留画面？
 A teraz: czy ekran jest CAŁY BIAŁY, bez resztek obrazu?	And now: is the screen COMPLETELY WHITE, with no traces of the image?	现在屏幕是否全白，没有残留画面？
@@ -544,13 +538,10 @@ Ekran ma program Auxel, ale nie rozpoznał wyświetlacza. Otwórz Ustawienia i w
 Rozpoznaję wyświetlacz, próba 	Recognising the display, attempt 	正在识别显示屏，尝试 
 Ekran czeka na nowy program. Aby wrócić, odłącz go i podłącz.	The screen is waiting for new firmware. To go back, unplug it and plug it in again.	屏幕正在等待新固件。要恢复，请拔下后重新插入。
 Rozpoznaj wyświetlacz	Recognise display	识别显示屏
-Nowy program ekranu…	New screen firmware…	新的屏幕固件…
 Ekran zniknie z systemu i będzie czekał na nowy program. Aby wrócić do obecnego, odłącz go i podłącz.\n\nPrzejść w tryb wgrywania?	The screen will disappear from the system and wait for new firmware. To go back to the current one, unplug it and plug it in again.\n\nEnter update mode?	屏幕将从系统中消失并等待新固件。要恢复当前固件，请拔下后重新插入。\n\n进入更新模式？
-Jeśli obraz ma złe barwy albo jest odbity, przełącz:	If the colours are wrong or the picture is mirrored, switch:	如果颜色不对或画面镜像，请切换：
 Odwrócone kolory	Inverted colours	反转颜色
 Zamiana czerwonego z niebieskim	Swap red and blue	交换红色和蓝色
 Odbicie lustrzane	Mirror image	镜像
-Sprawdź program w ekranie	Check the screen firmware	检查屏幕固件
 Barwy: zestaw 	Colour set 	颜色方案 
 Własny program ekranu	Custom screen firmware	自定义屏幕固件
 Ekran nie jest połączony	The screen is not connected	屏幕未连接
@@ -566,7 +557,6 @@ To za mało, żeby mieć pewność, bo pod tą samą nazwą sprzedawane są ró�
 • napis na największym układzie U1 to CH552T,\n• na płytce jest napis Turing Smart Screen i dwa gniazda USB-C,\n• rozkład elementów jest taki sam.	• the largest chip, U1, is marked CH552T,\n• the board says Turing Smart Screen and has two USB-C sockets,\n• the parts are laid out the same way.	• 最大的芯片 U1 上印有 CH552T，\n• 电路板上印有 Turing Smart Screen，并有两个 USB-C 接口，\n• 元件布局相同。
 Inny układ, na przykład CH552G, CH551, CH554 albo inna firma: nie wgrywaj. Sprawdziliśmy to na jednej płytce, z wyświetlaczem ILI9488.	A different chip, for example CH552G, CH551, CH554 or another brand: do not flash it. We have tested one board, with an ILI9488 display.	如果是其他芯片，例如 CH552G、CH551、CH554 或其他品牌，请勿刷写。我们只测试过一块使用 ILI9488 显示屏的电路板。
 Możesz wgrać nowszy program, numer 	You can install newer firmware, version 	可以安装更新的固件，版本 
-. Obudowy nie trzeba otwierać. Ustawienia wyświetlacza Auxel rozpozna potem od nowa.	. There is no need to open the case. Auxel will then detect the display settings again.	。无需打开外壳。之后 Auxel 会重新识别显示屏设置。
 To najnowsza wersja. Nic nie musisz robić.	This is the newest version. There is nothing to do.	已是最新版本，无需任何操作。
 Jak wgrać	How to install	如何安装
 W WCHISPStudio wybierz CH55x, CH552, USB. Jako Object File1 wskaż zapisany plik i zostaw Download Cfg Pin na P3.6. Zaznacz Automatic Download When Device Connect.	In WCHISPStudio choose CH55x, CH552, USB. Set Object File1 to the saved file and leave Download Cfg Pin at P3.6. Tick Automatic Download When Device Connect.	在 WCHISPStudio 中选择 CH55x、CH552、USB。将 Object File1 设为保存的文件，Download Cfg Pin 保持 P3.6，并勾选 Automatic Download When Device Connect。
@@ -574,8 +564,6 @@ Zapisz plik programu.	Save the firmware file.	保存固件文件。
 Kliknij niżej „Przejdź w tryb wgrywania” i poczekaj na Succeed.	Click “Enter update mode” below and wait for Succeed.	点击下方的“进入刷写模式”，等待出现 Succeed。
 Odznacz automatyczne wgrywanie, odłącz ekran i podłącz go ponownie.	Untick automatic download, unplug the screen and plug it back in.	取消勾选自动下载，拔下屏幕后重新插上。
 Przeczytaj całą instrukcję ze zdjęciem płytki. Za pierwszym razem trzeba otworzyć obudowę i na sekundę dotknąć przewodem dwóch miejsc.	Read the whole guide with the board photo. The first time, you have to open the case and touch two points with a wire for a second.	请阅读附有电路板照片的完整说明。首次刷写需要打开外壳，并用导线短暂接触两个点约一秒。
-Zainstaluj WCHISPStudio, darmowe narzędzie producenta układu, i zapisz plik programu.	Install WCHISPStudio, the chip maker's free tool, and save the firmware file.	安装芯片厂商的免费工具 WCHISPStudio，并保存固件文件。
-Zamknij Auxel, wprowadź ekran w tryb wgrywania według instrukcji i poczekaj na Succeed.	Close Auxel, put the screen in update mode as the guide shows and wait for Succeed.	关闭 Auxel，按说明让屏幕进入刷写模式，等待出现 Succeed。
 Odłącz ekran, złóż go, podłącz i uruchom Auxel. Sam rozpozna program i wyświetlacz. Nie odinstalowuj WCHISPStudio, bo Auxel użyje jego sterownika przy aktualizacjach.	Unplug the screen, put it back together, plug it in and start Auxel. It detects the firmware and the display by itself. Do not uninstall WCHISPStudio, because Auxel uses its driver for updates.	拔下屏幕，装好外壳，重新插上并启动 Auxel。它会自动识别固件和显示屏。请勿卸载 WCHISPStudio，因为 Auxel 更新固件时需要使用其驱动。
 Instrukcja ze zdjęciem	Guide with photo	图文说明
 Pobierz WCHISPStudio	Get WCHISPStudio	下载 WCHISPStudio
@@ -584,8 +572,6 @@ Sprawdziłem płytkę i robię to na własne ryzyko	I checked the board and do t
 Przejdź w tryb wgrywania	Enter update mode	进入刷写模式
 Zamknij	Close	关闭
 Nie udało się zapisać pliku: 	The file could not be saved: 	无法保存文件：
-Program ekranu: jeszcze nieznany, bo ekran nie jest połączony.	Screen firmware: not known yet, because the screen is not connected.	屏幕固件：尚不清楚，因为屏幕未连接。
- Jest nowszy: 	 A newer one is available: 	 有新版本：
 Własny program ekranu…	Custom screen firmware…	自定义屏幕固件…
 Sprawdź program	Check firmware	检查固件
 Auxel wgrywa program sam, ale korzysta ze sterownika z WCHISPStudio. Nie odinstalowuj WCHISPStudio, a na czas wgrywania je zamknij.	Auxel installs the firmware by itself, but it uses the driver from WCHISPStudio. Do not uninstall WCHISPStudio, and keep it closed during the update.	Auxel 可自行刷写固件，但需要使用 WCHISPStudio 的驱动。请勿卸载 WCHISPStudio，刷写时请将其关闭。
@@ -627,7 +613,7 @@ Ekran nie zgłosił się w trybie wgrywania.	The screen did not appear in update
 Przywróć pewną wersję, numer 	Go back to the proven version, number 	恢复到经过验证的版本 
 Auxel skasuje program w ekranie i wgra wersję 	Auxel will erase the firmware in the screen and install version 	Auxel 将擦除屏幕中的固件并刷写版本 
 . Zajmie to kilka sekund. Nie odłączaj wtedy ekranu. Jeśli nowa wersja zawiedzie, Auxel sam przywróci starszą, sprawdzoną.\n\nRobisz to na własne ryzyko. Zaczynamy?	. This takes a few seconds. Do not unplug the screen meanwhile. If the new version fails, Auxel restores the older, proven one by itself.\n\nYou do this at your own risk. Start?	。需要几秒钟，期间请勿拔下屏幕。如果新版本失败，Auxel 会自动恢复经过验证的旧版本。\n\n风险由您自行承担。是否开始？
-Ekran czeka na program. Otwórz Ustawienia i wybierz „Własny program ekranu”.	The screen is waiting for firmware. Open Settings and choose “Custom screen firmware”.	屏幕正在等待固件。请打开设置并选择“自定义屏幕固件”。
+Ekran czeka na program. Otwórz Ustawienia, żeby dokończyć wgrywanie.	The screen is waiting for firmware. Open Settings to finish installing it.	屏幕正在等待固件。请打开设置完成刷写。
 Niczego nie skasowano. Odłącz ekran i podłącz go ponownie.	Nothing was erased. Unplug the screen and plug it back in.	没有擦除任何内容。请拔下屏幕后重新插上。
 Nowy program zawiódł, więc Auxel przywrócił sprawdzoną wersję 	The new firmware failed, so Auxel restored the proven version 	新固件失败，Auxel 已恢复经过验证的版本 
 . Ekran działa.	. The screen works.	。屏幕工作正常。
@@ -644,3 +630,57 @@ Zaznacz zgodę niżej i kliknij „Wgraj do ekranu”. Auxel zacznie czekać.	Ti
 Wprowadź ekran w tryb wgrywania według instrukcji. Resztę Auxel zrobi sam.	Put the screen in update mode as the guide shows. Auxel does the rest by itself.	按说明让屏幕进入刷写模式，其余步骤由 Auxel 自动完成。
 Odłącz ekran, złóż go i podłącz. Auxel sam rozpozna wyświetlacz.	Unplug the screen, put it back together and plug it in. Auxel detects the display by itself.	拔下屏幕，装好后重新插上。Auxel 会自动识别显示屏。
 Wgraj do ekranu	Install to the screen	刷写到屏幕
+Ekran czeka na program	The screen is waiting for firmware	屏幕正在等待固件
+. Obudowy nie trzeba otwierać. Zajmie to kilka sekund.	. There is no need to open the case. It takes a few seconds.	。无需打开外壳，只需几秒钟。
+Podstawowe	Basic	基本
+Zaawansowane	Advanced	高级
+Temperatura i FPS	Temperature and FPS	温度和 FPS
+Program ekranu	Screen firmware	屏幕固件
+Diagnostyka	Diagnostics	诊断
+O aplikacji	About	关于
+Połączony	Connected	已连接
+jeszcze nieznany	not known yet	尚不清楚
+fabryczny	factory	原厂
+Ekran czeka na wgranie programu.	The screen is waiting for firmware.	屏幕正在等待刷写固件。
+Dokończ wgrywanie…	Finish installing…	完成刷写…
+Program w ekranie działa, ale nie rozpoznał wyświetlacza.	The screen firmware works, but it did not recognise the display.	屏幕固件正常运行，但未能识别显示屏。
+Jest nowsza wersja programu ekranu. Obudowy nie trzeba otwierać.	Newer screen firmware is available. There is no need to open the case.	有新版本的屏幕固件，无需打开外壳。
+Zobacz, co zrobić…	See what to do…	查看操作方法…
+Gdy obraz jest przesunięty albo pocięty	If the picture is shifted or broken up	画面错位或撕裂时
+Zamaluj ekran przed zmianą motywu	Fill the screen before changing the theme	切换主题前先填充屏幕
+Teraz: 	Now: 	当前：
+Niektóre gry z ochroną przed oszustwami blokują pomiar. Wtedy zobaczysz kreskę.	Some games with anti-cheat block the measurement. You will then see a dash.	某些带反作弊的游戏会阻止测量，此时显示横线。
+Klatki liczy dołączony program PresentMon firmy Intel. Czyta zdarzenia Windows i nie zmienia nic w grze.	Frames are counted by the bundled PresentMon from Intel. It reads Windows events and changes nothing in the game.	帧数由附带的 Intel PresentMon 统计。它只读取 Windows 事件，不会更改游戏。
+Motywy, odczyty i powiadomienia na małym ekranie USB.	Themes, readings and notifications on a small USB screen.	在小型 USB 屏幕上显示主题、读数和通知。
+Projekt	Project	项目
+Auxel jest darmowy i ma otwarty kod (GPL-3.0).	Auxel is free and open source (GPL-3.0).	Auxel 是免费的开源软件（GPL-3.0）。
+Strona projektu	Project page	项目主页
+Zgłoś problem	Report a problem	报告问题
+Licencje	Licences	许可证
+W ekranie działa	The screen runs	屏幕固件
+, jest nowszy: 	, newer available: 	，有新版本：
+Fabryczny program możesz zastąpić naszym. Jest dużo szybszy, ale zmiana jest nieodwracalna i robisz ją na własne ryzyko. Najpierw przeczytaj opis.	You can replace the factory firmware with ours. It is much faster, but the change is permanent and at your own risk. Read the description first.	您可以用我们的固件替换原厂固件。它快得多，但更改不可逆，风险自负。请先阅读说明。
+Kolory i obraz	Colours and picture	颜色和画面
+Zmień tylko wtedy, gdy obraz ma złe barwy albo jest odbity. Ekran zapamięta wybór.	Change these only if the colours are wrong or the picture is mirrored. The screen remembers your choice.	仅在颜色错误或画面镜像时更改。屏幕会记住您的选择。
+Zestaw barw	Colour set	颜色方案
+Zmierz łącze	Measure the link	测量连接速度
+Dziennik	Log	日志
+Otwórz dziennik	Open log	打开日志
+Folder z plikami	Data folder	数据文件夹
+Raport zawiera powyższe dane i koniec dziennika. Nic nie jest nigdzie wysyłane, możesz go wkleić do zgłoszenia.	The report holds the data above and the end of the log. Nothing is sent anywhere; you can paste it into a problem report.	报告包含以上数据和日志末尾。不会发送到任何地方，您可以将其粘贴到问题报告中。
+Stan	Status	状态
+start: 	started by: 	启动原因：
+Gniazdo USB	USB socket	USB 接口
+Szybkość łącza	Link speed	连接速度
+około 	about 	约 
+Ostatnia zmiana motywu	Last theme change	上次切换主题
+Połączony od	Connected for	已连接时间
+Połączeń w tej sesji	Connections this session	本次连接次数
+Wysłano	Sent	已发送
+Auxel działa od	Auxel running for	Auxel 运行时间
+Pamięć	Memory	内存
+polecenie	command	命令
+zasilanie	power	通电
+strażnik	watchdog	看门狗
+nóżka RST	RST pin	RST 引脚
+Jasność	Brightness	亮度

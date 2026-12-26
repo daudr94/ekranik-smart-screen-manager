@@ -109,7 +109,9 @@ namespace Auxel
         [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)] static extern int CM_Locate_DevNodeW(out uint node, string id, int flags);
         /// System pamięta porty odłączonych ekranów, a taki numer mógł już dostać inny sprzęt. Pytamy więc, czy to urządzenie jest teraz podłączone.
         public static bool Present(string id) { try { uint n; return CM_Locate_DevNodeW(out n, id, 0) == 0; } catch { return true; } }
-        static string found = "", foundId = ""; public static string Serial = ""; string seenId = ""; static string place = ""; // gniazdo i hub, do dziennika
+        static string found = "", foundId = ""; public static string Serial = ""; string seenId = ""; static string place = ""; public static string Place { get { return place; } } public string PortName { get { var p = port; return p == null ? "" : p.PortName; } }
+        public DateTime Since = DateTime.UtcNow; public int Opens; /// Ile sekund trwało przerysowanie całego ekranu przy ostatniej zmianie motywu.
+        public double LastWipe; // gniazdo i hub, do dziennika
         public static string FindPort(out bool other)
         {
             other = false;
@@ -151,7 +153,7 @@ namespace Auxel
         {
             Renderer rend = null; Bitmap bmp = null; Graphics g = null;
             int sentBright = -1, sentOri = -1; bool sentAsleep = false; ushort[] frame = null; Theme t = null; bool animated = false;
-            var sw = Stopwatch.StartNew(); long nextTry = 0, beat = 0; string lastId = null; bool jump = true, wipe = false; long actFrom = 0, actEnd = 0; int actMs = 0;
+            var sw = Stopwatch.StartNew(); long nextTry = 0, beat = 0; string lastId = null; bool jump = true, wipe = false; long wipeFrom = -1, actFrom = 0, actEnd = 0; int actMs = 0;
             while (!stop)
             {
                 bool fresh, doReset, deep, fl; int br; string cfg; long clock = sw.ElapsedMilliseconds;
@@ -217,10 +219,10 @@ namespace Auxel
                     }
                     // Nowy motyw albo inna duża zmiana zastępuje stary obraz równo od góry do dołu, z jednej, nieruchomej klatki.
                     // Przerwane zaczyna od nowa, ale to, co już jest na miejscu, nie idzie drugi raz.
-                    if (jump || total > Rate * .6 && !animated) wipe = true; jump = false;
+                    if (jump || total > Rate * .6 && !animated) wipe = true; if (jump) wipeFrom = t0; jump = false;
                     if (wipe)
                     {
-                        wipe = !Wipe(frame, t.Width, t.Height, sw); if (wipe) continue;
+                        wipe = !Wipe(frame, t.Width, t.Height, sw); if (wipe) continue; if (wipeFrom >= 0) { LastWipe = (sw.ElapsedMilliseconds - wipeFrom) / 1000.0; wipeFrom = -1; }
                         if (State != LinkState.Connected) Log.Add("Pierwszy obraz wysłany"); State = LinkState.Connected;
                         if (act != null && actEnd == 0) actEnd = sw.ElapsedMilliseconds + actMs;
                         if (hold == 0 && !testWanted) continue; // od razu świeża klatka: zegar mógł pójść dalej
@@ -353,7 +355,7 @@ namespace Auxel
             if (name == null)
             {
                 State = other ? LinkState.Error : LinkState.Searching;
-                Detail = other ? L.T("To ekran XuanFang (rev. B). Ten program obsługuje ekrany Turing 3.5\".") : Isp.Waiting() ? L.T("Ekran czeka na program. Otwórz Ustawienia i wybierz „Własny program ekranu”.") : L.T("Nie widzę ekranu. Podłącz go kablem USB.");
+                Detail = other ? L.T("To ekran XuanFang (rev. B). Ten program obsługuje ekrany Turing 3.5\".") : Isp.Waiting() ? L.T("Ekran czeka na program. Otwórz Ustawienia, żeby dokończyć wgrywanie.") : L.T("Nie widzę ekranu. Podłącz go kablem USB.");
                 return false;
             }
             var p = new SerialPort(name, baud) { WriteTimeout = 3000, ReadTimeout = 1000, WriteBufferSize = 16384 };
@@ -368,7 +370,7 @@ namespace Auxel
                 Detail = L.T("Port ") + name + L.T(" zajmuje inny program. Zamknij program Turing Smart Screen (także przy zegarze)."); return false;
             }
             catch (Exception e) { p.Dispose(); baud = 115200; rts = true; chunk = 3840; State = LinkState.Error; Detail = L.T("Nie mogę otworzyć ") + name + ": " + e.Message; return false; }
-            port = p; Detail = name; hush = 0; rev = sim != null ? Environment.GetEnvironmentVariable("AUXEL_FW") ?? "" : cfg == "auto" ? found : SameAs(name); seenId = sim != null ? rev : rev == "" && cfg != "auto" && FindPort(out _) != name ? "" : foundId; Log.Add("Otwarto port " + name + (cfg == "auto" && place != "" ? ", gniazdo " + place : ""));
+            port = p; Since = DateTime.UtcNow; Opens++; Detail = name; hush = 0; rev = sim != null ? Environment.GetEnvironmentVariable("AUXEL_FW") ?? "" : cfg == "auto" ? found : SameAs(name); seenId = sim != null ? rev : rev == "" && cfg != "auto" && FindPort(out _) != name ? "" : foundId; Log.Add("Otwarto port " + name + (cfg == "auto" && place != "" ? ", gniazdo " + place : ""));
             return true;
         }
 

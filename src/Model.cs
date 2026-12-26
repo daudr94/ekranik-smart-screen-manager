@@ -94,6 +94,7 @@ namespace Auxel
         public bool AutoUpdate = true; public string SkipVersion = "";
         public bool CpuTemp; // włączona temperatura procesora = start jako administrator
         public bool TrayHintShown;
+        public bool Advanced; public string SettingsPage = "ekran"; // okno Ustawienia: tryb i ostatnia kategoria
         public bool HelloOn = true, ByeOn = true; public int HelloSec = 5, ByeSec = 3; public string HelloId = Builtin.Hello, ByeId = Builtin.Bye; // powitanie i pożegnanie na ekranie
     }
 

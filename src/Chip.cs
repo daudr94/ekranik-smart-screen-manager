@@ -22,7 +22,7 @@ namespace Auxel
             throw new TimeoutException();
         }
         /// Odpowiedź ma nagłówek 'A','X',numer,długość.
-        readonly Queue<byte> simBox = new Queue<byte>(); int askMs = 2500; bool probed, mine; int misses; public string OwnId = "", FactoryId = ""; public Action IdSaved; public volatile int ChipVer; public volatile bool Learning; int meets;
+        readonly Queue<byte> simBox = new Queue<byte>(); int askMs = 2500; bool probed, mine; int misses; public string OwnId = "", FactoryId = ""; public Action IdSaved; public volatile int ChipVer; public volatile bool Learning; public volatile string Cause = ""; int meets;
         byte[] Ask(int sub, int a = 0, int b = 0, int c = 0)
         {
             if (port != null && sim == null) { port.DiscardInBuffer(); port.ReadTimeout = askMs; }
@@ -56,7 +56,7 @@ namespace Auxel
             if (seenId != "") { string o = ours ? seenId : OwnId == seenId ? "" : OwnId, f = ours ? (FactoryId == seenId ? "" : FactoryId) : probed ? seenId : FactoryId; if (o != OwnId || f != FactoryId) { OwnId = o; FactoryId = f; if (IdSaved != null) IdSaved(); } }
             if (!ours) { ChipText = L.T("Program ekranu: fabryczny."); return; }
             Own = true; var v = Ask(1); if (v.Length < 2) throw new System.IO.IOException(L.T("Ekran nie odpowiada.")); ChipVer = v[0]; misses = 0;
-            Log.Add("Program ekranu: Auxel " + v[0] + (v[1] != 0 ? "" : ", wyświetlacz jeszcze nieznany") + (v.Length < 6 ? "" : ", powód startu: " + new[] { "polecenie", "zasilanie", "strażnik", "nóżka RST" }[v[5] >> 4 & 3]) + ", połączenie nr " + ++meets);
+            Cause = v.Length < 6 ? "" : new[] { "polecenie", "zasilanie", "strażnik", "nóżka RST" }[v[5] >> 4 & 3]; Log.Add("Program ekranu: Auxel " + v[0] + (v[1] != 0 ? "" : ", wyświetlacz jeszcze nieznany") + (v.Length < 6 ? "" : ", powód startu: " + Cause) + ", połączenie nr " + ++meets);
             if (v.Length > 5 && (v[5] >> 4 & 3) == 1 && v[1] == 0) searched = false; // świeżo po włączeniu prądu: ktoś mógł właśnie wpiąć wyświetlacz
             cfg = new byte[CFG]; for (int i = 0; i < CFG; i += 16) Array.Copy(Ask(9, i), 0, cfg, i, 16);
             if (v[1] == 0 && !searched) { searched = true; Learning = true; try { Learn(); } finally { Learning = false; } v = Ask(1); }
@@ -144,7 +144,7 @@ namespace Auxel
             c[20] = (byte)q.Length; Array.Copy(q, 0, c, 21, q.Length); c[126] = (byte)tone; Seal(c); Upload(cfg, c); cfg = c;
             bool on = Ask(6)[0] != 0, kept = Ask(5)[0] != 0; Log.Add("Barwy: zestaw " + tone + (on ? "" : ", wyświetlacz nie ruszył") + (kept ? "" : ", nie zapamiętane") + ", rejestry " + Regs());
         }
-        public int NextTone() { int n = Tone % Tones + 1; Job(() => { if (!Fast) return; Tint(n); shown = null; Again(); }); return n; }
+        public void SetTone(int n) { Job(() => { if (!Fast) return; Tint(n); shown = null; Again(); }); }
 
         // ---------- ustawienia obrazu i tryb wgrywania ----------
 

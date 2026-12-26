@@ -31,14 +31,14 @@ Potrzebujesz [WCHISPStudio](https://www.wch.cn/downloads/WCHISPTool_Setup_exe.ht
 
 1. Zainstaluj WCHISPStudio i zostaw je zamknięte.
 2. Odłącz ekran, otwórz obudowę i **wypnij taśmę wyświetlacza**.
-3. W Auxelu otwórz **Ustawienia → Własny program ekranu…**, zaznacz zgodę i kliknij **Wgraj do ekranu**. Auxel czeka teraz do 5 minut.
+3. W Auxelu otwórz **Ustawienia → Program ekranu → Własny program ekranu…** (włącz **Zaawansowane** w lewym dolnym rogu), zaznacz zgodę i kliknij **Wgraj do ekranu**. Auxel czeka teraz do 5 minut.
 4. Połącz wszystko jak na rysunku. Trzymaj przewód na prawym końcu R4 i na jednym z dwóch **środkowych** styków luźnej wtyczki, a potem podłącz zwykły kabel do komputera. Po około sekundzie zabierz przewód.
 
 ![Gdzie dotknąć](boot-pl.jpg)
 
 5. Auxel sprawdzi układ, wgra program i pokaże wynik. Jeśli nadal czeka, odłącz kabel i spróbuj z drugim środkowym stykiem. Skrajnych styków nie dotykaj nigdy.
-6. Odłącz **oba** kable, wepnij taśmę i podłącz ekran. Auxel rozpozna wyświetlacz, to potrwa do dwóch minut. Jeśli ekran zostaje czarny, kliknij w Ustawieniach **Rozpoznaj wyświetlacz**.
-7. Jeśli kolory są złe, wypróbuj w Ustawieniach inne zestawy barw. Obudowę złóż, gdy wszystko działa.
+6. Odłącz **oba** kable, wepnij taśmę i podłącz ekran. Auxel rozpozna wyświetlacz, to potrwa do dwóch minut. Jeśli ekran zostaje czarny, kliknij **Rozpoznaj wyświetlacz** w **Ustawienia → Ekran**.
+7. Jeśli kolory są złe, wypróbuj inne zestawy barw w **Ustawienia → Program ekranu**. Obudowę złóż, gdy wszystko działa.
 
 ### Gdyby Auxel nie dał rady
 
@@ -59,7 +59,7 @@ Zapisz plik programu z tego samego okna (to [auxel-ekran.hex](auxel-ekran.hex)),
 **Nie odinstalowuj WCHISPStudio.** Auxel korzysta z jego sterownika przy aktualizacjach.
 
 1. Zamknij WCHISPStudio.
-2. W Auxelu otwórz **Ustawienia → Własny program ekranu…** i kliknij **Wgraj program numer …**. Obudowy nie trzeba otwierać.
+2. W Auxelu otwórz **Ustawienia → Program ekranu → Własny program ekranu…** (włącz **Zaawansowane** w lewym dolnym rogu) i kliknij **Wgraj program numer …**. Obudowy nie trzeba otwierać.
 3. Nie odłączaj ekranu, dopóki Auxel nie pokaże wyniku.
 
 Auxel sprawdza układ, zanim cokolwiek skasuje, porównuje zapis z plikiem i zapisuje raport w `%AppData%\Auxel` (`wgrywanie-….txt`).

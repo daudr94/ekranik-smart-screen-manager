@@ -31,14 +31,14 @@ You need [WCHISPStudio](https://www.wch.cn/downloads/WCHISPTool_Setup_exe.html) 
 
 1. Install WCHISPStudio and leave it closed.
 2. Unplug the screen, open the case and **unplug the display ribbon**.
-3. In Auxel open **Settings → Custom screen firmware…**, tick the consent and press **Install to the screen**. Auxel now waits for up to 5 minutes.
+3. In Auxel open **Settings → Screen firmware → Custom screen firmware…** (turn on **Advanced** at the bottom left), tick the consent and press **Install to the screen**. Auxel now waits for up to 5 minutes.
 4. Connect as in the picture. Hold the wire on the right end of R4 and on one of the two **middle** contacts of the loose plug, then plug the normal cable into the computer. Remove the wire after about a second.
 
 ![Where to touch](boot-en.jpg)
 
 5. Auxel checks the chip, installs the firmware and shows the result. If it keeps waiting, unplug the cable and try the other middle contact. Never touch the outer contacts.
-6. Unplug **both** cables, plug the ribbon back in and connect the screen. Auxel detects the display, which takes up to two minutes. If the screen stays black, press **Recognise display** in Settings.
-7. If the colours look wrong, try the other colour sets in Settings. Close the case once everything works.
+6. Unplug **both** cables, plug the ribbon back in and connect the screen. Auxel detects the display, which takes up to two minutes. If the screen stays black, press **Recognise display** in **Settings → Screen**.
+7. If the colours look wrong, try the other colour sets in **Settings → Screen firmware**. Close the case once everything works.
 
 ### If Auxel cannot do it
 
@@ -59,7 +59,7 @@ Save the firmware file from the same window (it is [auxel-ekran.hex](auxel-ekran
 **Do not uninstall WCHISPStudio.** Auxel uses its driver to install updates.
 
 1. Close WCHISPStudio.
-2. In Auxel open **Settings → Custom screen firmware…** and press **Install firmware version …**. There is no need to open the case.
+2. In Auxel open **Settings → Screen firmware → Custom screen firmware…** (turn on **Advanced** at the bottom left) and press **Install firmware version …**. There is no need to open the case.
 3. Do not unplug the screen until Auxel reports the result.
 
 Auxel checks the chip before erasing anything, compares the result with the file and saves a report in `%AppData%\Auxel` (`wgrywanie-….txt`).

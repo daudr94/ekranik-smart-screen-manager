@@ -14,7 +14,7 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Auxel")]
 [assembly: AssemblyCompany("Auxel")]
 [assembly: AssemblyDescription("App for the Turing Smart Screen 3.5\"")]
-[assembly: AssemblyVersion("2.5.0.0")]
+[assembly: AssemblyVersion("2.6.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2", FrameworkDisplayName = ".NET Framework 4.7.2")]
 
 namespace Auxel
@@ -610,7 +610,7 @@ namespace Auxel
 
             head = new Panel { BackColor = Ui.Side }; left = new Panel { BackColor = Ui.Side }; right = new Panel { BackColor = Ui.Side, AutoScroll = true }; list = new Panel { BackColor = Ui.Side, AutoScroll = true }; mid = new Panel { BackColor = Ui.Bg };
             Ui.DarkScroll(right); Ui.DarkScroll(list);
-            status = new Lbl("", 15) { Tint = Ui.Ink }; gear = new Btn(L.T("Ustawienia"), () => { using (var s = new SettingsForm(app)) s.ShowDialog(this); GreetingsChanged(); }) { Quiet = true };
+            status = new Lbl("", 15) { Tint = Ui.Ink }; gear = new Btn(L.T("Ustawienia"), () => { using (var s = new SettingsForm(app)) s.ShowDialog(this); if (IsDisposed) return; bright.Value = app.Cfg.Brightness; bright.Invalidate(); brText.Text = L.T("Jasność ") + app.Cfg.Brightness + "%"; GreetingsChanged(); BuildProps(); }) { Quiet = true };
             lang = new Btn(L.Name(L.Code), () => { var m = new DarkMenu(); foreach (var c in L.Codes) { var k = c; m.Item(L.Name(c), () => app.SetLang(k), c == L.Code); } m.Under(lang); }) { Quiet = true, Left = true, Arrow = true }; lang.Width += U(14);
             head.Controls.AddRange(new Control[] { status, lang, gear });
             head.Paint += (s, e) => { lock (Renderer.Gdi) { Ui.Quality(e.Graphics); using (var b = new SolidBrush(statusCol)) e.Graphics.FillEllipse(b, U(20), head.Height / 2f - U(4), U(9), U(9)); } };
@@ -1097,132 +1097,5 @@ namespace Auxel
             }
         }
         void Save(string rule, bool on) { app.Cfg.AlertRules.Remove(rule); if (on) app.Cfg.AlertRules.Add(rule); Alerts.Rules = app.Cfg.AlertRules.ToList(); Store.Save(app.Cfg); BeginInvoke((Action)(() => { last = null; Fill(); })); }
-    }
-
-    public class SettingsForm : Form
-    {
-        readonly App app; int y; static int U(int v) { return Ui.U(v); }
-        public SettingsForm(App a)
-        {
-            app = a; Text = L.T("Ustawienia"); Icon = App.AppIcon(); BackColor = Ui.Side; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false; StartPosition = FormStartPosition.CenterParent; ShowInTaskbar = false; AutoScaleMode = AutoScaleMode.None; Ui.DarkTitle(this); Build();
-        }
-        void Put(Control c, int h, int x = 0, int w = 0) { c.SetBounds(U(22) + x, y, w > 0 ? w : U(416), h); Controls.Add(c); }
-        void Head(string s) { y += U(12); Put(new Lbl(s, 17, true) { Tint = Ui.Ink }, U(24)); y += U(28); }
-        Lbl Note(string s) { var l = new Lbl(s, 14) { Wrap = true }; int h = l.Fit(U(416)); Put(l, h); y += h + U(6); return l; }
-        void Rebuild() { var old = Controls.Cast<Control>().ToArray(); Controls.Clear(); Build(); BeginInvoke((Action)(() => { foreach (var o in old) o.Dispose(); })); }
-
-        void Build()
-        {
-            AutoScrollPosition = Point.Empty; y = U(6); Head(L.T("Pogoda"));
-            var f = new Field(app.Cfg.City, null); Btn go = null; go = new Btn(L.T("Szukaj miasta"), () => Search(f.Box.Text, go)); Put(f, U(32), 0, U(284)); Put(go, U(32), U(292), U(124)); f.Box.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; Search(f.Box.Text, go); } }; y += U(38);
-            Note(L.T("Dane z serwisu Open-Meteo. Program wysyła tam tylko nazwę wyszukiwanego miasta i jego współrzędne."));
-
-            Head(L.T("Uruchamianie")); Toggle t = null; t = new Toggle(L.T("Uruchamiaj razem z Windows"), App.AutoStart, v => { if (!App.SetAutoStart(v)) { MessageBox.Show(this, L.T("Nie udało się zmienić tego ustawienia. Uruchom program jako administrator i spróbuj ponownie."), "Auxel"); t.On = App.AutoStart; t.Invalidate(); } }); Put(t, U(30)); y += U(34);
-            Note(L.T("Po włączeniu Auxel widać też w Ustawieniach Windows: Aplikacje > Autostart."));
-
-            Head(L.T("Powitanie i pożegnanie")); Put(new Toggle(L.T("Powitanie przy starcie"), app.Cfg.HelloOn, v => { app.Cfg.HelloOn = v; Store.Save(app.Cfg); }), U(30)); y += U(32); Put(new Toggle(L.T("Pożegnanie przy zamykaniu"), app.Cfg.ByeOn, v => { app.Cfg.ByeOn = v; Store.Save(app.Cfg); }), U(30)); y += U(34);
-            Note(L.T("Wygląd, napisy i czas zmienisz w głównym oknie, w folderze Start i koniec."));
-
-            Head(L.T("Aktualizacje")); Put(new Toggle(L.T("Sprawdzaj nowe wersje automatycznie"), app.Cfg.AutoUpdate, v => { app.Cfg.AutoUpdate = v; Store.Save(app.Cfg); }), U(30)); y += U(34);
-            var ver = new Lbl(L.T("Masz wersję ") + Updater.Short(Updater.Mine) + ".", 14) { Wrap = true }; Put(ver, U(38), U(162), U(254)); Put(new Btn(L.T("Sprawdź teraz"), () => { ver.Text = L.T("Sprawdzam…"); app.CheckUpdate(true, m => { if (!ver.IsDisposed) ver.Text = m == "" ? L.T("Jest nowa wersja.") : m; }); }), U(32), 0, U(150)); y += U(40);
-
-            Head(L.T("Temperatura procesora")); bool adm = Admin.IsAdmin, drv = Admin.PawnIo;
-            if (adm && drv)
-            {
-                Note(L.T("Włączona. Auxel działa jako administrator, bo Windows tego wymaga."));
-                if (app.Cfg.CpuTemp) { Put(new Btn(L.T("Wyłącz od następnego uruchomienia"), () => { app.DisableCpuTemp(); App.SetAdminMode(false); Rebuild(); }), U(32)); y += U(38); }
-                else Note(L.T("Wyłączona od następnego uruchomienia. Sterownik PawnIO usuniesz w Ustawieniach Windows, w sekcji Aplikacje."));
-            }
-            else
-            {
-                Note(L.T("Do jej odczytu potrzebny jest sterownik PawnIO. Jeden przycisk zainstaluje go i uruchomi Auxel ponownie jako administrator. Windows zapyta o zgodę."));
-                Put(new Btn(L.T("Włącz temperaturę procesora"), () => { if (app.EnableCpuTemp()) { DialogResult = DialogResult.OK; Close(); app.Quit(false); } }) { Primary = true }, U(32)); y += U(38);
-            }
-
-            Head(L.T("Licznik FPS"));
-            if (Admin.CanTrace) Note(L.T("Gotowy. Dodaj do motywu odczyt z grupy Gry. Pomiar rusza sam, gdy grasz."));
-            else
-            {
-                Note(L.T("Windows pozwala mierzyć klatki tylko wybranym kontom. Jeden przycisk doda Twoje, a Windows zapyta o zgodę. Zadziała po ponownym zalogowaniu do Windows."));
-                Btn fb = null; fb = new Btn(L.T("Włącz licznik FPS"), () =>
-                {
-                    fb.Enabled = false; string sid = System.Security.Principal.WindowsIdentity.GetCurrent().User.Value;
-                    ThreadPool.QueueUserWorkItem(_ => { int r = App.ElevateWait("--fps " + sid); try { BeginInvoke((Action)(() => { if (fb.IsDisposed) return; fb.Text = r == 0 ? L.T("Gotowe. Zaloguj się ponownie do Windows") : L.T("Nie udało się. Spróbuj ponownie"); fb.Enabled = r != 0; })); } catch { } });
-                }) { Primary = true }; Put(fb, U(32)); y += U(38);
-            }
-            Note(L.T("Klatki liczy dołączony program PresentMon firmy Intel. Czyta zdarzenia Windows i nie zmienia nic w grze. Niektóre gry z ochroną przed oszustwami mogą go zablokować, wtedy zobaczysz kreskę."));
-            Note(L.T("Przy generowaniu klatek (DLSS, FSR, XeSS, AFMF) osobny odczyt pokazuje FPS samej gry. Gdy gra nie zdradza, które klatki są prawdziwe, widać w nim kreskę."));
-
-            if (LiveData.SensorsOff) { Note(L.T("Odczyty karty graficznej są wyłączone, bo przy poprzednim uruchomieniu nie dokończyły się poprawnie.")); Put(new Btn(L.T("Spróbuj ponownie po restarcie programu"), () => { LiveData.SensorsRetry(); LiveData.SensorsOff = false; Rebuild(); }), U(32)); y += U(38); }
-
-            Head(L.T("Ekran")); Btn port = null; port = new Btn(app.Cfg.Port == "auto" ? L.T("Port: wykrywaj sam") : L.T("Port: ") + app.Cfg.Port, () =>
-            {
-                var m = new DarkMenu(); foreach (var n in new[] { "auto" }.Concat(SerialPort.GetPortNames().Distinct().OrderBy(x => x))) { var p = n; m.Item(n == "auto" ? L.T("Wykrywaj sam") : n, () => { app.Cfg.Port = p; Store.Save(app.Cfg); app.Link.SetPort(p); port.Text = p == "auto" ? L.T("Port: wykrywaj sam") : L.T("Port: ") + p; }, app.Cfg.Port == n); } m.Under(port);
-            }) { Left = true, Arrow = true }; Put(port, U(32), 0, U(204)); Put(new Btn(L.T("Zrestartuj ekran"), () => app.Link.Reset()), U(32), U(212), U(204)); y += U(38);
-            Note(L.T("Restart pomaga, gdy obraz jest przesunięty albo pocięty."));
-            var res = new Lbl(app.Link.TestText ?? L.T("Ekran przyjmuje teraz około ") + (int)(app.Link.Rate / 1024) + L.T(" KB/s."), 14) { Wrap = true };
-            Put(new Btn(L.T("Zmierz i przyspiesz łącze"), () => { app.Link.Test(); }), U(32)); y += U(36); Put(res, U(38)); y += U(42);
-            var tm = new System.Windows.Forms.Timer { Interval = 300 }; tm.Tick += (s, e) => { if (res.IsDisposed) { tm.Dispose(); return; } var x = app.Link.TestText; if (x != null && x != res.Text) res.Text = x; }; tm.Start(); FormClosed += (s, e) => tm.Dispose();
-            Note(app.Link.ChipText == "" ? L.T("Program ekranu: jeszcze nieznany, bo ekran nie jest połączony.") : app.Link.ChipText + (app.Link.Own && app.Link.ChipVer < ChipForm.Newest ? L.T(" Jest nowszy: ") + ChipForm.Newest + "." : ""));
-            Put(new Btn(L.T("Własny program ekranu…"), () => { using (var f2 = new ChipForm(app)) f2.ShowDialog(this); Rebuild(); }) { Primary = app.Link.Own && app.Link.ChipVer < ChipForm.Newest }, U(32), 0, U(204));
-            Put(app.Link.Own ? new Btn(L.T("Rozpoznaj wyświetlacz"), () => app.Link.Relearn()) : new Btn(L.T("Sprawdź program"), () => app.Link.Check()), U(32), U(212), U(204)); y += U(38);
-            if (app.Link.Own)
-            {
-                if (app.Link.Fast)
-                {
-                    if (app.Link.Tone > 0)
-                    {
-                        Btn tone = null; Func<int, string> name = n => L.T("Barwy: zestaw ") + n + " / " + ScreenLink.Tones;
-                        tone = new Btn(name(app.Link.Tone), () => { tone.Text = name(app.Link.NextTone()); tone.Invalidate(); }) { Quiet = true }; Put(tone, U(32)); y += U(36);
-                    }
-                    Note(L.T("Jeśli obraz ma złe barwy albo jest odbity, przełącz:"));
-                    Put(new Toggle(L.T("Odwrócone kolory"), app.Link.Look(0), v => app.Link.SetLook(0)), U(30)); y += U(32);
-                    Put(new Toggle(L.T("Zamiana czerwonego z niebieskim"), app.Link.Look(1), v => app.Link.SetLook(1)), U(30)); y += U(32);
-                    Put(new Toggle(L.T("Odbicie lustrzane"), app.Link.Look(2), v => app.Link.SetLook(2)), U(30)); y += U(32);
-                }
-            }
-            else if (app.Cfg.FillBlack || app.Cfg.FillWhite)
-            {
-                Put(new Toggle(L.T("Szybka zmiana motywu"), app.Cfg.FillOn, v => { app.Cfg.FillOn = v; Store.Save(app.Cfg); app.SetFill(); app.Edited(); Rebuild(); }), U(30)); y += U(32);
-                if (app.Cfg.FillOn && app.Cfg.FillBlack) { Put(new Toggle(L.T("Bardzo ciemne tła jako czerń (najszybciej)"), app.Cfg.PureBlack, v => { app.Cfg.PureBlack = v; Store.Save(app.Cfg); app.SetFill(); app.Edited(); }), U(30)); y += U(32); }
-                Put(new Btn(L.T("Sprawdź ponownie, czy ekran to obsługuje"), FillTest), U(32)); y += U(38);
-            }
-            else { Put(new Btn(L.T("Włącz szybką zmianę motywu"), FillTest) { Primary = true }, U(32)); y += U(36); }
-            if (app.Link.Own || app.Cfg.FillBlack || app.Cfg.FillWhite) { }
-            else Note(L.T("Ekran zamaluje się na chwilę na czarno i na biało, a program zapyta, czy to widać."));
-            Put(new Btn(L.T("Pokaż dziennik błędów"), () => { try { if (!File.Exists(Log.File)) MessageBox.Show(this, L.T("Dziennik jest pusty. Program nie zapisał żadnych błędów."), "Auxel"); else Process.Start("notepad.exe", "\"" + Log.File + "\""); } catch { } }) { Quiet = true }, U(32), 0, U(204)); Put(new Btn(L.T("Gotowe"), Close) { Primary = true }, U(32), U(212), U(204)); y += U(46);
-            int max = Screen.FromPoint(Cursor.Position).WorkingArea.Height - U(60); AutoScroll = y > max; ClientSize = new Size(U(460) + (y > max ? SystemInformation.VerticalScrollBarWidth : 0), Math.Min(y, max));
-        }
-
-        void FillTest()
-        {
-            if (app.Link.State != LinkState.Connected) { MessageBox.Show(this, L.T("Najpierw podłącz ekran."), "Auxel"); return; }
-            try
-            {
-                app.Link.Hold(1); Thread.Sleep(1500); app.Cfg.FillBlack = MessageBox.Show(this, L.T("Spójrz na ekran Turing.\nCzy jest teraz CAŁY CZARNY, bez resztek obrazu?"), "Auxel", MessageBoxButtons.YesNo) == DialogResult.Yes;
-                app.Link.Hold(2); Thread.Sleep(1500); app.Cfg.FillWhite = MessageBox.Show(this, L.T("A teraz: czy ekran jest CAŁY BIAŁY, bez resztek obrazu?"), "Auxel", MessageBoxButtons.YesNo) == DialogResult.Yes;
-            }
-            finally { app.Link.Hold(0); }
-            app.Cfg.FillOn = true; Log.Add("Zamalowywanie: czarne " + app.Cfg.FillBlack + ", białe " + app.Cfg.FillWhite); Store.Save(app.Cfg); app.SetFill(); app.Edited(); Rebuild();
-        }
-
-        void Search(string q, Btn b)
-        {
-            if (string.IsNullOrWhiteSpace(q)) return; b.Enabled = false; b.Text = L.T("Szukam…");
-            ThreadPool.QueueUserWorkItem(_ =>
-            {
-                List<LiveData.Place> r = null; string err = null; try { r = LiveData.FindPlaces(q.Trim(), L.Code); } catch (Exception e) { Log.Add(e); err = L.T("Brak połączenia z serwisem pogodowym."); }
-                try
-                {
-                    BeginInvoke((Action)(() =>
-                    {
-                        b.Enabled = true; b.Text = L.T("Szukaj miasta"); if (err != null) { MessageBox.Show(this, err, "Auxel"); return; }
-                        if (r.Count == 0) { MessageBox.Show(this, L.T("Nie znalazłem takiego miasta. Sprawdź pisownię."), "Auxel"); return; }
-                        var m = new DarkMenu(); foreach (var p in r) { var x = p; m.Item(p.Full, () => { app.Cfg.City = x.Name; app.Cfg.CityId = x.Id; app.Cfg.Lat = x.Lat; app.Cfg.Lon = x.Lon; Store.Save(app.Cfg); app.Data.SetPlace(x.Name, x.Lat, x.Lon); Rebuild(); }); } m.Under(b);
-                    }));
-                }
-                catch { }
-            });
-        }
     }
 }

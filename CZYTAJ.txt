@@ -18,7 +18,7 @@ EDYTOR
 - Kilka elementów: Ctrl i kliknięcie albo ramka przeciągnięta po pustym miejscu. Ctrl+G grupuje, Ctrl+Shift+G rozgrupowuje, Ctrl+A zaznacza wszystko. Dwuklik wybiera jeden element z grupy.
 - Zestawy: Nowy motyw > Gotowy zestaw. Lista jest sprawdzana od góry, pierwszy pasujący motyw trafia na ekran. Kilka motywów w jednej pozycji zmienia się co wybrany czas.
 - Gram w grę: gry ze Steama, Epic Games, GOG, Ubisoft i Xbox są rozpoznawane same. W warunku Wybrane programy zaznaczysz naraz dowolne gry i programy, także te, które teraz nie działają.
-- FPS: dodaj Wartość i wybierz odczyt z grupy Gry: ze wszystkimi klatkami albo bez wygenerowanych (DLSS, FSR, XeSS, AFMF). Jeśli widać kreskę, zajrzyj do Ustawień, do części Licznik FPS.
+- FPS: dodaj Wartość i wybierz odczyt z grupy Gry: ze wszystkimi klatkami albo bez wygenerowanych (DLSS, FSR, XeSS, AFMF). Jeśli widać kreskę, zajrzyj do Ustawień, do kategorii Temperatura i FPS.
 - Powitanie i pożegnanie: folder Start i koniec na liście motywów. Własne dodasz przez Nowy motyw > Powitanie lub pożegnanie, a przełącznikami po prawej wybierzesz, który pokazuje się na start i na koniec.
 - Neon: wzór to gotowy zestaw, który jest zawsze na liście. Otwórz go i kliknij Pokaz, żeby zobaczyć wszystkie motywy po kolei.
 - Foldery: Domyślne, Moje motywy i zestawy. Zestaw ma własne kopie motywów, więc zmiany w nim nie ruszają oryginałów.
@@ -42,7 +42,7 @@ W edytorze kliknij "Wiadomości", wybierz aplikację i to, kiedy widget ma się 
 - Treść wiadomości nie jest zapisywana ani nigdzie wysyłana.
 
 TEMPERATURA PROCESORA
-Ustawienia > Włącz temperaturę procesora. Program zainstaluje dołączony sterownik PawnIO
+Ustawienia > Temperatura i FPS > Włącz temperaturę procesora. Program zainstaluje dołączony sterownik PawnIO
 i uruchomi się ponownie jako administrator. Windows zapyta o zgodę.
 Reszta działa bez tego.
 
@@ -53,13 +53,13 @@ Możesz to wyłączyć albo sprawdzić od razu w Ustawieniach. Motywy i ustawien
 WŁASNY PROGRAM EKRANU (NIEOBOWIĄZKOWY)
 Auxel działa z fabrycznym programem ekranu. Nasz jest szybszy, ale zastępuje fabryczny na stałe
 i pasuje tylko do płytek z układem CH552T. Wgrywasz go na własne ryzyko.
-Szczegóły: Ustawienia > Własny program ekranu.
+Szczegóły: Ustawienia > Zaawansowane > Program ekranu.
 
 GDY COŚ NIE DZIAŁA
 - Okno się nie pokazuje: wejdź do folderu %APPDATA%\Auxel i prześlij plik dziennik.txt.
 - "Port zajmuje inny program": nadal działa program producenta.
-- Obraz przesunięty lub pocięty: Ustawienia > Zrestartuj ekran.
-- Inny problem: Ustawienia > Pokaż dziennik błędów i prześlij jego treść.
+- Obraz przesunięty lub pocięty: Ustawienia > Ekran > Zrestartuj ekran.
+- Inny problem: Ustawienia > Zaawansowane > Diagnostyka > Kopiuj raport i wklej go do zgłoszenia.
 
 DAWNA NAZWA
 Do wersji 1.29 program nazywał się Ekranik. Ustawienia, motywy i start z Windows przenoszą się same.

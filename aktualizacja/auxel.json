@@ -1,9 +1,9 @@
 {
-  "wersja": "2.5.0.0",
-  "plik": "Auxel-2.5.0.0.exe",
-  "sha256": "b6386fb235cf880a9c9b89f12de40bad807be8fdd607b41686c5ffe76dea231a",
-  "rozmiar": 12896256,
-  "zmiany": "Auxel wgrywa swój program także do ekranu z fabrycznym: Ustawienia > Własny program ekranu. To nieobowiązkowe i na własne ryzyko.",
-  "zmiany_en": "Auxel can now also install its firmware on a screen with the factory one: Settings > Custom screen firmware. Optional and at your own risk.",
-  "zmiany_zh": "Auxel 现在也可为原厂固件的屏幕刷写自己的固件：设置 > 自定义屏幕固件。此操作可选，风险自负。"
+  "wersja": "2.6.0.0",
+  "plik": "Auxel-2.6.0.0.exe",
+  "sha256": "5565e66af88fbd400e4802ed09559374cedbb6644966c18ad85d1df56bc4d408",
+  "rozmiar": 12915712,
+  "zmiany": "Nowe Ustawienia: kategorie po lewej, tryb Podstawowe i Zaawansowane oraz strona Diagnostyka z danymi o ekranie.",
+  "zmiany_en": "New Settings: categories on the left, Basic and Advanced modes, and a Diagnostics page with live screen data.",
+  "zmiany_zh": "全新设置窗口：左侧分类、基本与高级模式，以及显示屏幕实时数据的诊断页面。"
 }

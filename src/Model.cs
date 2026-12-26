@@ -149,6 +149,7 @@ namespace Auxel
         public bool IdleLock, IdleBusy = true; public int IdleMin, IdleDim; // wygaszanie: po blokadzie, po minutach bezczynności; 0 w IdleDim = zgaś całkiem
         public bool GreetReady, HelloAuto = true, ByeAuto = true; public List<GreetLink> Greets = new List<GreetLink>(); // powitania: dopasowane do stylu motywu albo wskazane ręcznie
         public bool Fahrenheit, Mph; public string PingHost = "1.1.1.1"; public List<int> HotKeys = new List<int>(); public List<OwnSource> Own = new List<OwnSource>();
+        public string MusicFirst = ""; public List<MusicApp> MusicApps = new List<MusicApp>(); // muzyka: program z pierwszeństwem i poznane programy
         public bool HistOn; public int HistEvery = 5, HistDays = 30; public List<string> HistIds = new List<string>();
         public bool Advanced; public string SettingsPage = "ekran"; // okno Ustawienia: tryb i ostatnia kategoria
         public bool HelloOn = true, ByeOn = true; public int HelloSec = 5, ByeSec = 3; public string HelloId = Builtin.Hello, ByeId = Builtin.Bye; // powitanie i pożegnanie na ekranie

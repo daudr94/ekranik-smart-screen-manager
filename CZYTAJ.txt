@@ -19,6 +19,7 @@ EDYTOR
 - Zestawy: Nowy motyw > Gotowy zestaw. Lista jest sprawdzana od góry, pierwszy pasujący motyw trafia na ekran. Kilka motywów w jednej pozycji zmienia się co wybrany czas.
 - Gram w grę: gry ze Steama, Epic Games, GOG, Ubisoft i Xbox są rozpoznawane same. W warunku Wybrane programy zaznaczysz naraz dowolne gry i programy, także te, które teraz nie działają.
 - FPS: dodaj Wartość i wybierz odczyt z grupy Gry: ze wszystkimi klatkami albo bez wygenerowanych (DLSS, FSR, XeSS, AFMF). Jeśli widać kreskę, zajrzyj do Ustawień, do kategorii Odczyty i jednostki.
+- Muzyka: tytuł, wykonawca, okładka i postęp z każdego programu, który zgłasza je Windowsowi, także z przeglądarki. W Ustawieniach, na stronie Muzyka, widać, co Auxel odczytuje, i można wybrać program z pierwszeństwem albo pominąć wybrane.
 - Powitanie i pożegnanie: folder Start i koniec na liście motywów. Każdy styl ma własną, animowaną parę, a Auxel sam dobiera ją do motywu na ekranie. Możesz też przypiąć dowolną parę, gotową lub własną, do motywu (zakładka Motyw, dział Start i koniec), do zestawu (okno zestawu albo prawy przycisk na zestawie) lub do wszystkich naraz (Ustawienia). Własne dodasz przez Nowy motyw.
 - Neon: wzór to gotowy zestaw, który jest zawsze na liście. Otwórz go i kliknij Pokaz, żeby zobaczyć wszystkie motywy po kolei.
 - Foldery: Domyślne, Moje motywy i zestawy. Zestaw ma własne kopie motywów, więc zmiany w nim nie ruszają oryginałów.

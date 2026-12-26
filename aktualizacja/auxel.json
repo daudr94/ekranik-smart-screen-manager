@@ -1,9 +1,9 @@
 {
-  "wersja": "3.2.3.0",
-  "plik": "Auxel-3.2.3.0.exe",
-  "sha256": "6d291ab33c8bf62dd3c528ce1ef16530bad35ebdb551dc756aaaeb276e5af06c",
-  "rozmiar": 13212672,
-  "zmiany": "Widmo dźwięku słucha tylko programu, który gra muzykę, a nie całego komputera. W ustawieniach widma możesz wskazać inny program albo cały komputer.",
-  "zmiany_en": "The sound spectrum now listens only to the program playing music, not the whole computer. In the spectrum's settings you can choose another program or the whole computer.",
-  "zmiany_zh": "声音频谱现在只监听正在播放音乐的程序，而不是整台电脑。可在频谱设置中选择其他程序或整台电脑。"
+  "wersja": "3.2.4.0",
+  "plik": "Auxel-3.2.4.0.exe",
+  "sha256": "90dd477596b4d0994dec2d8a19dbb104c0428d5c7f68f56362362e814c64efc2",
+  "rozmiar": 13223424,
+  "zmiany": "Muzyka: gdy zgłasza się kilka programów, Auxel pokazuje ten, który naprawdę gra. Nowa strona Muzyka w Ustawieniach: podgląd odczytu, program z pierwszeństwem i programy pomijane. Dokładniejszy postęp po pauzie i pewniejsza zmiana okładki.",
+  "zmiany_en": "Music: when several programs report media, Auxel shows the one that is really playing. New Music page in Settings: live readout, a priority program and programs to skip. More accurate progress after a pause and more reliable cover changes.",
+  "zmiany_zh": "音乐：当多个程序同时报告媒体时，Auxel 显示真正在播放的那个。设置中新增“音乐”页面：实时读取信息、优先程序和忽略的程序。暂停后进度更准确，封面切换更可靠。"
 }

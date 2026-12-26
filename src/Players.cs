@@ -14,6 +14,8 @@ namespace Auxel
         class Voice { public int Id; public bool Active; }
         static readonly string[] Gecko = { "zen", "firefox", "librewolf", "waterfox", "floorp", "mullvadbrowser", "palemoon" };
 
+        static readonly string[] Web = { "msedge", "chrome", "brave", "vivaldi", "opera" };
+
         // ---------- dopasowanie nazw (bez pytania Windows, więc łatwe do sprawdzenia) ----------
 
         static string Letters(string s) { return new string(s.ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray()); }
@@ -35,6 +37,7 @@ namespace Auxel
             x = loud.Where(p => Score(app, p.Name) > 0).OrderByDescending(p => Score(app, p.Name)).FirstOrDefault() ?? all.Values.Where(p => Score(app, p.Name) >= 80).OrderByDescending(p => Score(app, p.Name)).FirstOrDefault(); if (x != null) return Root(all, x.Id);
             string dir = Mozilla(app); if (dir != null) { x = loud.FirstOrDefault(p => In(dir, PathOf(p.Id))) ?? all.Values.FirstOrDefault(p => Gecko.Contains(Bare(p.Name)) && In(dir, PathOf(p.Id))); if (x != null) return Root(all, x.Id); }
             if (IsHash(app)) { x = loud.FirstOrDefault(p => Gecko.Contains(Bare(p.Name))) ?? all.Values.FirstOrDefault(p => Gecko.Contains(Bare(p.Name))); if (x != null) return Root(all, x.Id); } // Firefox i pokrewne przedstawiają się skrótem z liczb
+            if (app.IndexOf('!') > 0 || app.Contains("_crx_")) { x = loud.FirstOrDefault(p => Web.Contains(Bare(p.Name))); if (x != null) return Root(all, x.Id); } // strona zainstalowana jako aplikacja gra z przeglądarki
             var only = voices.Where(v => v.Active).Select(v => Root(all, v.Id)).Distinct().ToList(); return only.Count == 1 ? only[0] : 0;
         }
         public static int ByName(string name)

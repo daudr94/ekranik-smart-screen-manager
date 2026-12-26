@@ -182,7 +182,7 @@ namespace Auxel
                 catch (Exception e) { Log.Add("Powiadomienie: " + (e.InnerException ?? e).Message); }
             return res;
         }
-        static IEnumerable<object> Items(object list, Type t)
+        public static IEnumerable<object> Items(object list, Type t)
         {
             int n = (int)typeof(IReadOnlyCollection<>).MakeGenericType(t).GetProperty("Count").GetValue(list, null); var p = typeof(IReadOnlyList<>).MakeGenericType(t).GetProperty("Item");
             for (int i = 0; i < n; i++) yield return p.GetValue(list, new object[] { i });

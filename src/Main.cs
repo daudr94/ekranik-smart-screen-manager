@@ -14,7 +14,7 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Auxel")]
 [assembly: AssemblyCompany("Auxel")]
 [assembly: AssemblyDescription("App for the Turing Smart Screen 3.5\"")]
-[assembly: AssemblyVersion("3.2.3.0")]
+[assembly: AssemblyVersion("3.2.4.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2", FrameworkDisplayName = ".NET Framework 4.7.2")]
 
 namespace Auxel
@@ -147,7 +147,7 @@ namespace Auxel
         {
             var h = ui.Handle; away.Tick += (s, e) => Away();
             Cfg = Store.LoadSettings(); Themes = Store.LoadThemes(); Current = Themes.FirstOrDefault(t => t.Id == Cfg.ThemeId) ?? Themes[0];
-            Apply(); Alerts.Rules = Cfg.AlertRules.ToList(); Sets = Store.LoadSets(); Adopt(); Current = Themes.FirstOrDefault(t => t.Id == Cfg.ThemeId) ?? Current; /* motywy zestawów dochodzą dopiero teraz */ Data = new LiveData(Cfg); Feeds = new Feeds(Data); Apply(); Eyes = new Watch(Data); Needs(); View = Environment.GetEnvironmentVariable("AUXEL_DEMO") != null ? (DataView)Auxel.MainForm.Demo : Data; Link = new ScreenLink(View, Current, Cfg); SetFill(); Link.Tune(Cfg.LinkChunk, Cfg.LinkBaud, Cfg.LinkRts, Cfg.CmdMs);
+            Apply(); Alerts.Rules = Cfg.AlertRules.ToList(); Sets = Store.LoadSets(); Adopt(); Current = Themes.FirstOrDefault(t => t.Id == Cfg.ThemeId) ?? Current; /* motywy zestawów dochodzą dopiero teraz */ Data = new LiveData(Cfg); Media.First = Cfg.MusicFirst ?? ""; Media.Skip = new HashSet<string>(Cfg.MusicApps.Where(p => p.Off).Select(p => p.Id)); Feeds = new Feeds(Data); Apply(); Eyes = new Watch(Data); Needs(); View = Environment.GetEnvironmentVariable("AUXEL_DEMO") != null ? (DataView)Auxel.MainForm.Demo : Data; Link = new ScreenLink(View, Current, Cfg); SetFill(); Link.Tune(Cfg.LinkChunk, Cfg.LinkBaud, Cfg.LinkRts, Cfg.CmdMs);
             Link.IdSaved = () => { Cfg.ChipOwn = Link.OwnId; Cfg.ChipFactory = Link.FactoryId; Store.Save(Cfg); };
             Link.TestSaved = (c, b, r, ms) => { Cfg.CmdMs = ms; Cfg.LinkChunk = c; Cfg.LinkBaud = b; Cfg.LinkRts = r; Store.Save(Cfg); };
             tray = new NotifyIcon { Icon = AppIcon(), Text = "Auxel", Visible = true };
@@ -178,6 +178,12 @@ namespace Auxel
             var c = t.Copy(); if (paint) { Roles.Ready(c); Roles.Ready(h); Roles.Apply(c, Roles.Of(h)); } if (turn) Arrange.Turn(c, h.Portrait); return c;
         }
         int GreetMs(Theme t, bool bye) { return (t.Sec > 0 ? t.Sec : bye ? Cfg.ByeSec : Cfg.HelloSec) * 1000; }
+        // ---------- programy z muzyką ----------
+
+        public void TellPlayers() { Media.First = Cfg.MusicFirst ?? ""; Media.Skip = new HashSet<string>(Cfg.MusicApps.Where(a => a.Off).Select(a => a.Id)); Store.Save(Cfg); }
+        /// Dopisuje do ustawień programy, które zgłosiły muzykę.
+        public void MeetPlayers() { bool more = false; lock (Media.Seen) foreach (var p in Media.Seen) if (!Cfg.MusicApps.Any(a => a.Id == p.Key)) { Cfg.MusicApps.Add(new MusicApp { Id = p.Key, Name = p.Value }); more = true; } if (more) Store.Save(Cfg); }
+
         // ---------- które powitanie do którego motywu ----------
 
         bool IsGreeting(string id) { return id == "-" || Themes.Any(t => t.Id == id && t.Greeting); }

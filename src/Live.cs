@@ -297,7 +297,7 @@ namespace Auxel
             DateTime next = DateTime.MinValue; var music = new Media(); bool tock = false;
             while (!stop)
             {
-                bool wantMusic = Needs("music.");
+                bool wantMusic = Needs("music.") || Asked;
                 if (wantMusic && (tock = !tock || !Needs("alert."))) try { ReadMusic(music); } catch (Exception e) { Log.Add(e); }
                 if (Needs("weather.") && (weatherDirty || DateTime.UtcNow > next))
                 {
@@ -320,13 +320,18 @@ namespace Auxel
                 strs["music.title"] = t == null ? null : t.Title; strs["music.artist"] = t == null ? null : t.Artist;
                 playing = t != null && t.Playing; musicPos = t == null ? 0 : t.Pos; musicLen = t == null ? 0 : t.Len; musicAt = DateTime.UtcNow;
             }
-            string key = t == null ? null : t.Title + "|" + t.Artist;
-            if (key == lastTrack) { if (cover == null && t != null && coverTries++ < 4) LoadCover(m); return; }
+            string key = t == null ? null : t.App + "|" + t.Title + "|" + t.Artist;
+            if (key == lastTrack) { if (t != null && coverTries++ < 4) LoadCover(m); return; } // przeglądarka podaje nową okładkę chwilę po tytule
             lastTrack = key; coverTries = 0;
-            if (t == null) SetCover(null); else LoadCover(m);
+            if (t == null) { SetCover(null); coverPrint = 0; } else LoadCover(m);
         }
         int coverTries;
-        void LoadCover(Media m) { Image i = null; try { i = m.Cover(); } catch (Exception e) { Log.Add("Okładka: " + e.Message); } SetCover(i); }
+int coverPrint;
+        void LoadCover(Media m) { Bitmap i = null; try { i = m.Cover() as Bitmap; } catch (Exception e) { Log.Add("Okładka: " + e.Message); } int p = MusicText.Print(i); if (p == coverPrint && (cover == null) == (i == null)) { if (i != null) i.Dispose(); return; } SetCover(i); coverPrint = p; }
+        /// Strona Muzyka w Ustawieniach pyta także wtedy, gdy żaden motyw nie pokazuje muzyki.
+        int askMusic; bool Asked { get { return askMusic != 0 && Environment.TickCount - askMusic < 6000; } }
+        public void AskMusic() { bool idle = !Asked; askMusic = Environment.TickCount | 1; if (idle) wakeSlow.Set(); }
+        public string MusicFrom { get { string a = musicApp; if (a == null) return ""; lock (Media.Seen) { string n; return Media.Seen.TryGetValue(a, out n) ? n : MusicText.App(a, x => ""); } } }
         void SetCover(Image i) { lock (Renderer.Gdi) { var old = cover; cover = i; coverVer++; if (old != null) old.Dispose(); } }
 
         static string Http(string url)
@@ -471,20 +476,26 @@ namespace Auxel
             var tm = WinRt(ns + "GlobalSystemMediaTransportControlsSessionManager", asm); var ts = WinRt(ns + "GlobalSystemMediaTransportControlsSession", asm);
             var tp = WinRt(ns + "GlobalSystemMediaTransportControlsSessionMediaProperties", asm);
             if (manager == null) manager = Await(tm.GetMethod("RequestAsync").Invoke(null, null), tm);
-            var s = tm.GetMethod("GetCurrentSession").Invoke(manager, null);
-            if (s == null) { props = null; return null; }
-            props = Await(ts.GetMethod("TryGetMediaPropertiesAsync").Invoke(s, null), tp);
-            var t = new Track { Title = Get(props, tp, "Title") as string, Artist = Get(props, tp, "Artist") as string, App = Get(s, ts, "SourceAppUserModelId") as string };
-            if (string.IsNullOrEmpty(t.Title)) return null;
-            var info = ts.GetMethod("GetPlaybackInfo").Invoke(s, null);
-            t.Playing = Convert.ToInt32(Get(info, WinRt(ns + "GlobalSystemMediaTransportControlsSessionPlaybackInfo", asm), "PlaybackStatus")) == 4;
-            var line = ts.GetMethod("GetTimelineProperties").Invoke(s, null); var tl = WinRt(ns + "GlobalSystemMediaTransportControlsSessionTimelineProperties", asm);
-            t.Len = ((TimeSpan)Get(line, tl, "EndTime")).TotalSeconds; t.Pos = ((TimeSpan)Get(line, tl, "Position")).TotalSeconds;
-            var at = (DateTimeOffset)Get(line, tl, "LastUpdatedTime");
-            double age = (DateTimeOffset.UtcNow - at).TotalSeconds;
-            if (t.Playing && age > 0 && age < 36000) t.Pos += age;
-            return t;
+            var ti = WinRt(ns + "GlobalSystemMediaTransportControlsSessionPlaybackInfo", asm); var tl = WinRt(ns + "GlobalSystemMediaTransportControlsSessionTimelineProperties", asm);
+            var cur = tm.GetMethod("GetCurrentSession").Invoke(manager, null); var all = new List<object>(); var apps = new List<string>(); var plays = new List<bool>();
+            Action<object> add = q => { string a = Get(q, ts, "SourceAppUserModelId") as string ?? ""; int st = Convert.ToInt32(Get(ts.GetMethod("GetPlaybackInfo").Invoke(q, null), ti, "PlaybackStatus")); if (st == 0) return; all.Add(q); apps.Add(a); plays.Add(st == 4); };
+            try { foreach (var q in Alerts.Items(tm.GetMethod("GetSessions").Invoke(manager, null), ts)) try { add(q); } catch { } } // program mógł się właśnie zamknąć
+            catch (Exception e) { if (!listLog) Log.Add("Lista odtwarzaczy: " + (e.InnerException ?? e).Message); listLog = true; all.Clear(); apps.Clear(); plays.Clear(); if (cur != null) add(cur); }
+            string now = null; try { if (cur != null) now = Get(cur, ts, "SourceAppUserModelId") as string; } catch { }
+            lock (Seen) { foreach (var a in apps) if (a != "" && !Seen.ContainsKey(a)) Seen[a] = MusicText.App(a, h => { int p = Players.Find(h); return p > 0 ? Players.NameOf(p) : ""; }); }
+            foreach (int i in choice.Order(apps, plays, now, First, Skip, Renderer.Millis()))
+                try
+                {
+                    var s = all[i]; var pr = Await(ts.GetMethod("TryGetMediaPropertiesAsync").Invoke(s, null), tp); var t = new Track { Title = Get(pr, tp, "Title") as string, Artist = MusicText.Artist(Get(pr, tp, "Artist") as string), App = apps[i], Playing = plays[i] }; if (string.IsNullOrEmpty(t.Title)) continue;
+                    var line = ts.GetMethod("GetTimelineProperties").Invoke(s, null); t.Len = ((TimeSpan)Get(line, tl, "EndTime")).TotalSeconds;
+                    t.Pos = where.Where(t.App + "|" + t.Title + "|" + t.Artist, ((TimeSpan)Get(line, tl, "Position")).TotalSeconds, ((DateTimeOffset)Get(line, tl, "LastUpdatedTime")).UtcDateTime, t.Playing, DateTime.UtcNow); props = pr; choice.Shown = t.App; return t;
+                }
+                catch (Exception e) { if (i == 0 && all.Count == 1) throw; Log.Add("Odtwarzacz " + apps[i] + ": " + (e.InnerException ?? e).Message); }
+            props = null; return Skip.Contains(SpotifyApp) || all.Count > 0 ? null : FromSpotifyTitle(); // Spotify z wyłączonymi klawiszami multimedialnymi nie zgłasza się w Windows
         }
+        const string SpotifyApp = "Spotify.exe"; readonly MusicChoice choice = new MusicChoice(); readonly MusicClock where = new MusicClock(); bool listLog;
+        /// Wybór użytkownika: program z pierwszeństwem i programy pomijane. Seen: identyfikator i nazwa programów, które się zgłosiły.
+        public static volatile string First = ""; public static volatile HashSet<string> Skip = new HashSet<string>(); public static readonly Dictionary<string, string> Seen = new Dictionary<string, string>();
 
         public Image Cover()
         {

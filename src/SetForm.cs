@@ -38,6 +38,7 @@ namespace Auxel
             {
                 case "ekran": g.DrawRectangle(p, 1, 3, 16, 10); g.DrawLine(p, 6, 16.5f, 12, 16.5f); break;
                 case "pogoda": g.DrawArc(p, 1, 7, 8, 8, 90, 180); g.DrawArc(p, 4, 2, 9, 9, 190, 170); g.DrawArc(p, 10, 7, 7, 8, 270, 180); g.DrawLine(p, 5, 15, 13.5f, 15); break;
+                case "muzyka": g.DrawEllipse(p, 2, 12, 5, 4); g.DrawEllipse(p, 11, 10, 5, 4); g.DrawLines(p, new[] { new PointF(7, 14), new PointF(7, 4), new PointF(16, 2), new PointF(16, 12) }); break;
                 case "powitanie": g.DrawEllipse(p, 1, 1, 16, 16); g.DrawArc(p, 5, 5, 8, 8, 20, 140); g.DrawLine(p, 6.5f, 6.5f, 6.5f, 7); g.DrawLine(p, 11.5f, 6.5f, 11.5f, 7); break;
                 case "odczyty": g.DrawArc(p, 1, 3, 16, 16, 180, 180); g.DrawLine(p, 9, 11, 13, 6.5f); g.DrawLine(p, 1, 13.5f, 17, 13.5f); break;
                 case "ruch": g.DrawArc(p, 1, 9, 8, 10, 180, 180); g.DrawArc(p, 9, -1, 8, 10, 0, 180); g.DrawLine(p, 9, 14, 9, 4); break;
@@ -90,7 +91,7 @@ namespace Auxel
             nav = new Panel { BackColor = Ui.Bg, Bounds = new Rectangle(0, 0, U(Nav), ClientSize.Height) }; body = new Panel { BackColor = Ui.Side, AutoScroll = true, Bounds = new Rectangle(U(Nav), 0, ClientSize.Width - U(Nav), ClientSize.Height) }; Ui.DarkScroll(body); Controls.Add(body); Controls.Add(nav);
             pages = new List<Page>
             {
-                new Page { Id = "ekran", Name = L.T("Ekran"), Fill = ScreenPage }, new Page { Id = "ruch", Name = L.T("Animacje"), Fill = MotionPage }, new Page { Id = "noc", Name = L.T("Noc i bezczynność"), Fill = NightPage }, new Page { Id = "pogoda", Name = L.T("Pogoda"), Fill = WeatherPage }, new Page { Id = "powitanie", Name = L.T("Powitanie i pożegnanie"), Fill = HelloPage }, new Page { Id = "odczyty", Name = L.T("Odczyty i jednostki"), Fill = SensorPage },
+                new Page { Id = "ekran", Name = L.T("Ekran"), Fill = ScreenPage }, new Page { Id = "ruch", Name = L.T("Animacje"), Fill = MotionPage }, new Page { Id = "noc", Name = L.T("Noc i bezczynność"), Fill = NightPage }, new Page { Id = "pogoda", Name = L.T("Pogoda"), Fill = WeatherPage }, new Page { Id = "muzyka", Name = L.T("Muzyka"), Fill = MusicPage }, new Page { Id = "powitanie", Name = L.T("Powitanie i pożegnanie"), Fill = HelloPage }, new Page { Id = "odczyty", Name = L.T("Odczyty i jednostki"), Fill = SensorPage },
                 new Page { Id = "uklad", Name = L.T("Program ekranu"), Deep = true, Fill = ChipPage }, new Page { Id = "dane", Name = L.T("Własne dane i historia"), Deep = true, Fill = DataPage }, new Page { Id = "skroty", Name = L.T("Skróty klawiszowe"), Deep = true, Fill = KeysPage }, new Page { Id = "diagnostyka", Name = L.T("Diagnostyka"), Deep = true, Fill = DiagPage }, new Page { Id = "auxel", Name = L.T("O aplikacji"), Fill = AboutPage }
             };
             at = open ?? app.Cfg.SettingsPage; BuildNav(); Go(at); BuildNav(); Shown += (s, e) => nav.Controls.OfType<NavBtn>().First(b => b.Selected).Focus();
@@ -245,6 +246,16 @@ namespace Auxel
             var f = new Field(app.Cfg.City, null); Btn go = null; go = new Btn(L.T("Szukaj miasta"), () => Search(f.Box.Text, go)); Put(f, U(34), 0, U(Inner - 158)); Put(go, U(34), U(Inner - 150), U(150)); f.Box.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; Search(f.Box.Text, go); } }; y += U(46);
             double t = app.Data.Num("weather.temp"); if (!double.IsNaN(t)) Note(L.T("Teraz: ") + Num(t, "0") + "°, " + app.Data.Str("weather.desc"), true);
             Note(L.T("Dane z serwisu Open-Meteo. Program wysyła tam tylko nazwę wyszukiwanego miasta i jego współrzędne."));
+        }
+
+        void MusicPage()
+        {
+            var c = app.Cfg; var d = app.Data; d.AskMusic(); app.MeetPlayers(); int known = c.MusicApps.Count; live.Add(() => { d.AskMusic(); app.MeetPlayers(); if (c.MusicApps.Count != known) { known = c.MusicApps.Count; Again(); } });
+            y -= U(14); Head(L.T("Teraz gra")); Fact(L.T("Tytuł"), () => d.MusicFrom == "" ? L.T("Nic nie gra") : d.Str("music.title")); Fact(L.T("Wykonawca"), () => d.MusicFrom == "" ? "" : d.Str("music.artist")); Fact(L.T("Program"), () => d.MusicFrom); Fact(L.T("Czas utworu"), () => d.MusicFrom == "" ? "" : d.Str("music.time") == "" ? L.T("program go nie podaje") : d.Str("music.time")); Fact(L.T("Okładka"), () => d.MusicFrom == "" ? "" : d.Cover != null ? L.T("jest") : L.T("program jej nie podaje"));
+            Head(L.T("Gdy gra kilka programów naraz")); string auto = L.T("Pokazuj ten, który ruszył ostatnio"); var one = c.MusicApps.FirstOrDefault(a => a.Id == c.MusicFirst); Btn b = null;
+            b = new Btn(one == null ? auto : L.T("Pierwszeństwo: ") + one.Name, () => { var m = new DarkMenu(); m.Item(auto, () => { c.MusicFirst = ""; app.TellPlayers(); Again(); }, one == null); foreach (var a in c.MusicApps.Where(q => !q.Off)) { var x = a; m.Item(L.T("Pierwszeństwo: ") + a.Name, () => { c.MusicFirst = x.Id; app.TellPlayers(); Again(); }, one == a); } m.Under(b); }) { Left = true, Arrow = true }; Put(b, U(34)); y += U(42);
+            Head(L.T("Z których programów brać muzykę")); foreach (var a in c.MusicApps) { var x = a; Switch(a.Name, !a.Off, v => { x.Off = !v; if (x.Off && c.MusicFirst == x.Id) c.MusicFirst = ""; app.TellPlayers(); Again(); }); }
+            Note(c.MusicApps.Count == 0 ? L.T("Włącz muzykę w dowolnym programie, a pojawi się tutaj.") : L.T("Lista sama się uzupełnia, gdy muzykę włączy nowy program. Przeglądarka liczy się jako jeden program, niezależnie od strony."));
         }
 
         void HelloPage()

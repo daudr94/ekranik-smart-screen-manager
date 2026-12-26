@@ -1133,3 +1133,13 @@ Całego komputera	The whole computer	整台电脑
 Nie udało się wydzielić dźwięku tego programu, więc widmo słucha całego komputera. Spróbuj wskazać program z listy.	The sound of this program could not be separated, so the spectrum listens to the whole computer. Try choosing a program from the list.	无法单独获取该程序的声音，频谱目前监听整台电脑。请尝试从列表中选择程序。
 Teraz słucham: 	Listening to: 	正在监听：
 W przeglądarce słychać wszystkie karty naraz, bo Windows nie rozdziela kart. Nic nie jest nagrywane.	In a browser all tabs are heard together, because Windows does not separate tabs. Nothing is recorded.	浏览器的所有标签页会一起监听，因为 Windows 无法区分标签页。不会录制任何内容。
+Program	Program	程序
+program go nie podaje	not provided by the program	该程序未提供
+jest	available	有
+program jej nie podaje	not provided by the program	该程序未提供
+Gdy gra kilka programów naraz	When several programs play at once	多个程序同时播放时
+Pokazuj ten, który ruszył ostatnio	Show the one that started last	显示最近开始播放的程序
+Pierwszeństwo: 	Priority: 	优先：
+Z których programów brać muzykę	Which programs to take music from	从哪些程序获取音乐
+Włącz muzykę w dowolnym programie, a pojawi się tutaj.	Play music in any program and it will appear here.	在任意程序中播放音乐，它就会出现在这里。
+Lista sama się uzupełnia, gdy muzykę włączy nowy program. Przeglądarka liczy się jako jeden program, niezależnie od strony.	The list fills itself in when a new program plays music. A browser counts as one program, whichever site is open.	有新程序播放音乐时，列表会自动补充。无论打开哪个网站，浏览器都算作一个程序。

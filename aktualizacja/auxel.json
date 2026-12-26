@@ -1,9 +1,9 @@
 {
-  "wersja": "2.1.2.0",
-  "plik": "Auxel-2.1.2.0.exe",
-  "sha256": "8146c9e8ecbd20aff3f024029f077f0b740ff219d6f57fad27de87a859f6af93",
-  "rozmiar": 12815360,
-  "zmiany": "Dziennik pokazuje, dlaczego ekran się restartował i ile razy się łączył.",
-  "zmiany_en": "The log now shows why the screen restarted and how many times it reconnected.",
-  "zmiany_zh": "日志现在会记录屏幕重启的原因和重新连接的次数。"
+  "wersja": "2.1.3.0",
+  "plik": "Auxel-2.1.3.0.exe",
+  "sha256": "e46455c1914ec0447f6188a2790781df9df061d24d1428bce8c9d42e37f9785e",
+  "rozmiar": 12817920,
+  "zmiany": "Poprawka barw na ekranie z programem Auxel i wybór jednego z pięciu zestawów w Ustawieniach.",
+  "zmiany_en": "Colour fix for screens running the Auxel firmware, with five colour sets to choose from in Settings.",
+  "zmiany_zh": "修复运行 Auxel 固件的屏幕颜色，可在设置中选择五种颜色方案。"
 }

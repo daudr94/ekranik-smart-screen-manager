@@ -14,7 +14,7 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Auxel")]
 [assembly: AssemblyCompany("Auxel")]
 [assembly: AssemblyDescription("App for the Turing Smart Screen 3.5\"")]
-[assembly: AssemblyVersion("2.1.2.0")]
+[assembly: AssemblyVersion("2.1.3.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2", FrameworkDisplayName = ".NET Framework 4.7.2")]
 
 namespace Auxel
@@ -1172,6 +1172,11 @@ namespace Auxel
                 }), U(32), U(212), U(204)); y += U(38);
                 if (app.Link.Fast)
                 {
+                    if (app.Link.Tone > 0)
+                    {
+                        Btn tone = null; Func<int, string> name = n => L.T("Barwy: zestaw ") + n + " / " + ScreenLink.Tones;
+                        tone = new Btn(name(app.Link.Tone), () => { tone.Text = name(app.Link.NextTone()); tone.Invalidate(); }) { Quiet = true }; Put(tone, U(32)); y += U(36);
+                    }
                     Note(L.T("Jeśli obraz ma złe barwy albo jest odbity, przełącz:"));
                     Put(new Toggle(L.T("Odwrócone kolory"), app.Link.Look(0), v => app.Link.SetLook(0)), U(30)); y += U(32);
                     Put(new Toggle(L.T("Zamiana czerwonego z niebieskim"), app.Link.Look(1), v => app.Link.SetLook(1)), U(30)); y += U(32);

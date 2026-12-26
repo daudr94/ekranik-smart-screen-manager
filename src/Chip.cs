@@ -47,7 +47,7 @@ namespace Auxel
             if (v[1] == 0 && !searched) { searched = true; Learn(); v = Ask(1); }
             Fast = v[1] != 0; ChipText = L.T("Program ekranu: Auxel ") + v[0] + (Fast ? "." : L.T(", nie rozpoznał wyświetlacza."));
             if (!Fast) throw new System.IO.IOException(L.T("Ekran ma program Auxel, ale nie rozpoznał wyświetlacza. Otwórz Ustawienia i wybierz „Rozpoznaj wyświetlacz”."));
-            Swap(); Rate = Math.Max(Rate, 900000); RectMs = .4;
+            Swap(); if (cfg[126] == 0 && Kind(Ask(8, 0xD3, 4)) == "ILI9488") Tint(1); Rate = Math.Max(Rate, 900000); RectMs = .4;
         }
         void Swap() { for (int v = 0; v < 256; v++) { int r = 0; for (int b = 0; b < 8; b++) if ((v >> b & 1) != 0) r |= 1 << cfg[7 + b]; swap[v] = (byte)r; } }
 
@@ -105,6 +105,30 @@ namespace Auxel
             }
             Upload(last, best); Log.Add("Linie danych (zgodne próby): " + string.Join(" ", res)); sure = top >= 2 && ties == 1; return best;
         }
+
+        // ---------- barwy ----------
+
+        /// Po włączeniu sterownik nie zna krzywych barw tego panelu i pośrednie odcienie wpadają w skrajne. Wartości z otwartych bibliotek
+        /// (LovyanGFX: panel IPS, TFT_eSPI: zwykły). Najlepszy zestaw zależy od szkła, więc użytkownik wybiera okiem.
+        public const int Tones = 5; public int Tone { get { var c = cfg; return c == null ? 0 : c[126]; } }
+        static byte[] Script(int tone)
+        {
+            var a = new List<byte> { 0x38, 0 }; if (tone == 5) return a.ToArray(); bool ips = tone < 3;
+            a.AddRange(ips ? new byte[] { 0xE0, 15, 0x00, 0x08, 0x0C, 0x02, 0x0E, 0x04, 0x30, 0x45, 0x47, 0x04, 0x0C, 0x0A, 0x2E, 0x34, 0x0F, 0xE1, 15, 0x00, 0x11, 0x0D, 0x01, 0x0F, 0x05, 0x39, 0x36, 0x51, 0x06, 0x0F, 0x0D, 0x33, 0x37, 0x0F }
+                : new byte[] { 0xE0, 15, 0x00, 0x03, 0x09, 0x08, 0x16, 0x0A, 0x3F, 0x78, 0x4C, 0x09, 0x0A, 0x08, 0x16, 0x1A, 0x0F, 0xE1, 15, 0x00, 0x16, 0x19, 0x03, 0x0F, 0x05, 0x32, 0x45, 0x46, 0x04, 0x0E, 0x0D, 0x35, 0x37, 0x0F });
+            a.AddRange(new byte[] { 0xB7, 1, 0xC6, 0xF7, 4, 0xA9, 0x51, 0x2C, 0x82 });
+            if (tone == 2) a.AddRange(new byte[] { 0xC0, 2, 0x0F, 0x0F, 0xC1, 1, 0x41, 0xC2, 1, 0x22, 0xC5, 3, 0x00, 0x53, 0x80 }); // razem z napięciami
+            if (tone == 4) a.AddRange(new byte[] { 0xC0, 2, 0x17, 0x15, 0xC1, 1, 0x41, 0xC5, 3, 0x00, 0x12, 0x80 });
+            return a.ToArray();
+        }
+        string Regs() { return string.Join(" ", new[] { 0x0A, 0x0B, 0x0C, 0x0D, 0x0E }.Select(x => x.ToString("X2") + "=" + BitConverter.ToString(Ask(8, x, 2)))); }
+        void Tint(int tone)
+        {
+            Log.Add("Rejestry wyświetlacza przed: " + Regs()); var c = (byte[])cfg.Clone(); var q = Script(tone); for (int i = 20; i < CFG - 1; i++) c[i] = 0;
+            c[20] = (byte)q.Length; Array.Copy(q, 0, c, 21, q.Length); c[126] = (byte)tone; Seal(c); Upload(cfg, c); cfg = c;
+            bool on = Ask(6)[0] != 0, kept = Ask(5)[0] != 0; Log.Add("Barwy: zestaw " + tone + (on ? "" : ", wyświetlacz nie ruszył") + (kept ? "" : ", nie zapamiętane") + ", rejestry " + Regs());
+        }
+        public int NextTone() { int n = Tone % Tones + 1; Job(() => { if (!Fast) return; Tint(n); shown = null; Again(); }); return n; }
 
         // ---------- ustawienia obrazu i tryb wgrywania ----------
 

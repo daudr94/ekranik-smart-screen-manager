@@ -255,7 +255,7 @@ namespace Auxel
                 }
                 catch (Exception e)
                 {
-                    bool wasFast = Fast; Log.Add("Połączenie: " + e.Message);
+                    bool wasFast = Fast; Log.Add("Połączenie" + (Own ? " nr " + meets : "") + ": " + e.Message.Trim());
                     Close(); State = LinkState.Searching; Detail = Own && !(e is System.IO.IOException && e.HResult != new System.IO.IOException().HResult) && ChipText.Length > 0 && !wasFast ? e.Message : L.T("Połączenie zerwane, łączę ponownie…"); nextTry = sw.ElapsedMilliseconds + 1500;
                 }
             }

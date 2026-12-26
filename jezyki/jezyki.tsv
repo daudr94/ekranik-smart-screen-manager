@@ -945,3 +945,6 @@ Zgaś lub zapal ekran	Turn the screen off or on	关闭或打开屏幕
 Włącz lub wyłącz przełączanie zestawu	Turn set switching on or off	开启或关闭套装自动切换
 Zestaw Auxela|*.auxelset	Auxel set|*.auxelset	Auxel 套装|*.auxelset
 Kopia Auxela|*.zip	Auxel backup|*.zip	Auxel 备份|*.zip
+Płynąca siatka w tle	Moving background grid	流动的背景网格
+Tak samo w całym zestawie	Apply to the whole set	应用到整个套装
+Siatka zajmuje dużo łącza. Bez jej ruchu widmo dźwięku jest płynniejsze.	The grid uses a lot of the connection. The audio spectrum is smoother without its motion.	网格占用大量传输带宽。关闭其动画后，音频频谱会更流畅。

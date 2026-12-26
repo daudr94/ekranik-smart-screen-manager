@@ -172,7 +172,7 @@ namespace Auxel
         }
         static Theme FalaMuzyka()
         {
-            var t = Wave("fala-muzyka", "Synthwave: muzyka", 206, false); var i = t.Items; var p = Families[3][0]; i.Add(new Element { Kind = Kind.Cover, X = 16, Y = 16, W = 176, H = 176, Radius = 20, Cut = true, Color = p[0], Color2 = "#2A1140", Move = 2, MoveMs = 4000, MoveSize = 30, MoveColor = p[1] });
+            var t = Wave("fala-muzyka", "Synthwave: muzyka", 206, false); var i = t.Items; i.First(x => x.Style == 4).Move = 0; /* widmo potrzebuje całego łącza */ var p = Families[3][0]; i.Add(new Element { Kind = Kind.Cover, X = 16, Y = 16, W = 176, H = 176, Radius = 20, Cut = true, Color = p[0], Color2 = "#2A1140", Move = 2, MoveMs = 4000, MoveSize = 30, MoveColor = p[1] });
             i.Add(With(V(208, 16, 256, 82, "music.title", SB, 32, SI), e => { e.Fx = 1; e.Color = p[0]; })); i.Add(V(208, 104, 256, 28, "music.artist", SB, 21, p[1])); i.Add(With(B(208, 146, 256, 14, "music.progress", p[1], "#402A4F70"), e => { e.Segments = 28; e.Grad = 1; e.Color3 = p[0]; e.Radius = 0; })); i.Add(V(208, 168, 180, 24, "music.time", SF, 17, SD)); i.Add(V(380, 164, 84, 30, "time", SB, 27, SI, 2));
             i.Add(With(Spec(16, 214, 448, 96, 36, 0, p[1], "#00000000"), e => { e.Grad = 3; e.Color3 = p[0]; e.MoveColor = p[2]; })); return t;
         }

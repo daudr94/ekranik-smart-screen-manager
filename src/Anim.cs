@@ -25,16 +25,15 @@ namespace Auxel
         void Tick() { Next(Motion.Frame); }
         static double Out(double p) { p = Math.Max(0, Math.Min(1, p)); return 1 - Math.Pow(1 - p, 3); }
 
-        class Flow { public double From, To, Now; public long At; }
+        class Flow { public double Now; public long At; }
         readonly Dictionary<string, Flow> flows = new Dictionary<string, Flow>(); readonly Dictionary<Element, int> ids = new Dictionary<Element, int>(); int lastIdent;
         string Key(Element e, string what) { int i; if (ids.Count > 400) { ids.Clear(); flows.Clear(); } if (!ids.TryGetValue(e, out i)) ids[e] = i = ++lastIdent; return i + what; }
-        /// Wartość płynąca do celu. Nowy cel w trakcie ruchu przejmuje bieżące położenie, więc nic nie skacze.
+        /// Wartość goniąca cel. Cel może uciekać w każdej klatce (np. postęp utworu), dlatego ruch nie ma początku ani końca, tylko zbliża się o część odległości.
         double Glide(Element e, string what, double target, int ms)
         {
             if (!Live || ms < 20 || double.IsNaN(target)) return target; string k = Key(e, what); Flow f; long now = Millis();
-            if (!flows.TryGetValue(k, out f)) flows[k] = f = new Flow { From = entering ? 0 : target, To = target, Now = target, At = now };
-            if (Math.Abs(f.To - target) > 1e-9) { f.From = f.Now; f.To = target; f.At = now; }
-            double p = (now - f.At) / (double)ms; if (p >= 1) return f.Now = f.To; Tick(); return f.Now = f.From + (f.To - f.From) * Out(p);
+            if (!flows.TryGetValue(k, out f) || double.IsNaN(f.Now)) flows[k] = f = new Flow { Now = entering ? 0 : target, At = now }; double dt = now - f.At; f.At = now;
+            f.Now += (target - f.Now) * (1 - Math.Exp(-Math.Min(dt, 100) * 5 / ms)); if (Math.Abs(target - f.Now) <= .003 * Math.Max(1, Math.Abs(target))) return f.Now = target; Tick(); return f.Now;
         }
 
         // ---------- wejście motywu ----------

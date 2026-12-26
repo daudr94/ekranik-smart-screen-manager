@@ -86,6 +86,13 @@ namespace Auxel
             Log.Add("Wczytano kopię, poprzednie pliki: " + old); return true;
         }
 
+        /// Przenosi ruch siatki z tego motywu na pozostałe motywy zestawu.
+        public void FloorInSet(Theme from)
+        {
+            Func<Element, bool> grid = x => x.Kind == Kind.Panel && x.Style == 4; int move = from.Items.Any(x => grid(x) && x.Move == 1) ? 1 : 0;
+            foreach (var t in InFolder(FolderOf(from))) { var l = t.Items.Where(x => grid(x) && x.Move != move && (x.Move == 1 || move == 1)).ToList(); if (t == from || l.Count == 0) continue; foreach (var x in l) x.Move = move; t.Touched = true; Store.Save(t); }
+        }
+
         /// Wczytuje kopię i uruchamia program od nowa. Otwarte okna nie mogą już zapisać starych ustawień.
         public bool Restore(string file) { if (!LoadBackup(file)) return false; Store.Frozen = true; if (win != null) win.Forget(); Relaunch(); return true; }
 

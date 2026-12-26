@@ -1,9 +1,9 @@
 {
-  "wersja": "3.0.0.0",
-  "plik": "Auxel-3.0.0.0.exe",
-  "sha256": "1aa8e1578c332f7b3442090a64b820e92e70aadeddc631cfa89dd031b0a467b0",
-  "rozmiar": 13067264,
-  "zmiany": "Duże wydanie. Animacje dla każdego elementu z własnymi ustawieniami, wejścia motywów, wskaźnik ze wskazówką, widmo dźwięku, przejścia kolorów i kolory z okładki. Cztery nowe zestawy: Szkło, Terminal, Synthwave i Zegary. Kopiowanie elementów, wyrównywanie, warunki widoczności. W Ustawieniach: jasność nocą, wygaszanie, skróty, własne odczyty, historia i kopia zapasowa.",
-  "zmiany_en": "Major release. Animations with their own settings for every element, theme entrances, a needle gauge, audio spectrum, gradients and album cover colours. Four new sets: Glass, Terminal, Synthwave and Gauges. Copying elements, alignment, visibility conditions. In Settings: night brightness, blanking, shortcuts, own readings, history and backup.",
-  "zmiany_zh": "重大更新：每个元素都有可自定义的动画，新增主题入场动画、指针仪表、音频频谱、渐变和封面取色。新增四个套装：玻璃、终端、合成波和仪表盘。支持复制元素、对齐和显示条件。设置中新增夜间亮度、熄屏、快捷键、自定义读数、历史记录和备份。"
+  "wersja": "3.0.1.0",
+  "plik": "Auxel-3.0.1.0.exe",
+  "sha256": "0d0cf50b8ee4a8276f7682258415f011a5e846d6da6a881f610b5a8cc4babeef",
+  "rozmiar": 13069312,
+  "zmiany": "Pasek i pierścień postępu utworu znowu idą równo z muzyką. W motywach Synthwave wyłączysz płynącą siatkę, w jednym motywie albo w całym zestawie. W Synthwave: muzyka siatka domyślnie stoi, więc widmo dźwięku jest płynniejsze.",
+  "zmiany_en": "The song progress bar and ring follow the music again. In Synthwave themes you can turn off the moving grid, in one theme or the whole set. In Synthwave: music the grid is still by default, so the audio spectrum is smoother.",
+  "zmiany_zh": "歌曲进度条和进度环重新与音乐同步。合成波主题可关闭流动网格，可用于单个主题或整个套装。“合成波：音乐”中的网格默认静止，音频频谱更流畅。"
 }

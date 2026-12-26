@@ -14,7 +14,7 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Auxel")]
 [assembly: AssemblyCompany("Auxel")]
 [assembly: AssemblyDescription("App for the Turing Smart Screen 3.5\"")]
-[assembly: AssemblyVersion("3.0.0.0")]
+[assembly: AssemblyVersion("3.0.1.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2", FrameworkDisplayName = ".NET Framework 4.7.2")]
 
 namespace Auxel
@@ -985,6 +985,12 @@ namespace Auxel
             if (T.BackImage != "") { SlideRow(L.T("Przyciemnienie"), 0, 90, T.Dim, "%", v => T.Dim = v); Row(U(32), new Btn(L.T("Usuń obraz tła"), () => { Set(null, () => T.BackImage = ""); BuildProps(); })); }
             if (Renderer.IsAnimated(T.BackImage)) Note(L.T("Pełnoekranowa animacja odświeża się wolno, bo ekran ma powolne łącze. Mniejszy GIF jako element będzie płynniejszy."));
             Row(U(30), new Toggle(L.T("Tło z kolorów okładki"), T.CoverBack, v => Set(null, () => T.CoverBack = v)));
+            var floor = T.Items.Where(x => x.Kind == Kind.Panel && x.Style == 4).ToList();
+            if (floor.Count > 0)
+            {
+                Row(U(30), new Toggle(L.T("Płynąca siatka w tle"), floor.Any(x => x.Move == 1), v => Set(null, () => { foreach (var x in floor) x.Move = v ? 1 : 0; }))); string home = App.FolderOf(T);
+                if (!string.IsNullOrEmpty(home) && home != App.GreetFolder) { Row(U(32), new Btn(L.T("Tak samo w całym zestawie"), () => app.FloorInSet(T))); Note(L.T("Siatka zajmuje dużo łącza. Bez jej ruchu widmo dźwięku jest płynniejsze.")); }
+            }
             Section("enter", L.T("Wejście motywu"), T.Enter > 0, () =>
             {
                 Pick(null, Ways, T.Enter, v => { T.Enter = v; });

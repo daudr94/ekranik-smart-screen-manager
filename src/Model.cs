@@ -89,6 +89,7 @@ namespace Auxel
         public List<string> Recent = new List<string>(); // ostatnio wybrane kolory
         public bool FillOn = true, FillBlack, FillWhite, PureBlack = true; // szybkie zamalowywanie ekranu, potwierdzone przez użytkownika
         public double CmdMs; public int LinkChunk, LinkBaud; public bool LinkRts = true; // wynik testu łącza
+        public string ChipOwn = "", ChipFactory = ""; // ekran, który odpowiedział jak nasz program, i ekran z programem fabrycznym
         public List<string> AlertRules = new List<string>(); // powiadomienia wskazane ręcznie
         public bool AutoUpdate = true; public string SkipVersion = "";
         public bool CpuTemp; // włączona temperatura procesora = start jako administrator

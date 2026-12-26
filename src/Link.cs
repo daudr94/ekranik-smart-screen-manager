@@ -72,7 +72,7 @@ namespace Auxel
 
         public ScreenLink(DataView d, Theme t, Settings s)
         {
-            data = d; theme = t.Copy(); bright = s.Brightness; flip = s.Flip; portCfg = s.Port; themeNew = true;
+            OwnId = s.ChipOwn ?? ""; FactoryId = s.ChipFactory ?? ""; data = d; theme = t.Copy(); bright = s.Brightness; flip = s.Flip; portCfg = s.Port; themeNew = true;
             thread = new Thread(Loop) { IsBackground = true, Name = "ekran", Priority = ThreadPriority.BelowNormal };
         }
         public void Start() { thread.Start(); }
@@ -109,7 +109,7 @@ namespace Auxel
         [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)] static extern int CM_Locate_DevNodeW(out uint node, string id, int flags);
         /// System pamięta porty odłączonych ekranów, a taki numer mógł już dostać inny sprzęt. Pytamy więc, czy to urządzenie jest teraz podłączone.
         static bool Present(string id) { try { uint n; return CM_Locate_DevNodeW(out n, id, 0) == 0; } catch { return true; } }
-        static string found = ""; static string place = ""; // gniazdo i hub, do dziennika
+        static string found = "", foundId = ""; public static string Serial = ""; string seenId = ""; static string place = ""; // gniazdo i hub, do dziennika
         public static string FindPort(out bool other)
         {
             other = false;
@@ -134,7 +134,7 @@ namespace Auxel
                                     if (!Present("USB\\" + dev + "\\" + inst)) continue;
                                     if (inst == "2017-2-25") { other = true; continue; } // XuanFang: inny protokół
                                     using (var ik = dk.OpenSubKey(inst)) place = (ik == null ? null : ik.GetValue("LocationInformation") as string) ?? "";
-                                    using (var ik = dk.OpenSubKey(inst)) { var hw = ik == null ? null : ik.GetValue("HardwareID") as string[]; var m = System.Text.RegularExpressions.Regex.Match(string.Join(" ", hw ?? new string[0]), "REV_([0-9A-Fa-f]{4})"); found = m.Success ? m.Groups[1].Value.ToUpperInvariant() : ""; }
+                                    using (var ik = dk.OpenSubKey(inst)) { var hw = ik == null ? null : ik.GetValue("HardwareID") as string[]; var m = System.Text.RegularExpressions.Regex.Match(string.Join(" ", hw ?? new string[0]), "REV_([0-9A-Fa-f]{4})"); found = m.Success ? m.Groups[1].Value.ToUpperInvariant() : ""; Serial = inst; foundId = inst + " " + (hw == null || hw.Length == 0 ? "" : hw[0]); }
                                     return n;
                                 }
                             }
@@ -368,7 +368,7 @@ namespace Auxel
                 Detail = L.T("Port ") + name + L.T(" zajmuje inny program. Zamknij program Turing Smart Screen (także przy zegarze)."); return false;
             }
             catch (Exception e) { p.Dispose(); baud = 115200; rts = true; chunk = 3840; State = LinkState.Error; Detail = L.T("Nie mogę otworzyć ") + name + ": " + e.Message; return false; }
-            port = p; Detail = name; hush = 0; rev = sim != null ? Environment.GetEnvironmentVariable("AUXEL_FW") ?? "" : cfg == "auto" ? found : SameAs(name); Log.Add("Otwarto port " + name + (cfg == "auto" && place != "" ? ", gniazdo " + place : ""));
+            port = p; Detail = name; hush = 0; rev = sim != null ? Environment.GetEnvironmentVariable("AUXEL_FW") ?? "" : cfg == "auto" ? found : SameAs(name); seenId = sim != null ? rev : rev == "" && cfg != "auto" && FindPort(out _) != name ? "" : foundId; Log.Add("Otwarto port " + name + (cfg == "auto" && place != "" ? ", gniazdo " + place : ""));
             return true;
         }
 

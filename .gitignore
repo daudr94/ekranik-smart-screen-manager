@@ -1,1 +1,4 @@
 /Ekranik.exe
+firmware/emu
+firmware/fw.*
+!firmware/fw.c

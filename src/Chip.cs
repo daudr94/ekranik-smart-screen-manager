@@ -8,7 +8,7 @@ namespace Auxel
     /// Obsługa własnego programu w ekranie (folder fw). Fabryczny program przedstawia się inaczej i nigdy nie dostaje tych poleceń.
     public partial class ScreenLink
     {
-        const byte PACKED = 200, AUX = 211; const int CFG = 128;
+        const byte PACKED = 200, AUX = 211, HELLO = 69; const int CFG = 128;
         /// Fast: w ekranie jest program Auxel i wyświetlacz działa.
         public volatile bool Fast, Own; public volatile string ChipText = "";
         byte[] cfg; readonly byte[] swap = new byte[256]; string rev = ""; volatile Action chipJob; bool searched;
@@ -17,14 +17,21 @@ namespace Auxel
         int ReadSome(byte[] b, int off, int n) 
         {
             if (sim == null) return port.Read(b, off, n);
-            if (simIn == null) simIn = new System.IO.FileStream(Detail, System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.ReadWrite, 1); return simIn.Read(b, off, n);
+// tylko symulator: port udaje plik, więc czyta go osobny wątek
+            var lim = System.Diagnostics.Stopwatch.StartNew(); while (lim.ElapsedMilliseconds < askMs) { lock (simBox) if (simBox.Count > 0) { int k = 0; while (k < n && simBox.Count > 0) b[off + k++] = simBox.Dequeue(); return k; } Thread.Sleep(2); }
+            throw new TimeoutException();
         }
         /// Odpowiedź ma nagłówek 'A','X',numer,długość.
-        int askMs = 2500; bool probed, mine; int meets;
+        readonly Queue<byte> simBox = new Queue<byte>(); int askMs = 2500; bool probed, mine; int misses; public string OwnId = "", FactoryId = ""; public Action IdSaved; public volatile int ChipVer; int meets;
         byte[] Ask(int sub, int a = 0, int b = 0, int c = 0)
         {
             if (port != null && sim == null) { port.DiscardInBuffer(); port.ReadTimeout = askMs; }
-            Aux(sub, a, b, c); var r = new byte[20]; int have = 0, need = 4;
+            if (sim != null)
+            {
+                if (simIn == null) { var st = simIn = new System.IO.FileStream(Detail, System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.ReadWrite, 1); new Thread(() => { var one = new byte[1]; try { while (st.Read(one, 0, 1) > 0) lock (simBox) simBox.Enqueue(one[0]); } catch { } }) { IsBackground = true }.Start(); }
+                lock (simBox) simBox.Clear();
+            }
+            if (sub == HELLO) Write(new[] { HELLO, HELLO, HELLO, HELLO, HELLO, HELLO }, 0, 6); else Aux(sub, a, b, c); var r = new byte[20]; int have = 0, need = 4;
             while (have < need) { int k = ReadSome(r, have, need - have); if (k <= 0) throw new TimeoutException(L.T("Ekran nie odpowiada.")); have += k; if (have == 4) { if (r[0] != 'A' || r[1] != 'X' || r[2] != sub || r[3] > 16) throw new System.IO.IOException(L.T("Ekran nie odpowiada.")); need = 4 + r[3]; } }
             return r.Skip(4).Take(need - 4).ToArray();
         }
@@ -32,22 +39,29 @@ namespace Auxel
         /// Po otwarciu portu: czy w ekranie jest nasz program i czy zna już swój wyświetlacz.
         void Meet()
         {
-            Fast = Own = false; bool asked = force; force = false;
-            // Windows potrafi pamiętać opis sprzed wymiany programu, więc raz na uruchomienie pytamy sam ekran. Fabryczny nie zna pytania i milczy.
-            if (rev != "A001" && (asked || mine || !probed) && (sim == null || rev == "OLD"))
+            Fast = Own = false; bool asked = force; force = false; bool ours = rev == "A001" || rev == "9001", known = seenId != "" && seenId == OwnId;
+            // Opis w Windows bywa nieaktualny, więc nowy ekran pytamy raz. Najpierw o powitanie: na nie fabryczny program milczy i nic mu się nie dzieje.
+            // Nasze polecenie idzie tylko na wyraźne życzenie albo do ekranu, który już kiedyś odpowiedział lub przedstawia się nietypowo (programy 1 i 2).
+            if (!ours && (asked || mine || known || !probed && (seenId == "" || seenId != FactoryId)) && (sim == null || rev == "OLD" || rev == "FAB"))
             {
-                string was = rev; probed = true; mine = false; askMs = 500;
-                for (int i = 0; i < 2 && !mine && !stop; i++) { Thread.Sleep(320); try { Ask(1); mine = true; rev = "A001"; } catch (TimeoutException) { } catch (System.IO.IOException e) { Log.Add("Pytanie o program ekranu: " + e.Message); if (port == null || sim == null && !port.IsOpen) break; } } // cisza kończy urwane polecenie
-                askMs = 2500; Log.Add("Opis w Windows: REV_" + was + ", ekran " + (mine ? "odpowiada jak Auxel" : "nie odpowiada na pytanie"));
+                probed = true; bool sure = mine || known; mine = false; askMs = 700; bool odd = rev.Length != 4 && rev != "FAB";
+                for (int i = 0; i < 4 && !mine && !stop; i++)
+                {
+                    bool hi = i % 2 == (sure ? 1 : 0); if (!hi && !asked && !sure && !odd) continue; Thread.Sleep(320); // cisza kończy urwane polecenie
+                    try { if (hi) Ask(HELLO); else Ask(1); mine = true; } catch (TimeoutException) { } catch (System.IO.IOException) { if (port == null || sim == null && !port.IsOpen) throw; }
+                }
+                askMs = 2500; ours = mine; Log.Add("Ekran " + seenId + ": " + (mine ? "odpowiada jak Auxel" : "nie odpowiada jak Auxel, więc jest traktowany jak fabryczny"));
+                if (!mine && known && !asked && misses++ < 3) throw new System.IO.IOException(L.T("Ekran nie odpowiada.")); // ten ekran miał już nasz program, więc próbujemy jeszcze raz
             }
-            if (rev != "A001") { ChipText = L.T("Program ekranu: fabryczny."); return; }
-            Own = true; var v = Ask(1); if (v.Length < 2) throw new System.IO.IOException(L.T("Ekran nie odpowiada."));
+            if (seenId != "") { string o = ours ? seenId : OwnId == seenId ? "" : OwnId, f = ours ? (FactoryId == seenId ? "" : FactoryId) : probed ? seenId : FactoryId; if (o != OwnId || f != FactoryId) { OwnId = o; FactoryId = f; if (IdSaved != null) IdSaved(); } }
+            if (!ours) { ChipText = L.T("Program ekranu: fabryczny."); return; }
+            Own = true; var v = Ask(1); if (v.Length < 2) throw new System.IO.IOException(L.T("Ekran nie odpowiada.")); ChipVer = v[0]; misses = 0;
             Log.Add("Program ekranu: Auxel " + v[0] + (v[1] != 0 ? "" : ", wyświetlacz jeszcze nieznany") + (v.Length < 6 ? "" : ", powód startu: " + new[] { "polecenie", "zasilanie", "strażnik", "nóżka RST" }[v[5] >> 4 & 3]) + ", połączenie nr " + ++meets);
             cfg = new byte[CFG]; for (int i = 0; i < CFG; i += 16) Array.Copy(Ask(9, i), 0, cfg, i, 16);
             if (v[1] == 0 && !searched) { searched = true; Learn(); v = Ask(1); }
             Fast = v[1] != 0; ChipText = L.T("Program ekranu: Auxel ") + v[0] + (Fast ? "." : L.T(", nie rozpoznał wyświetlacza."));
             if (!Fast) throw new System.IO.IOException(L.T("Ekran ma program Auxel, ale nie rozpoznał wyświetlacza. Otwórz Ustawienia i wybierz „Rozpoznaj wyświetlacz”."));
-            Swap(); if (cfg[126] == 0 && Kind(Ask(8, 0xD3, 4)) == "ILI9488") Tint(1); Rate = Math.Max(Rate, 900000); RectMs = .4;
+            Swap(); if (cfg[126] == 0 && Kind(Ask(8, 0xD3, 4)) == "ILI9488") Tint(2); Rate = Math.Max(Rate, 900000); RectMs = .4;
         }
         void Swap() { for (int v = 0; v < 256; v++) { int r = 0; for (int b = 0; b < 8; b++) if ((v >> b & 1) != 0) r |= 1 << cfg[7 + b]; swap[v] = (byte)r; } }
 
@@ -151,6 +165,8 @@ namespace Auxel
         public void Service() { Job(() => { if (!Own) return; Log.Add("Ekran przechodzi w tryb wgrywania"); try { Aux(7, 'B', 'O', 'O'); } catch { } hush = Environment.TickCount + 60000; Close(); State = LinkState.Searching; Detail = ChipText = L.T("Ekran czeka na nowy program. Aby wrócić, odłącz go i podłącz."); }); }
         int hush; volatile bool force;
         /// Gdyby Windows pokazywał stary opis urządzenia. Fabryczny program nie zna tego pytania i je pomija.
+        /// Fabryczny z pamięci mógł właśnie dostać nasz program, więc przy następnym połączeniu pytamy od nowa.
+        public void Forget() { FactoryId = ""; probed = false; if (IdSaved != null) IdSaved(); }
         public void Check() { force = true; searched = false; Job(() => { drop = true; }); }
 
         // ---------- kompresja ----------

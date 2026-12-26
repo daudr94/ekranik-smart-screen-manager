@@ -14,7 +14,7 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Auxel")]
 [assembly: AssemblyCompany("Auxel")]
 [assembly: AssemblyDescription("App for the Turing Smart Screen 3.5\"")]
-[assembly: AssemblyVersion("2.1.3.0")]
+[assembly: AssemblyVersion("2.2.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2", FrameworkDisplayName = ".NET Framework 4.7.2")]
 
 namespace Auxel
@@ -147,6 +147,7 @@ namespace Auxel
             var h = ui.Handle; away.Tick += (s, e) => Away();
             Cfg = Store.LoadSettings(); Themes = Store.LoadThemes(); Current = Themes.FirstOrDefault(t => t.Id == Cfg.ThemeId) ?? Themes[0];
             Alerts.Rules = Cfg.AlertRules.ToList(); Sets = Store.LoadSets(); Adopt(); Data = new LiveData(Cfg); Eyes = new Watch(Data); Needs(); View = Environment.GetEnvironmentVariable("AUXEL_DEMO") != null ? (DataView)Auxel.MainForm.Demo : Data; Link = new ScreenLink(View, Current, Cfg); SetFill(); Link.Tune(Cfg.LinkChunk, Cfg.LinkBaud, Cfg.LinkRts, Cfg.CmdMs);
+            Link.IdSaved = () => { Cfg.ChipOwn = Link.OwnId; Cfg.ChipFactory = Link.FactoryId; Store.Save(Cfg); };
             Link.TestSaved = (c, b, r, ms) => { Cfg.CmdMs = ms; Cfg.LinkChunk = c; Cfg.LinkBaud = b; Cfg.LinkRts = r; Store.Save(Cfg); };
             tray = new NotifyIcon { Icon = AppIcon(), Text = "Auxel", Visible = true };
             tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) Open(); };
@@ -1162,14 +1163,11 @@ namespace Auxel
             var res = new Lbl(app.Link.TestText ?? L.T("Ekran przyjmuje teraz około ") + (int)(app.Link.Rate / 1024) + L.T(" KB/s."), 14) { Wrap = true };
             Put(new Btn(L.T("Zmierz i przyspiesz łącze"), () => { app.Link.Test(); }), U(32)); y += U(36); Put(res, U(38)); y += U(42);
             var tm = new System.Windows.Forms.Timer { Interval = 300 }; tm.Tick += (s, e) => { if (res.IsDisposed) { tm.Dispose(); return; } var x = app.Link.TestText; if (x != null && x != res.Text) res.Text = x; }; tm.Start(); FormClosed += (s, e) => tm.Dispose();
-            if (!app.Link.Own) { Put(new Btn(L.T("Sprawdź program w ekranie"), () => app.Link.Check()) { Quiet = true }, U(32)); y += U(36); }
+            Note(app.Link.ChipText == "" ? L.T("Program ekranu: jeszcze nieznany, bo ekran nie jest połączony.") : app.Link.ChipText + (app.Link.Own && app.Link.ChipVer < ChipForm.Newest ? L.T(" Jest nowszy: ") + ChipForm.Newest + "." : ""));
+            Put(new Btn(L.T("Własny program ekranu…"), () => { using (var f2 = new ChipForm(app)) f2.ShowDialog(this); Rebuild(); }) { Primary = app.Link.Own && app.Link.ChipVer < ChipForm.Newest }, U(32), 0, U(204));
+            Put(app.Link.Own ? new Btn(L.T("Rozpoznaj wyświetlacz"), () => app.Link.Relearn()) : new Btn(L.T("Sprawdź program"), () => app.Link.Check()), U(32), U(212), U(204)); y += U(38);
             if (app.Link.Own)
             {
-                Note(app.Link.ChipText);
-                Put(new Btn(L.T("Rozpoznaj wyświetlacz"), () => app.Link.Relearn()), U(32), 0, U(204)); Put(new Btn(L.T("Nowy program ekranu…"), () =>
-                {
-                    if (MessageBox.Show(this, L.T("Ekran zniknie z systemu i będzie czekał na nowy program. Aby wrócić do obecnego, odłącz go i podłącz.\n\nPrzejść w tryb wgrywania?"), "Auxel", MessageBoxButtons.YesNo) == DialogResult.Yes) app.Link.Service();
-                }), U(32), U(212), U(204)); y += U(38);
                 if (app.Link.Fast)
                 {
                     if (app.Link.Tone > 0)

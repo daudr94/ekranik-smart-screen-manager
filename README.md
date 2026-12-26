@@ -12,6 +12,8 @@ The built-in Neon template: six themes that switch by game, message, music, time
 
 **Install:** download `Auxel-….exe` from the [aktualizacja](aktualizacja) folder (`Ekranik-….exe` is only a bridge from older versions), close the vendor's app, and run the file. Windows may warn about an unknown publisher because the app has no paid signature. Later versions are found by the app, which asks before installing them.
 
+**Optional: faster screen firmware.** Auxel works with the factory firmware. For boards with the CH552T chip there is also our own firmware, which changes themes in a fraction of a second. It permanently replaces the factory one and you install it at your own risk: [read the guide first](firmware/README.md).
+
 Translations are in [jezyki/jezyki.tsv](jezyki/jezyki.tsv).
 
 ---
@@ -35,6 +37,10 @@ Program na Windows 11 do ekranu Turing Smart Screen 3,5" (USB). Pokazuje obcią�
 3. Uruchom pobrany plik. Windows może ostrzec przed nieznanym wydawcą, bo program nie ma płatnego podpisu cyfrowego.
 
 Kolejne wersje program znajduje sam i pyta, czy je zainstalować. Szczegóły są w pliku [CZYTAJ.txt](CZYTAJ.txt).
+
+## Własny program ekranu (nieobowiązkowy)
+
+Auxel działa z fabrycznym programem ekranu. Dla płytek z układem CH552T jest też nasz program, który zmienia motywy w ułamku sekundy. Zastępuje fabryczny na stałe i wgrywasz go na własne ryzyko: [najpierw przeczytaj instrukcję](firmware/README.pl.md).
 
 ## Budowanie
 

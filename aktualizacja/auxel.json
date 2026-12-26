@@ -1,9 +1,9 @@
 {
-  "wersja": "2.1.3.0",
-  "plik": "Auxel-2.1.3.0.exe",
-  "sha256": "e46455c1914ec0447f6188a2790781df9df061d24d1428bce8c9d42e37f9785e",
-  "rozmiar": 12817920,
-  "zmiany": "Poprawka barw na ekranie z programem Auxel i wybór jednego z pięciu zestawów w Ustawieniach.",
-  "zmiany_en": "Colour fix for screens running the Auxel firmware, with five colour sets to choose from in Settings.",
-  "zmiany_zh": "修复运行 Auxel 固件的屏幕颜色，可在设置中选择五种颜色方案。"
+  "wersja": "2.2.0.0",
+  "plik": "Auxel-2.2.0.0.exe",
+  "sha256": "2a4c95f91ba57fdb68f0f591ea953bc89dbb8146bd06d6e9eeda4eb67249fb21",
+  "rozmiar": 12847616,
+  "zmiany": "Pewniejsze rozpoznawanie programu w ekranie i nowe okno: Ustawienia > Własny program ekranu, z plikiem, instrukcją i ostrzeżeniami.",
+  "zmiany_en": "More reliable detection of the screen firmware and a new window: Settings > Custom screen firmware, with the file, a guide and warnings.",
+  "zmiany_zh": "更可靠地识别屏幕固件，并新增窗口：设置 > 自定义屏幕固件，包含固件文件、说明和风险提示。"
 }

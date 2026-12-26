@@ -552,3 +552,39 @@ Zamiana czerwonego z niebieskim	Swap red and blue	交换红色和蓝色
 Odbicie lustrzane	Mirror image	镜像
 Sprawdź program w ekranie	Check the screen firmware	检查屏幕固件
 Barwy: zestaw 	Colour set 	颜色方案 
+Własny program ekranu	Custom screen firmware	自定义屏幕固件
+Ekran nie jest połączony	The screen is not connected	屏幕未连接
+To nieobowiązkowe. Auxel w pełni obsługuje fabryczny program. Nasz przyjmuje skompresowany obraz, więc zmiana motywu trwa ułamek sekundy zamiast około dwóch sekund.	This is optional. Auxel fully supports the factory firmware. Ours accepts compressed images, so changing a theme takes a fraction of a second instead of about two seconds.	此操作并非必需，Auxel 完全支持原厂固件。我们的固件可接收压缩图像，切换主题只需零点几秒，而不是约两秒。
+Robisz to na własne ryzyko	You do this at your own risk	风险由您自行承担
+Fabryczny program znika na zawsze. Nie da się go wcześniej skopiować z układu, a my nie mamy pliku, z którego można by go przywrócić.	The factory firmware is gone for good. It cannot be copied from the chip beforehand, and we have no file to restore it from.	原厂固件将永久消失。事先无法从芯片中备份，我们也没有可用于恢复的文件。
+Zły układ, inna płytka albo przerwane wgrywanie mogą zostawić ekran niedziałający. Możesz też stracić gwarancję, a program producenta może przestać działać z ekranem. Autorzy Auxela nie odpowiadają za uszkodzenia.	A wrong chip, a different board or an interrupted update can leave the screen dead. You may also lose your warranty, and the vendor's app may stop working with the screen. The authors of Auxel are not liable for any damage.	芯片不符、电路板不同或刷写中断都可能导致屏幕无法使用。您还可能失去保修，厂商软件也可能无法再使用该屏幕。Auxel 作者对任何损坏概不负责。
+Czy Twój ekran pasuje	Does your screen match	您的屏幕是否适用
+Ekran przedstawia się jako 	Your screen identifies itself as 	您的屏幕标识为 
+, tak samo jak ten, na którym to sprawdziliśmy. 	, the same as the one we tested. 	，与我们测试过的屏幕相同。
+, inaczej niż ten, na którym to sprawdziliśmy. 	, unlike the one we tested. 	，与我们测试过的屏幕不同。
+To za mało, żeby mieć pewność, bo pod tą samą nazwą sprzedawane są różne płytki. Otwórz obudowę i porównaj z naszym zdjęciem:	That is not enough to be sure, because different boards are sold under the same name. Open the case and compare it with our photo:	仅凭这一点无法确定，因为同一名称下销售的电路板并不相同。请打开外壳，与我们的照片对比：
+• napis na największym układzie U1 to CH552T,\n• na płytce jest napis Turing Smart Screen i dwa gniazda USB-C,\n• rozkład elementów jest taki sam.	• the largest chip, U1, is marked CH552T,\n• the board says Turing Smart Screen and has two USB-C sockets,\n• the parts are laid out the same way.	• 最大的芯片 U1 上印有 CH552T，\n• 电路板上印有 Turing Smart Screen，并有两个 USB-C 接口，\n• 元件布局相同。
+Inny układ, na przykład CH552G, CH551, CH554 albo inna firma: nie wgrywaj. Sprawdziliśmy to na jednej płytce, z wyświetlaczem ILI9488.	A different chip, for example CH552G, CH551, CH554 or another brand: do not flash it. We have tested one board, with an ILI9488 display.	如果是其他芯片，例如 CH552G、CH551、CH554 或其他品牌，请勿刷写。我们只测试过一块使用 ILI9488 显示屏的电路板。
+Możesz wgrać nowszy program, numer 	You can install newer firmware, version 	可以安装更新的固件，版本 
+. Obudowy nie trzeba otwierać. Ustawienia wyświetlacza Auxel rozpozna potem od nowa.	. There is no need to open the case. Auxel will then detect the display settings again.	。无需打开外壳。之后 Auxel 会重新识别显示屏设置。
+To najnowsza wersja. Nic nie musisz robić.	This is the newest version. There is nothing to do.	已是最新版本，无需任何操作。
+Jak wgrać	How to install	如何安装
+W WCHISPStudio wybierz CH55x, CH552, USB. Jako Object File1 wskaż zapisany plik i zostaw Download Cfg Pin na P3.6. Zaznacz Automatic Download When Device Connect.	In WCHISPStudio choose CH55x, CH552, USB. Set Object File1 to the saved file and leave Download Cfg Pin at P3.6. Tick Automatic Download When Device Connect.	在 WCHISPStudio 中选择 CH55x、CH552、USB。将 Object File1 设为保存的文件，Download Cfg Pin 保持 P3.6，并勾选 Automatic Download When Device Connect。
+Zapisz plik programu.	Save the firmware file.	保存固件文件。
+Kliknij niżej „Przejdź w tryb wgrywania” i poczekaj na Succeed.	Click “Enter update mode” below and wait for Succeed.	点击下方的“进入刷写模式”，等待出现 Succeed。
+Odznacz automatyczne wgrywanie, odłącz ekran i podłącz go ponownie.	Untick automatic download, unplug the screen and plug it back in.	取消勾选自动下载，拔下屏幕后重新插上。
+Przeczytaj całą instrukcję ze zdjęciem płytki. Za pierwszym razem trzeba otworzyć obudowę i na sekundę dotknąć przewodem dwóch miejsc.	Read the whole guide with the board photo. The first time, you have to open the case and touch two points with a wire for a second.	请阅读附有电路板照片的完整说明。首次刷写需要打开外壳，并用导线短暂接触两个点约一秒。
+Zainstaluj WCHISPStudio, darmowe narzędzie producenta układu, i zapisz plik programu.	Install WCHISPStudio, the chip maker's free tool, and save the firmware file.	安装芯片厂商的免费工具 WCHISPStudio，并保存固件文件。
+Zamknij Auxel, wprowadź ekran w tryb wgrywania według instrukcji i poczekaj na Succeed.	Close Auxel, put the screen in update mode as the guide shows and wait for Succeed.	关闭 Auxel，按说明让屏幕进入刷写模式，等待出现 Succeed。
+Odłącz ekran, złóż go, podłącz i uruchom Auxel. Sam rozpozna program i wyświetlacz.	Unplug the screen, put it back together, plug it in and start Auxel. It detects the firmware and the display by itself.	拔下屏幕，装好外壳，重新插上并启动 Auxel。它会自动识别固件和显示屏。
+Instrukcja ze zdjęciem	Guide with photo	图文说明
+Pobierz WCHISPStudio	Get WCHISPStudio	下载 WCHISPStudio
+Zapisz plik programu…	Save the firmware file…	保存固件文件…
+Sprawdziłem płytkę i robię to na własne ryzyko	I checked the board and do this at my own risk	我已检查电路板，并自行承担风险
+Przejdź w tryb wgrywania	Enter update mode	进入刷写模式
+Zamknij	Close	关闭
+Nie udało się zapisać pliku: 	The file could not be saved: 	无法保存文件：
+Program ekranu: jeszcze nieznany, bo ekran nie jest połączony.	Screen firmware: not known yet, because the screen is not connected.	屏幕固件：尚不清楚，因为屏幕未连接。
+ Jest nowszy: 	 A newer one is available: 	 有新版本：
+Własny program ekranu…	Custom screen firmware…	自定义屏幕固件…
+Sprawdź program	Check firmware	检查固件

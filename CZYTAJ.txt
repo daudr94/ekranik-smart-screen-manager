@@ -50,6 +50,11 @@ AKTUALIZACJE
 Auxel sam sprawdza nowe wersje na GitHubie (github.com/daudr94/auxel-smart-screen) i pyta, czy je zainstalować.
 Możesz to wyłączyć albo sprawdzić od razu w Ustawieniach. Motywy i ustawienia zostają.
 
+WŁASNY PROGRAM EKRANU (NIEOBOWIĄZKOWY)
+Auxel działa z fabrycznym programem ekranu. Nasz jest szybszy, ale zastępuje fabryczny na stałe
+i pasuje tylko do płytek z układem CH552T. Wgrywasz go na własne ryzyko.
+Szczegóły: Ustawienia > Własny program ekranu.
+
 GDY COŚ NIE DZIAŁA
 - Okno się nie pokazuje: wejdź do folderu %APPDATA%\Auxel i prześlij plik dziennik.txt.
 - "Port zajmuje inny program": nadal działa program producenta.

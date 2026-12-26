@@ -1,0 +1,66 @@
+# Własny program ekranu
+
+[English](README.md) · [中文](README.zh.md)
+
+**To nieobowiązkowe.** Auxel w pełni obsługuje fabryczny program. Nasz przyjmuje skompresowany obraz, więc zmiana motywu trwa ułamek sekundy zamiast około dwóch sekund.
+
+## Robisz to na własne ryzyko
+
+- **Fabryczny program znika na zawsze.** Nie da się go wcześniej skopiować z układu, a my nie mamy pliku, z którego można by go przywrócić.
+- Zły układ, inna płytka albo pomyłka z przewodem mogą uszkodzić ekran lub port USB.
+- Możesz stracić gwarancję, a program producenta może przestać działać z ekranem.
+- Autorzy Auxela nie odpowiadają za uszkodzenia. Kod jest udostępniony bez gwarancji (GPL-3.0).
+
+## Czy Twój ekran pasuje
+
+Sprawdziliśmy to na **jednej** płytce: Turing Smart Screen 3,5", numer seryjny `USB35INCHIPSV2`, układ **CH552T**, sterownik wyświetlacza **ILI9488**.
+
+Ten sam produkt jest sprzedawany z różnymi płytkami, a nazwa widoczna w Windows ich nie odróżnia. Otwórz obudowę i porównaj ze zdjęciem niżej:
+
+- na największym układzie U1 jest napis `CH552T`,
+- na płytce jest napis „Turing Smart Screen” i dwa gniazda USB-C,
+- elementy leżą tak samo, a R4 jest na lewo od U1.
+
+**Jeśli coś się różni, nie wgrywaj.** Dotyczy to też układów CH552G, CH551 i CH554, innych marek, ekranów XuanFang, UsbPCMonitor i Kipye oraz innych rozmiarów. Na innej płytce rysunek z przewodem może wskazywać złe miejsce.
+
+Auxel rozpoznaje też sterownik ST7796, ale to sprawdziliśmy tylko w symulatorze.
+
+## Pierwsze wgranie
+
+Potrzebujesz [WCHISPStudio](https://www.wch.cn/downloads/WCHISPTool_Setup_exe.html), czyli darmowego narzędzia producenta układu dla Windows, dwóch kabli USB-C do danych (jeden z wtyczką USB-A) i krótkiego, cienkiego przewodu.
+
+1. W Auxelu otwórz **Ustawienia → Własny program ekranu…** i zapisz plik programu. To ten sam plik co [auxel-ekran.hex](auxel-ekran.hex).
+2. W WCHISPStudio wybierz **E8051 USB MCUs** i ustaw:
+
+| Opcja | Wartość |
+|---|---|
+| Chip Serie / Chip Model | CH55x / CH552 |
+| Dnld Port | USB |
+| Object File1 | zapisany plik, zaznaczony |
+| DataFlash File i pozostałe pliki | niezaznaczone |
+| **Download Cfg Pin** | **P3.6. Nie zmieniaj, bo możesz stracić to wejście w tryb wgrywania** |
+| Run The Target Program After Download, Clear DataFlash | zaznaczone |
+| Cała reszta | bez zmian |
+
+3. Zamknij Auxel i program producenta. Odłącz ekran, otwórz obudowę i **wypnij taśmę wyświetlacza**.
+4. Zaznacz **Automatic Download When Device Connect**. Układ czeka tylko kilka sekund, więc narzędzie musi być gotowe wcześniej.
+5. Połącz wszystko jak na rysunku. Trzymaj przewód na prawym końcu R4 i na jednym z dwóch **środkowych** styków luźnej wtyczki, a potem podłącz zwykły kabel do komputera. Po około sekundzie zabierz przewód.
+
+![Gdzie dotknąć](boot-pl.jpg)
+
+6. Poczekaj na **Succeed!**. Jeśli nic się nie dzieje, odłącz kabel i spróbuj z drugim środkowym stykiem. Skrajnych styków nie dotykaj nigdy.
+7. Odznacz automatyczne wgrywanie, odłącz **oba** kable, wepnij taśmę i podłącz ekran.
+8. Uruchom Auxel. Sam rozpozna program i wyświetlacz. Jeśli ekran zostaje czarny, w Ustawieniach kliknij **Sprawdź program**, a potem **Rozpoznaj wyświetlacz**.
+9. Jeśli kolory są złe, wypróbuj w Ustawieniach inne zestawy barw. Obudowę złóż, gdy wszystko działa.
+
+## Kolejne wersje
+
+Obudowy nie trzeba otwierać. Zapisz plik, przygotuj WCHISPStudio z automatycznym wgrywaniem i kliknij w Auxelu **Przejdź w tryb wgrywania**. Czerwony komunikat „configuration bits cannot be modified” jest wtedy normalny.
+
+Gdyby program kiedyś nie wstał, sposób z przewodem nadal działa.
+
+## Dla programistów
+
+`fw.c` to program, `gen.py` tworzy jego najszybsze pętle, a `build-firmware.sh` buduje całość w SDCC. `emu.c` i `test.c` udają układ, USB i wyświetlacz: `./emu fw.ihx 1 125` losuje płytkę i kończy się napisem `BLEDOW: 0`, gdy wszystko się zgadza.
+
+Linie wyświetlacza są podciągnięte do 3,3 V, a układ pracuje na 5 V. Program może je tylko zwierać do masy albo puszczać, nigdy nie podawać na nie stanu wysokiego.

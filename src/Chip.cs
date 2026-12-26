@@ -20,9 +20,10 @@ namespace Auxel
             if (simIn == null) simIn = new System.IO.FileStream(Detail, System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.ReadWrite, 1); return simIn.Read(b, off, n);
         }
         /// Odpowiedź ma nagłówek 'A','X',numer,długość.
+        int askMs = 2500; bool probed, mine;
         byte[] Ask(int sub, int a = 0, int b = 0, int c = 0)
         {
-            if (port != null && sim == null) { port.DiscardInBuffer(); port.ReadTimeout = 2500; }
+            if (port != null && sim == null) { port.DiscardInBuffer(); port.ReadTimeout = askMs; }
             Aux(sub, a, b, c); var r = new byte[20]; int have = 0, need = 4;
             while (have < need) { int k = ReadSome(r, have, need - have); if (k <= 0) throw new TimeoutException(L.T("Ekran nie odpowiada.")); have += k; if (have == 4) { if (r[0] != 'A' || r[1] != 'X' || r[2] != sub || r[3] > 16) throw new System.IO.IOException(L.T("Ekran nie odpowiada.")); need = 4 + r[3]; } }
             return r.Skip(4).Take(need - 4).ToArray();
@@ -32,7 +33,13 @@ namespace Auxel
         void Meet()
         {
             Fast = Own = false; bool asked = force; force = false;
-            if (rev != "A001" && asked) try { Ask(1); rev = "A001"; } catch (Exception e) { Log.Add("Pytanie o program ekranu: " + e.Message); }
+            // Windows potrafi pamiętać opis sprzed wymiany programu, więc raz na uruchomienie pytamy sam ekran. Fabryczny nie zna pytania i milczy.
+            if (rev != "A001" && (asked || mine || !probed) && (sim == null || rev == "OLD"))
+            {
+                string was = rev; probed = true; mine = false; askMs = 500;
+                for (int i = 0; i < 2 && !mine && !stop; i++) { Thread.Sleep(320); try { Ask(1); mine = true; rev = "A001"; } catch (TimeoutException) { } catch (System.IO.IOException e) { Log.Add("Pytanie o program ekranu: " + e.Message); if (port == null || sim == null && !port.IsOpen) break; } } // cisza kończy urwane polecenie
+                askMs = 2500; Log.Add("Opis w Windows: REV_" + was + ", ekran " + (mine ? "odpowiada jak Auxel" : "nie odpowiada na pytanie"));
+            }
             if (rev != "A001") { ChipText = L.T("Program ekranu: fabryczny."); return; }
             Own = true; var v = Ask(1); if (v.Length < 2) throw new System.IO.IOException(L.T("Ekran nie odpowiada."));
             Log.Add("Program ekranu: Auxel " + v[0] + (v[1] != 0 ? "" : ", wyświetlacz jeszcze nieznany"));

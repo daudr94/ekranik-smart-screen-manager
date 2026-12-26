@@ -1,9 +1,9 @@
 {
-  "wersja": "2.1.0.0",
-  "plik": "Auxel-2.1.0.0.exe",
-  "sha256": "d91c4ba1af8976169945187b3d08a272924778fe080e8eae1b069f0534b44aec",
-  "rozmiar": 12814336,
-  "zmiany": "Przygotowanie do własnego, szybszego programu w ekranie. Na fabrycznym programie nic się nie zmienia.",
-  "zmiany_en": "Groundwork for custom, faster screen firmware. Nothing changes on the factory firmware.",
-  "zmiany_zh": "为自定义的更快屏幕固件做准备。出厂固件不受影响。"
+  "wersja": "2.1.1.0",
+  "plik": "Auxel-2.1.1.0.exe",
+  "sha256": "7831178885589749ed06ffad584bb0008ec32f3095a197e6a5c2e98a481125dd",
+  "rozmiar": 12814848,
+  "zmiany": "Auxel sam pyta ekran, jaki ma program, zamiast polegać na opisie z Windows.",
+  "zmiany_en": "Auxel now asks the screen which program it runs instead of relying on the description from Windows.",
+  "zmiany_zh": "Auxel 现在直接询问屏幕所运行的程序，不再依赖 Windows 的描述。"
 }

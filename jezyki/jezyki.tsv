@@ -1127,3 +1127,9 @@ Synthwave: koniec	Synthwave: exit	合成波：退出
 Zegary: start	Gauges: start	仪表盘：启动
 Zegary: koniec	Gauges: exit	仪表盘：退出
 Odczuwalna	Feels like	体感
+Słuchaj	Listen to	监听
+Programu, który gra muzykę	The program playing music	正在播放音乐的程序
+Całego komputera	The whole computer	整台电脑
+Nie udało się wydzielić dźwięku tego programu, więc widmo słucha całego komputera. Spróbuj wskazać program z listy.	The sound of this program could not be separated, so the spectrum listens to the whole computer. Try choosing a program from the list.	无法单独获取该程序的声音，频谱目前监听整台电脑。请尝试从列表中选择程序。
+Teraz słucham: 	Listening to: 	正在监听：
+W przeglądarce słychać wszystkie karty naraz, bo Windows nie rozdziela kart. Nic nie jest nagrywane.	In a browser all tabs are heard together, because Windows does not separate tabs. Nothing is recorded.	浏览器的所有标签页会一起监听，因为 Windows 无法区分标签页。不会录制任何内容。

@@ -162,6 +162,16 @@ namespace Auxel
             var sets = m.Item(L.T("Zestawy"), null, false, at); foreach (var s in app.Sets.Sets) { string id = App.KeyOf(s.Id); m.Item(s.Title, () => flip(id), app.LinkOf(id, bye) == g.Id, sets); }
             Action<string, string> folder = (id, name) => { var l = app.InFolder(id); if (l.Count == 0) return; var f = m.Item(name, null, false, at); foreach (var t in l) { string x = t.Id; m.Item(t.Title, () => flip(x), app.LinkOf(x, bye) == g.Id, f); } }; folder("", L.T("Moje motywy")); folder(null, L.T("Domyślne")); foreach (var s in app.Sets.Sets) folder(s.Id, s.Title);
         }
+        void HearPick(Element e)
+        {
+            string now = e.Hear ?? ""; Action<string> set = v => { Set(null, () => e.Hear = v); BuildProps(); };
+            Label(L.T("Słuchaj")); Row(U(32), Drop(now == "" ? L.T("Programu, który gra muzykę") : now == "*" ? L.T("Całego komputera") : Up(now), m =>
+            {
+                m.Item(L.T("Programu, który gra muzykę"), () => set(""), now == ""); m.Item(L.T("Całego komputera"), () => set("*"), now == "*"); var l = Players.Names(); if (now != "" && now != "*" && !l.Contains(now)) l.Add(now); if (l.Count > 0) m.Items.Add(new ToolStripSeparator()); foreach (var n in l) { string x = n; m.Item(Up(x), () => set(x), now == x); }
+            }));
+            bool lost; string real = app.Data.Heard(now, out lost); if (lost) Note(L.T("Nie udało się wydzielić dźwięku tego programu, więc widmo słucha całego komputera. Spróbuj wskazać program z listy.")); else if (now == "" && real != "" && real != "*") Note(L.T("Teraz słucham: ") + Up(real) + ".");
+            Note(L.T("W przeglądarce słychać wszystkie karty naraz, bo Windows nie rozdziela kart. Nic nie jest nagrywane."));
+        }
         void GreetProps()
         {
             var g = T; Part_(L.T("Gdzie się pokazuje"));
@@ -278,7 +288,7 @@ namespace Auxel
             if (k == Kind.WeatherIcon) { int n; int.TryParse(e.Source, out n); Part_(L.T("Dzień")); Pick(null, new[] { L.T("Teraz"), L.T("Jutro"), L.T("Za 2 dni"), L.T("Za 3 dni") }, n, v => e.Source = v.ToString()); }
             if (k == Kind.Notify) NotifyProps(e);
             if (k == Kind.Picture) { Part_(L.T("Plik lub folder")); if (e.Path != "") Note(Path.GetFileName(e.Path.TrimEnd('\\', '/'))); Row(U(32), new Btn(L.T("Obraz lub GIF"), () => PickImage(p => Do(() => e.Path = p), false)), new Btn(L.T("Folder zdjęć"), () => PickImage(p => Do(() => e.Path = p), true))); if (e.Path != "" && !Path.HasExtension(e.Path)) SlideRow(L.T("Zmiana zdjęcia co"), 5, 300, e.Seconds, s1, v => e.Seconds = v); }
-            if (k == Kind.Spectrum) { Part_(L.T("Dźwięk")); SlideRow(L.T("Liczba pasm"), 4, 64, e.Segments > 0 ? e.Segments : 20, "", v => e.Segments = v); SlideRow(L.T("Czułość"), 30, 200, e.Gain, "%", v => e.Gain = v); Note(L.T("Pokazuje dźwięk, który gra na głośnikach lub słuchawkach. Nic nie jest nagrywane.")); }
+            if (k == Kind.Spectrum) { Part_(L.T("Dźwięk")); SlideRow(L.T("Liczba pasm"), 4, 64, e.Segments > 0 ? e.Segments : 20, "", v => e.Segments = v); SlideRow(L.T("Czułość"), 30, 200, e.Gain, "%", v => e.Gain = v); HearPick(e); }
             if ((k == Kind.Text || k == Kind.Value) && (src == null || !src.IsNumber)) { Part_(L.T("Gdy tekst się nie mieści")); Pick(null, new[] { L.T("Pokazuj po kawałku"), L.T("Przewijaj płynnie"), L.T("Utnij") }, e.Overflow, v => e.Overflow = v); }
             if ((k == Kind.Value && src != null && src.IsNumber || num) && src != null && src.Max > 0)
             {

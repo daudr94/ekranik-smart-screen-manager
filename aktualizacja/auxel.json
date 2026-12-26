@@ -1,9 +1,9 @@
 {
-  "wersja": "3.2.2.0",
-  "plik": "Auxel-3.2.2.0.exe",
-  "sha256": "b004eceaa4550fe0937781fdce7800e9308e098634cb81fa019a5fc346e31d89",
-  "rozmiar": 13198336,
-  "zmiany": "Odświeżone proste motywy domyślne: płynne cyfry i paski, żywa pogoda, dodatkowe linie na wykresach, widmo i kolory z okładki w Teraz gra, tytuł utworu w Nocy i Ramce na zdjęcia. Naprawione: przesunięta nutka i biegnące światło, gdy nic nie gra.",
-  "zmiany_en": "Refreshed simple default themes: smooth digits and bars, live weather, extra chart lines, spectrum and cover colours in Now playing, song title in Night and Photo frame. Fixed: the note and running light were shifted when nothing was playing.",
-  "zmiany_zh": "更新了简洁的默认主题：数字和进度条平滑变化、动态天气、图表新增曲线、“正在播放”加入频谱和封面配色、“夜晚”和相框显示歌曲名。修复：没有播放音乐时音符和流动光效错位。"
+  "wersja": "3.2.3.0",
+  "plik": "Auxel-3.2.3.0.exe",
+  "sha256": "6d291ab33c8bf62dd3c528ce1ef16530bad35ebdb551dc756aaaeb276e5af06c",
+  "rozmiar": 13212672,
+  "zmiany": "Widmo dźwięku słucha tylko programu, który gra muzykę, a nie całego komputera. W ustawieniach widma możesz wskazać inny program albo cały komputer.",
+  "zmiany_en": "The sound spectrum now listens only to the program playing music, not the whole computer. In the spectrum's settings you can choose another program or the whole computer.",
+  "zmiany_zh": "声音频谱现在只监听正在播放音乐的程序，而不是整台电脑。可在频谱设置中选择其他程序或整台电脑。"
 }

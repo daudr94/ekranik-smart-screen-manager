@@ -57,22 +57,72 @@ namespace Auxel
         [ComImport, Guid("C8ADBD64-E71E-48A0-A4DE-185C395CD317"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface ICapture { [PreserveSig] int GetBuffer(out IntPtr data, out uint frames, out uint flags, out long pos, out long time); [PreserveSig] int ReleaseBuffer(uint frames); [PreserveSig] int GetNextPacketSize(out uint frames); }
         static void Ok(int hr, string what) { if (hr < 0) throw new InvalidOperationException(what + " 0x" + hr.ToString("X8")); }
 
+        // ---------- czego słuchać ----------
+
+        /// "" = programu, który odtwarza muzykę, "*" = całego komputera, inaczej nazwa programu.
+        public readonly string From; readonly Func<string> player; public Sound(string from, Func<string> player) { From = from ?? ""; this.player = player; }
+        /// Dla panelu ustawień: czego naprawdę teraz słucha. "" = niczego, "*" = całego komputera.
+        public volatile string Heard = ""; public volatile bool Lost; // Lost: miał słuchać jednego programu, ale się nie udało
+        string asked; int found; long foundAt = -100000, broken = -100000;
+        /// Numer procesu, 0 = cały komputer, -1 = nie ma czego słuchać.
+        int Goal()
+        {
+            if (From == "*") { Lost = false; return 0; } string app = From == "" ? player() : From; if (string.IsNullOrEmpty(app)) { Lost = false; asked = null; return -1; }
+            if (Ms - broken < 60000) { Lost = true; return 0; }
+            if (app != asked || Ms - foundAt > 5000 && (found <= 0 || !Players.Alive(found))) { asked = app; foundAt = Ms; found = From == "" ? Players.Find(app) : Players.ByName(app); if (found == 0 && From != "") found = -1; }
+            Lost = found == 0; return found;
+        }
+
         bool Wanted { get { return !stop && Environment.TickCount - want < 3000; } }
         void Run()
         {
-            while (Wanted) { try { Listen(); Problem = null; } catch (Exception e) { Problem = e.Message; Log.Add("Dźwięk: " + e.Message); for (int i = 0; i < 20 && Wanted; i++) Thread.Sleep(200); } }
-            lock (gate) last = 0;
+            while (Wanted)
+            {
+                int pid = 0; try { pid = Goal(); if (pid < 0) { Heard = ""; Thread.Sleep(300); continue; } Heard = pid == 0 ? "*" : Players.NameOf(pid); if (pid != 0) Log.Add("Dźwięk z programu: " + Heard); Listen(pid); Problem = null; }
+                catch (Exception e) { Problem = e.Message; Log.Add("Dźwięk: " + e.Message); if (pid > 0) { broken = Ms; continue; } for (int i = 0; i < 20 && Wanted; i++) Thread.Sleep(200); } // słuchanie jednego programu wymaga Windows 11; bez niego zostaje cały komputer
+            }
+            lock (gate) last = 0; Heard = "";
         }
-        void Listen()
+
+        [ComImport, Guid("94EA2B94-E9CC-49E0-C0FF-EE64CA8F5B90"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IAgile { }
+        [ComImport, Guid("72A22D78-CDE4-431D-B8CC-843A71199B6D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IAsyncOp { [PreserveSig] int GetActivateResult(out int hr, [MarshalAs(UnmanagedType.IUnknown)] out object o); }
+        [ComImport, Guid("41D949AB-9862-444A-80F6-C261334DA5EB"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IDone { [PreserveSig] int ActivateCompleted(IAsyncOp op); }
+        [ComVisible(true), ClassInterface(ClassInterfaceType.None)] class Done : IDone, IAgile
         {
-            object eo = null, co = null, go = null; IDev dev = null; IntPtr fmt = IntPtr.Zero; IClient cl = null;
+            public readonly ManualResetEvent Ready = new ManualResetEvent(false); public int Hr = -1; public object Client;
+            public int ActivateCompleted(IAsyncOp op) { try { int hr; object o; int r = op.GetActivateResult(out hr, out o); Hr = r < 0 ? r : hr; Client = o; } catch (Exception e) { Hr = Marshal.GetHRForException(e); } Ready.Set(); return 0; }
+        }
+        [DllImport("Mmdevapi.dll", ExactSpelling = true)] static extern int ActivateAudioInterfaceAsync([MarshalAs(UnmanagedType.LPWStr)] string path, ref Guid iid, IntPtr par, IDone done, out IAsyncOp op);
+        /// Klient dźwięku, który słyszy tylko wskazany proces i jego potomne.
+        static object OneApp(int pid)
+        {
+            IntPtr par = Marshal.AllocCoTaskMem(12), v = Marshal.AllocCoTaskMem(24); IAsyncOp op = null; bool late = false;
             try
             {
-                eo = Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("BCDE0395-E52F-467C-8E3D-C4579291692E"))); var en = (IEnum)eo; Ok(en.GetDefaultAudioEndpoint(0, 1, out dev), "głośniki"); string id; dev.GetId(out id);
-                var g = typeof(IClient).GUID; Ok(dev.Activate(ref g, 23, IntPtr.Zero, out co), "klient"); cl = (IClient)co; Ok(cl.GetMixFormat(out fmt), "format");
+                Marshal.WriteInt32(par, 0, 1); Marshal.WriteInt32(par, 4, pid); Marshal.WriteInt32(par, 8, 0); for (int i = 0; i < 24; i += 8) Marshal.WriteInt64(v, i, 0); Marshal.WriteInt16(v, 0, 65); Marshal.WriteInt32(v, 8, 12); Marshal.WriteIntPtr(v, 16, par); // PROPVARIANT z blokiem danych
+                var done = new Done(); var g = typeof(IClient).GUID; Ok(ActivateAudioInterfaceAsync("VAD\\Process_Loopback", ref g, v, done, out op), "jeden program"); if (!done.Ready.WaitOne(4000)) { late = true; throw new TimeoutException("Windows nie udostępnił dźwięku programu"); } Ok(done.Hr, "dźwięk programu"); GC.KeepAlive(done); return done.Client;
+            }
+            finally { if (!late) { Marshal.FreeCoTaskMem(v); Marshal.FreeCoTaskMem(par); } if (op != null) Marshal.ReleaseComObject(op); }
+        }
+        void Listen(int pid)
+        {
+            object eo = null, co = null, go = null; IDev dev = null; IntPtr fmt = IntPtr.Zero; IClient cl = null; var tick = new AutoResetEvent(false);
+            try
+            {
+                IEnum en = null; string id = null; var g = typeof(IClient).GUID;
+                if (pid == 0)
+                {
+                    eo = Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("BCDE0395-E52F-467C-8E3D-C4579291692E"))); en = (IEnum)eo; Ok(en.GetDefaultAudioEndpoint(0, 1, out dev), "głośniki"); dev.GetId(out id);
+                    Ok(dev.Activate(ref g, 23, IntPtr.Zero, out co), "klient"); cl = (IClient)co; Ok(cl.GetMixFormat(out fmt), "format");
+                }
+                else
+                {   // ten rodzaj nasłuchu nie podaje własnego formatu, więc prosimy o zwykły: 48 kHz, stereo, liczby zmiennoprzecinkowe
+                    co = OneApp(pid); cl = (IClient)co; fmt = Marshal.AllocCoTaskMem(18); Marshal.WriteInt16(fmt, 0, 3); Marshal.WriteInt16(fmt, 2, 2); Marshal.WriteInt32(fmt, 4, 48000); Marshal.WriteInt32(fmt, 8, 48000 * 8); Marshal.WriteInt16(fmt, 12, 8); Marshal.WriteInt16(fmt, 14, 32); Marshal.WriteInt16(fmt, 16, 0);
+                }
                 int tag = (ushort)Marshal.ReadInt16(fmt, 0), ch = Marshal.ReadInt16(fmt, 2), hz = Marshal.ReadInt32(fmt, 4), align = Marshal.ReadInt16(fmt, 12), bits = Marshal.ReadInt16(fmt, 14); if (tag == 0xFFFE) tag = Marshal.ReadInt16(fmt, 24);
-                Ok(cl.Initialize(0, 0x20000, 2000000, 0, fmt, IntPtr.Zero), "nasłuch"); g = typeof(ICapture).GUID; Ok(cl.GetService(ref g, out go), "odczyt"); var cap = (ICapture)go; Ok(cl.Start(), "start"); lock (gate) rate = hz;
-                long check = Ms + 4000; var buf = new byte[0]; int width = bits / 8;
+                Ok(cl.Initialize(0, pid == 0 ? 0x20000 : unchecked((int)0x88060000), 2000000, 0, fmt, IntPtr.Zero), "nasłuch"); if (pid != 0) Ok(cl.SetEventHandle(tick.SafeWaitHandle.DangerousGetHandle()), "sygnał");
+                g = typeof(ICapture).GUID; Ok(cl.GetService(ref g, out go), "odczyt"); var cap = (ICapture)go; Ok(cl.Start(), "start"); lock (gate) rate = hz;
+                long check = Ms + 4000, ask = Ms + 1000; var buf = new byte[0]; int width = bits / 8;
                 while (Wanted)
                 {
                     uint n; Ok(cap.GetNextPacketSize(out n), "paczka");
@@ -90,14 +140,15 @@ namespace Auxel
                         }
                         Ok(cap.GetNextPacketSize(out n), "paczka");
                     }
-                    if (Ms > check) { check = Ms + 4000; IDev d2; string id2 = id; if (en.GetDefaultAudioEndpoint(0, 1, out d2) >= 0 && d2 != null) { d2.GetId(out id2); Marshal.ReleaseComObject(d2); } if (id2 != id) return; } // zmiana głośników na słuchawki
-                    Thread.Sleep(12);
+                    if (Ms > ask) { ask = Ms + 1000; if (Goal() != pid) return; } // inny odtwarzacz albo program zamknięty
+                    if (pid == 0 && Ms > check) { check = Ms + 4000; IDev d2; string id2 = id; if (en.GetDefaultAudioEndpoint(0, 1, out d2) >= 0 && d2 != null) { d2.GetId(out id2); Marshal.ReleaseComObject(d2); } if (id2 != id) return; } // zmiana głośników na słuchawki
+                    if (pid == 0) Thread.Sleep(12); else tick.WaitOne(40);
                 }
             }
             finally
             {
-                if (cl != null) try { cl.Stop(); } catch { }
-                if (fmt != IntPtr.Zero) Marshal.FreeCoTaskMem(fmt); foreach (var o in new[] { go, co, dev, eo }) if (o != null && Marshal.IsComObject(o)) Marshal.ReleaseComObject(o);
+                if (cl != null) try { cl.Stop(); } catch { } lock (gate) last = 0;
+                if (fmt != IntPtr.Zero) Marshal.FreeCoTaskMem(fmt); foreach (var o in new[] { go, co, dev, eo }) if (o != null && Marshal.IsComObject(o)) Marshal.ReleaseComObject(o); tick.Dispose();
             }
         }
         public void Dispose() { stop = true; }

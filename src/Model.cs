@@ -75,6 +75,7 @@ namespace Auxel
         [XmlAttribute] public bool Hidden;           // ukryty na ekranie, na podglądzie przygaszony
         [XmlAttribute] public bool Locked;           // nie daje się złapać na podglądzie
         [XmlAttribute] public string Until = "";     // odliczanie: data i godzina, rrrr-MM-dd HH:mm
+        [XmlAttribute] public string Hear = "";      // widmo dźwięku: "" program z muzyką, "*" cały komputer, inaczej nazwa programu
         [XmlAttribute] public int Gain = 100;        // widmo dźwięku: czułość w %
         [XmlAttribute] public bool Peaks = true;     // widmo dźwięku: opadające szczyty
         public Element Copy() { return (Element)MemberwiseClone(); }

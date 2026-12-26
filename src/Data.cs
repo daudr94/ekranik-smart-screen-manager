@@ -36,7 +36,7 @@ namespace Auxel
         public virtual bool Gaming { get { return false; } }
         public virtual double HistoryAge { get { return 1; } } // ile sekund temu doszedł ostatni punkt wykresu
         /// Poziomy 0..1 w tylu pasmach; null = nie ma dźwięku.
-        public virtual float[] Spectrum(int bands) { return null; }
+        public virtual float[] Spectrum(int bands, string from) { return null; }
 
         public Reading Read(string id, double? instead = null)
         {
@@ -96,7 +96,7 @@ namespace Auxel
         public override Image Cover { get { return cover; } }
         public override int CoverVersion { get { return 1; } }
         public override bool Playing { get { return true; } }
-        public override float[] Spectrum(int n)
+        public override float[] Spectrum(int n, string from)
         {
             var r = new float[n]; double t = Renderer.Millis() / 1000.0; for (int i = 0; i < n; i++) { double x = i / (double)n; r[i] = (float)Math.Max(.03, (.86 - x * .5) * (.55 + .45 * Math.Sin(x * 23 + Math.Sin(t * 2.1 + x * 9) * 2.2) * Math.Cos(t * 3.3 + x * 5))); } return r;
         }

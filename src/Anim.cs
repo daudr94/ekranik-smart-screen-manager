@@ -342,7 +342,7 @@ namespace Auxel
         void Spectrum(Graphics g, Element e, DataView d, Color c, Color c2)
         {
             int n = Math.Max(4, Math.Min(64, e.Segments > 0 ? e.Segments : 20)); Bars s; if (bars.Count > 50) bars.Clear(); if (!bars.TryGetValue(e, out s) || s.Now.Length != n) bars[e] = s = new Bars { Now = new float[n], Peak = new float[n], At = Millis() };
-            var raw = d.Spectrum(n); long now = Millis(); float dt = Math.Min(.2f, (now - s.At) / 1000f); s.At = now; bool busy = false;
+            var raw = d.Spectrum(n, e.Hear); long now = Millis(); float dt = Math.Min(.2f, (now - s.At) / 1000f); s.At = now; bool busy = false;
             for (int i = 0; i < n; i++)
             {
                 float v = raw == null ? 0 : Math.Max(0, Math.Min(1, raw[i] * e.Gain / 100f)); if (Still) { s.Now[i] = v; s.Peak[i] = Math.Min(1, v + .06f); continue; }

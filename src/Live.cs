@@ -41,14 +41,18 @@ namespace Auxel
             slow = new Thread(Slow) { IsBackground = true, Name = "muzyka i pogoda", Priority = ThreadPriority.BelowNormal };
         }
         public void Start() { fast.Start(); slow.Start(); }
-        public void Dispose() { stop = true; sound.Dispose(); wakeFast.Set(); wakeSlow.Set(); if (fast.IsAlive) fast.Join(2500); }
+        public void Dispose() { stop = true; lock (ears) foreach (var s in ears.Values) s.Dispose(); wakeFast.Set(); wakeSlow.Set(); if (fast.IsAlive) fast.Join(2500); }
 
         volatile string[] extra; /// Odczyty potrzebne warunkom zestawu, niezależnie od motywu na ekranie.
         public void SetExtra(IEnumerable<string> ids) { extra = ids == null ? null : ids.ToArray(); }
         public override bool Playing { get { lock (gate) return playing; } }
         public volatile bool Game; public override bool Gaming { get { return Game; } }
         long histAt; public override double HistoryAge { get { return (Renderer.Millis() - Interlocked.Read(ref histAt)) / 1000.0; } }
-        readonly Sound sound = new Sound(); public override float[] Spectrum(int n) { return sound.Levels(n); }
+        readonly Dictionary<string, Sound> ears = new Dictionary<string, Sound>(); volatile string musicApp;
+        Sound Ear(string from) { lock (ears) { Sound s; if (!ears.TryGetValue(from ?? "", out s)) ears[from ?? ""] = s = new Sound(from, () => musicApp); return s; } }
+        public override float[] Spectrum(int n, string from) { return Ear(from).Levels(n); }
+        /// Czego teraz słucha widmo: "" niczego, "*" całego komputera, inaczej nazwa programu.
+        public string Heard(string from, out bool lost) { var s = Ear(from); lost = s.Lost; return s.Heard; }
         public List<string> AlertApps() { lock (gate) return need.Where(x => x.StartsWith("alert.")).Select(x => x.Substring(6)).ToList(); }
         public void SetNeeds(params Theme[] ts)
         {
@@ -61,6 +65,7 @@ namespace Auxel
                     case Kind.Value: case Kind.Bar: case Kind.Ring: case Kind.Gauge: n.Add(e.Source ?? ""); break;
                     case Kind.Chart: n.Add(e.Source ?? ""); if (!string.IsNullOrEmpty(e.Source2)) n.Add(e.Source2); if (!string.IsNullOrEmpty(e.Source3)) n.Add(e.Source3); break;
                     case Kind.WeatherIcon: n.Add("weather.temp"); break;
+                    case Kind.Spectrum: if (string.IsNullOrEmpty(e.Hear)) n.Add("music.title"); break; // trzeba wiedzieć, który program gra
                     case Kind.Cover: n.Add("music.cover"); break;
                     case Kind.Notify: n.Add("alert." + e.Source); break;
                 } } }
@@ -309,7 +314,7 @@ namespace Auxel
         string lastTrack;
         void ReadMusic(Media m)
         {
-            var t = m.Read();
+            var t = m.Read(); musicApp = t == null ? null : t.App;
             lock (gate)
             {
                 strs["music.title"] = t == null ? null : t.Title; strs["music.artist"] = t == null ? null : t.Artist;
@@ -430,7 +435,7 @@ namespace Auxel
         }
     }
 
-    public class Track { public string Title, Artist; public bool Playing; public double Pos, Len; }
+    public class Track { public string Title, Artist, App; public bool Playing; public double Pos, Len; }
 
     /// „Teraz gra” z Windows (Spotify, przeglądarki, odtwarzacze). System udostępnia to przez WinRT,
     /// a my sięgamy po to refleksją, żeby program został jednym małym plikiem.
@@ -469,7 +474,7 @@ namespace Auxel
             var s = tm.GetMethod("GetCurrentSession").Invoke(manager, null);
             if (s == null) { props = null; return null; }
             props = Await(ts.GetMethod("TryGetMediaPropertiesAsync").Invoke(s, null), tp);
-            var t = new Track { Title = Get(props, tp, "Title") as string, Artist = Get(props, tp, "Artist") as string };
+            var t = new Track { Title = Get(props, tp, "Title") as string, Artist = Get(props, tp, "Artist") as string, App = Get(s, ts, "SourceAppUserModelId") as string };
             if (string.IsNullOrEmpty(t.Title)) return null;
             var info = ts.GetMethod("GetPlaybackInfo").Invoke(s, null);
             t.Playing = Convert.ToInt32(Get(info, WinRt(ns + "GlobalSystemMediaTransportControlsSessionPlaybackInfo", asm), "PlaybackStatus")) == 4;
@@ -507,7 +512,7 @@ namespace Auxel
                 using (p)
                 {
                     string t = p.MainWindowTitle; int i = t.IndexOf(" - ");
-                    if (i > 0) return new Track { Artist = t.Substring(0, i), Title = t.Substring(i + 3), Playing = true };
+                    if (i > 0) return new Track { Artist = t.Substring(0, i), Title = t.Substring(i + 3), Playing = true, App = "Spotify.exe" };
                 }
             return null;
         }

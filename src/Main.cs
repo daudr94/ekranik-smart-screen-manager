@@ -14,7 +14,7 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Auxel")]
 [assembly: AssemblyCompany("Auxel")]
 [assembly: AssemblyDescription("App for the Turing Smart Screen 3.5\"")]
-[assembly: AssemblyVersion("2.0.2.0")]
+[assembly: AssemblyVersion("2.0.3.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2", FrameworkDisplayName = ".NET Framework 4.7.2")]
 
 namespace Auxel

@@ -141,7 +141,7 @@ namespace Auxel
         {
             Renderer rend = null; Bitmap bmp = null; Graphics g = null;
             int sentBright = -1, sentOri = -1; bool sentAsleep = false; ushort[] frame = null; Theme t = null; bool animated = false;
-            var sw = Stopwatch.StartNew(); long nextTry = 0, beat = 0; string lastId = null; bool jump = true; long actFrom = 0, actEnd = 0; int actMs = 0;
+            var sw = Stopwatch.StartNew(); long nextTry = 0, beat = 0; string lastId = null; bool jump = true, wipe = false; long actFrom = 0, actEnd = 0; int actMs = 0;
             while (!stop)
             {
                 bool fresh, doReset, fl; int br; string cfg; long clock = sw.ElapsedMilliseconds;
@@ -191,22 +191,29 @@ namespace Auxel
                     int cost = (int)(Rate * RectMs / 1000 / 2);
                     var rects = Diff.Find(frame, shown, t.Width, t.Height, cost, animated);
                     if (animated && rects.Count == 0) rects = Diff.Find(frame, shown, t.Width, t.Height, cost);
-                    if (shown == null) shown = new ushort[frame.Length];
-                    // Duża zmiana (nowy motyw, okładka) idzie pasami, zaczynając od drobnych elementów. Co chwilę
-                    // rysujemy świeżą klatkę, więc zegar i pasek nie czekają, aż przejdzie cały obraz.
+                    if (shown == null) { shown = new ushort[frame.Length]; for (int i = 0; i < shown.Length; i++) shown[i] = (ushort)~frame[i]; wipe = true; } // nie wiadomo, co jest na ekranie, więc idzie wszystko
                     long total = rects.Sum(q => 2L * q.Width * q.Height); bool left = false;
                     if (jump && total > Rate * .3)
                     {
-                        // Nowy motyw: ekran umie sam zamalować się jednym poleceniem. Potem wysyłamy tylko to, co nie jest tłem.
+                        // Szybka zmiana motywu: ekran umie sam zamalować się jednym poleceniem. Potem wysyłamy tylko to, co nie jest tłem.
                         foreach (int fill in new[] { FillBlack ? 1 : 0, FillWhite ? 2 : 0 })
                         {
                             if (fill == 0) continue; var flat = new ushort[frame.Length]; if (fill == 2) for (int i = 0; i < flat.Length; i++) flat[i] = 0xFFFF;
                             var alt = Diff.Find(frame, flat, t.Width, t.Height, cost); long n = alt.Sum(q => 2L * q.Width * q.Height);
-                            if (n < total * .8) { total = n; rects = alt; Fill(fill == 2, ori, t.Width, t.Height); shown = flat; }
+                            if (n < total * .6) { total = n; rects = alt; Fill(fill == 2, ori, t.Width, t.Height); shown = flat; }
                         }
                     }
-                    jump = false;
-                    if (total > Rate * .6)
+                    // Nowy motyw albo inna duża zmiana zastępuje stary obraz równo od góry do dołu, z jednej, nieruchomej klatki.
+                    // Przerwane zaczyna od nowa, ale to, co już jest na miejscu, nie idzie drugi raz.
+                    if (jump || total > Rate * .6 && !animated) wipe = true; jump = false;
+                    if (wipe)
+                    {
+                        wipe = !Wipe(frame, t.Width, t.Height, sw); if (wipe) continue;
+                        if (State != LinkState.Connected) Log.Add("Pierwszy obraz wysłany"); State = LinkState.Connected;
+                        if (act != null && actEnd == 0) actEnd = sw.ElapsedMilliseconds + actMs;
+                        if (hold == 0 && !testWanted) continue; // od razu świeża klatka: zegar mógł pójść dalej
+                    }
+                    else if (total > Rate * .6) // pełnoekranowa animacja: nie czeka na cały obraz, tylko łata go najnowszą klatką
                     {
                         rects = ContentFirst(frame, t.Width, rects);
                         long until = sw.ElapsedMilliseconds + 300;
@@ -280,6 +287,13 @@ namespace Auxel
                 foreach (var b in set) foreach (var band in b.Bands) { var q = Changed(f, w, h, band); if (q.Width > 0) Put(f, w, q, sw); }
                 if (f != frame) { int rest = (int)Math.Max(stay, send + stay - (sw.ElapsedMilliseconds - sent)); Thread.Sleep(rest); }
             }
+        }
+        /// Wysyła obraz pasami od góry. false: przerwane, bo czeka coś ważniejszego.
+        bool Wipe(ushort[] f, int w, int h, Stopwatch sw)
+        {
+            const int strip = 8;
+            for (int y = 0; y < h; y += strip) { if (stop || drop || asleep || reset || Newer) return false; var q = Changed(f, w, h, new Rectangle(0, y, w, strip)); if (q.Width > 0) Put(f, w, q, sw); }
+            return true;
         }
         /// Najmniejszy prostokąt w tym pasie, który różni się od tego, co ekran już pokazuje.
         Rectangle Changed(ushort[] f, int w, int h, Rectangle band)

@@ -103,6 +103,10 @@ namespace Auxel
 
         // ---------- wyszukiwanie portu ----------
 
+        [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)] static extern int CM_Locate_DevNodeW(out uint node, string id, int flags);
+        /// System pamięta porty odłączonych ekranów, a taki numer mógł już dostać inny sprzęt. Pytamy więc, czy to urządzenie jest teraz podłączone.
+        static bool Present(string id) { try { uint n; return CM_Locate_DevNodeW(out n, id, 0) == 0; } catch { return true; } }
+        static string place = ""; // gniazdo i hub, do dziennika
         public static string FindPort(out bool other)
         {
             other = false;
@@ -124,7 +128,9 @@ namespace Auxel
                                 {
                                     string n = p == null ? null : p.GetValue("PortName") as string;
                                     if (n == null || !live.Contains(n, StringComparer.OrdinalIgnoreCase)) continue;
+                                    if (!Present("USB\\" + dev + "\\" + inst)) continue;
                                     if (inst == "2017-2-25") { other = true; continue; } // XuanFang: inny protokół
+                                    using (var ik = dk.OpenSubKey(inst)) place = (ik == null ? null : ik.GetValue("LocationInformation") as string) ?? "";
                                     return n;
                                 }
                             }
@@ -353,7 +359,7 @@ namespace Auxel
                 Detail = L.T("Port ") + name + L.T(" zajmuje inny program. Zamknij program Turing Smart Screen (także przy zegarze)."); return false;
             }
             catch (Exception e) { p.Dispose(); baud = 115200; rts = true; chunk = 3840; State = LinkState.Error; Detail = L.T("Nie mogę otworzyć ") + name + ": " + e.Message; return false; }
-            port = p; Detail = name; Log.Add("Otwarto port " + name);
+            port = p; Detail = name; Log.Add("Otwarto port " + name + (cfg == "auto" && place != "" ? ", gniazdo " + place : ""));
             return true;
         }
 
@@ -429,8 +435,8 @@ namespace Auxel
             try
             {
                 chunk = 3840; if (baud != 115200 || !rts) { baud = 115200; rts = true; Reopen(); }
-                double basic = Speed(f, w, h, sw), best = basic; int bc = chunk, bb = baud; bool br = rts; log.Add("zwykłe " + (int)(basic / 1024));
-                Action<string> tryIt = n => { double v = Speed(f, w, h, sw); log.Add(n + " " + (int)(v / 1024)); if (v > best * 1.05) { best = v; bc = chunk; bb = baud; br = rts; } };
+                double basic = Speed(f, w, h, sw), best = basic; int bc = chunk, bb = baud; bool br = rts; log.Add("zwykłe " + (basic / 1024).ToString("0.0"));
+                Action<string> tryIt = n => { double v = Speed(f, w, h, sw); log.Add(n + " " + (v / 1024).ToString("0.0")); if (v > best * 1.05) { best = v; bc = chunk; bb = baud; br = rts; } };
                 TestText = L.T("Mierzę: większe paczki…"); chunk = 30720; tryIt("większe paczki"); chunk = bc;
                 TestText = L.T("Mierzę: bez RTS/CTS…"); rts = false; Reopen(); tryIt("bez RTS/CTS"); rts = br;
                 TestText = L.T("Mierzę: wyższa prędkość portu…"); baud = 2000000; Reopen(); tryIt("2 Mbaud"); chunk = bc; baud = bb; rts = br; Reopen();
@@ -441,7 +447,7 @@ namespace Auxel
                 if (TestSaved != null) TestSaved(chunk, baud, rts);
             }
             catch (Exception e) { chunk = c0; baud = b0; rts = r0; TestText = L.T("Test się nie udał, wracam do poprzednich ustawień."); Log.Add("Test łącza: " + e.Message); throw; }
-            finally { Log.Add("Test łącza (KB/s): " + string.Join(", ", log.ToArray())); }
+            finally { Log.Add("Test łącza (KB/s)" + (place != "" ? ", gniazdo " + place : "") + ", " + DateTime.Now.ToString("HH:mm:ss") + ": " + string.Join(", ", log.ToArray())); }
         }
 
         // ---------- protokół ----------

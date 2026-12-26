@@ -1,9 +1,9 @@
 {
-  "wersja": "2.0.3.0",
-  "plik": "Auxel-2.0.3.0.exe",
-  "sha256": "b39b6ed5ad1dbcb1ee6d954167ec5f3e91c38521c207ff0034c39a21b303ba95",
-  "rozmiar": 12797440,
-  "zmiany": "Zmiana motywu przechodzi teraz równo od góry do dołu, bez mieszania się starego obrazu z nowym.",
-  "zmiany_en": "Theme changes now sweep evenly from top to bottom, without mixing the old and new picture.",
-  "zmiany_zh": "切换主题时画面现在从上到下平稳替换，不再出现新旧画面混杂。"
+  "wersja": "2.0.4.0",
+  "plik": "Auxel-2.0.4.0.exe",
+  "sha256": "1737e38e2ba88ff20f81b9f1e2c6ff3be82ba20268608eb1190e6490e7772a03",
+  "rozmiar": 12797952,
+  "zmiany": "Auxel nie pomyli już ekranu z innym urządzeniem na dawnym numerze portu. Test łącza zapisuje dokładny wynik i gniazdo USB.",
+  "zmiany_en": "Auxel no longer mistakes another device on an old port number for the screen. The link test now records the exact result and USB socket.",
+  "zmiany_zh": "Auxel 不会再把占用旧端口号的其他设备误认为屏幕。链路测试现在会记录精确结果和 USB 插口。"
 }

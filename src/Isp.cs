@@ -63,7 +63,7 @@ namespace Auxel
     {
         public enum Step { File, Boot, Connect, Check, Erase, Write, Verify, Start, Answer, Done }
         /// Co zostało w ekranie: od tego zależy rada dla użytkownika.
-        public bool Touched, Verified; public Step At; public readonly IspLog Log; readonly IIspPort port; readonly Action<Step, int> say; public int WaitMs = 15000;
+        public bool Touched, Verified; public Step At; public readonly IspLog Log; readonly IIspPort port; readonly Action<Step, int> say; public int WaitMs = 15000; public volatile bool Cancel;
         public Isp(Action<Step, int> say, IIspPort port = null, IspLog log = null) { Log = log ?? new IspLog(); this.say = say; this.port = port ?? new Ch375(); }
         void Go(Step s, int pct = 0) { if (s != At || pct == 0) Log.Add("== " + s); At = s; say(s, pct); }
         static string Hex(byte[] b, int max = 64) { return b == null ? "-" : BitConverter.ToString(b, 0, Math.Min(max, b.Length)).Replace('-', ' ') + (b.Length > max ? " …" : ""); }
@@ -128,7 +128,7 @@ namespace Auxel
             {
                 if (hand != null) { Go(Step.Boot); hand(); }
                 Go(Step.Connect); string why = null, last = null; var t = Stopwatch.StartNew();
-                while ((why = port.Open()) != null) { if (why != last) { Log.Add(why); last = why; } if (t.ElapsedMilliseconds > WaitMs) { string w = Where(); Log.Add(w); throw new IspError(w); } Thread.Sleep(40); }
+                while ((why = port.Open()) != null) { if (Cancel) throw new IspError(L.T("Przerwano.")); if (why != last) { Log.Add(why); last = why; } if (t.ElapsedMilliseconds > WaitMs) { string w = Where(); Log.Add(w); throw new IspError(w); } Thread.Sleep(40); }
                 Log.Add("Połączono po " + t.ElapsedMilliseconds + " ms");
                 Go(Step.Check); Identify(); var c = Cmd("ustawienia układu", Pack(0xA7, new byte[] { 0x1F, 0 }));
                 if (c.Length < 26 || c[4] != 0x1F) throw new IspError(Talk + "ustawienia układu");

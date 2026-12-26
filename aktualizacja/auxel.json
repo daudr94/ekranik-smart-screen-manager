@@ -1,9 +1,9 @@
 {
-  "wersja": "2.4.0.0",
-  "plik": "Auxel-2.4.0.0.exe",
-  "sha256": "a44a3ee7039de7f677e4ab7b1ea23ab7f496e262e0ba30aeadbda211a0a8ffea",
-  "rozmiar": 12892672,
-  "zmiany": "Awaryjny powrót: jeśli nowy program ekranu zawiedzie, Auxel sam przywraca starszą, sprawdzoną wersję. Możesz to też zrobić ręcznie.",
-  "zmiany_en": "Emergency rollback: if new screen firmware fails, Auxel restores the older, proven version by itself. You can also do it manually.",
-  "zmiany_zh": "紧急回退：如果新的屏幕固件失败，Auxel 会自动恢复经过验证的旧版本，也可手动恢复。"
+  "wersja": "2.5.0.0",
+  "plik": "Auxel-2.5.0.0.exe",
+  "sha256": "b6386fb235cf880a9c9b89f12de40bad807be8fdd607b41686c5ffe76dea231a",
+  "rozmiar": 12896256,
+  "zmiany": "Auxel wgrywa swój program także do ekranu z fabrycznym: Ustawienia > Własny program ekranu. To nieobowiązkowe i na własne ryzyko.",
+  "zmiany_en": "Auxel can now also install its firmware on a screen with the factory one: Settings > Custom screen firmware. Optional and at your own risk.",
+  "zmiany_zh": "Auxel 现在也可为原厂固件的屏幕刷写自己的固件：设置 > 自定义屏幕固件。此操作可选，风险自负。"
 }

@@ -57,6 +57,7 @@ namespace Auxel
             if (!ours) { ChipText = L.T("Program ekranu: fabryczny."); return; }
             Own = true; var v = Ask(1); if (v.Length < 2) throw new System.IO.IOException(L.T("Ekran nie odpowiada.")); ChipVer = v[0]; misses = 0;
             Log.Add("Program ekranu: Auxel " + v[0] + (v[1] != 0 ? "" : ", wyświetlacz jeszcze nieznany") + (v.Length < 6 ? "" : ", powód startu: " + new[] { "polecenie", "zasilanie", "strażnik", "nóżka RST" }[v[5] >> 4 & 3]) + ", połączenie nr " + ++meets);
+            if (v.Length > 5 && (v[5] >> 4 & 3) == 1 && v[1] == 0) searched = false; // świeżo po włączeniu prądu: ktoś mógł właśnie wpiąć wyświetlacz
             cfg = new byte[CFG]; for (int i = 0; i < CFG; i += 16) Array.Copy(Ask(9, i), 0, cfg, i, 16);
             if (v[1] == 0 && !searched) { searched = true; Learning = true; try { Learn(); } finally { Learning = false; } v = Ask(1); }
             Fast = v[1] != 0; ChipText = L.T("Program ekranu: Auxel ") + v[0] + (Fast ? "." : L.T(", nie rozpoznał wyświetlacza."));

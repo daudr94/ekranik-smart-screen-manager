@@ -27,10 +27,22 @@ Auxel also looks for an ST7796 display controller, but that has only been tested
 
 ## First installation
 
-You need [WCHISPStudio](https://www.wch.cn/downloads/WCHISPTool_Setup_exe.html), the chip maker's free tool for Windows, two USB-C data cables (one with a USB-A plug) and a short thin wire.
+You need [WCHISPStudio](https://www.wch.cn/downloads/WCHISPTool_Setup_exe.html) (Auxel only uses the driver it installs), two USB-C data cables (one with a USB-A plug) and a short thin wire.
 
-1. In Auxel open **Settings → Custom screen firmware…** and save the firmware file. It is the same file as [auxel-ekran.hex](auxel-ekran.hex).
-2. In WCHISPStudio choose **E8051 USB MCUs**, then set:
+1. Install WCHISPStudio and leave it closed.
+2. Unplug the screen, open the case and **unplug the display ribbon**.
+3. In Auxel open **Settings → Custom screen firmware…**, tick the consent and press **Install to the screen**. Auxel now waits for up to 5 minutes.
+4. Connect as in the picture. Hold the wire on the right end of R4 and on one of the two **middle** contacts of the loose plug, then plug the normal cable into the computer. Remove the wire after about a second.
+
+![Where to touch](boot-en.jpg)
+
+5. Auxel checks the chip, installs the firmware and shows the result. If it keeps waiting, unplug the cable and try the other middle contact. Never touch the outer contacts.
+6. Unplug **both** cables, plug the ribbon back in and connect the screen. Auxel detects the display, which takes up to two minutes. If the screen stays black, press **Recognise display** in Settings.
+7. If the colours look wrong, try the other colour sets in Settings. Close the case once everything works.
+
+### If Auxel cannot do it
+
+Save the firmware file from the same window (it is [auxel-ekran.hex](auxel-ekran.hex)), close Auxel and use WCHISPStudio: choose **E8051 USB MCUs**, set the options below, tick **Automatic Download When Device Connect** and repeat step 4. Wait for **Succeed!**, then untick automatic download.
 
 | Option | Value |
 |---|---|
@@ -41,17 +53,6 @@ You need [WCHISPStudio](https://www.wch.cn/downloads/WCHISPTool_Setup_exe.html),
 | **Download Cfg Pin** | **P3.6. Do not change it, or you may lose this way into update mode** |
 | Run The Target Program After Download, Clear DataFlash | ticked |
 | Everything else | unchanged |
-
-3. Close Auxel and the vendor's app. Unplug the screen, open the case and **unplug the display ribbon**.
-4. Tick **Automatic Download When Device Connect**. The chip waits for only a few seconds, so the tool has to be ready.
-5. Connect as in the picture. Hold the wire on the right end of R4 and on one of the two **middle** contacts of the loose plug, then plug the normal cable into the computer. Remove the wire after about a second.
-
-![Where to touch](boot-en.jpg)
-
-6. Wait for **Succeed!**. If nothing happens, unplug the cable and try the other middle contact. Never touch the outer contacts.
-7. Untick automatic download, unplug **both** cables, plug the ribbon back in and connect the screen.
-8. Start Auxel. It detects the firmware and the display. If the screen stays black, open Settings and press **Check firmware**, then **Recognise display**.
-9. If the colours look wrong, try the other colour sets in Settings. Close the case once everything works.
 
 ## Later updates
 

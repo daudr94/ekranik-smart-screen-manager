@@ -27,10 +27,22 @@ Auxel 也能识别 ST7796 控制器，但仅在模拟器中测试过。
 
 ## 首次刷写
 
-需要芯片厂商提供的免费 Windows 工具 [WCHISPStudio](https://www.wch.cn/downloads/WCHISPTool_Setup_exe.html)、两根 USB-C 数据线（其中一根带 USB-A 插头）和一小段细导线。
+需要 [WCHISPStudio](https://www.wch.cn/downloads/WCHISPTool_Setup_exe.html)（Auxel 只使用随其安装的驱动）、两根 USB-C 数据线（其中一根带 USB-A 插头）和一小段细导线。
 
-1. 在 Auxel 中打开 **设置 → 自定义屏幕固件…** 并保存固件文件。该文件与 [auxel-ekran.hex](auxel-ekran.hex) 相同。
-2. 在 WCHISPStudio 中选择 **E8051 USB MCUs**，并设置：
+1. 安装 WCHISPStudio，并保持关闭。
+2. 拔下屏幕，打开外壳，并**断开显示屏排线**。
+3. 在 Auxel 中打开 **设置 → 自定义屏幕固件…**，勾选确认项，然后点击 **刷写到屏幕**。Auxel 最多等待 5 分钟。
+4. 按图连接。将导线按在 R4 右端和悬空插头**中间**两个触点之一上，然后把普通数据线插入电脑。约一秒后移开导线。
+
+![接触位置](boot-zh.jpg)
+
+5. Auxel 会检查芯片、刷写固件并显示结果。如果仍在等待，请拔下数据线，再试另一个中间触点。切勿接触外侧触点。
+6. 拔下**两根**数据线，插回排线，再连接屏幕。Auxel 会识别显示屏，最多需要两分钟。如果屏幕仍为黑色，请在设置中点击 **识别显示屏**。
+7. 如果颜色不正确，请在设置中尝试其他颜色方案。一切正常后再装回外壳。
+
+### 如果 Auxel 无法完成
+
+从同一窗口保存固件文件（即 [auxel-ekran.hex](auxel-ekran.hex)），关闭 Auxel 并使用 WCHISPStudio：选择 **E8051 USB MCUs**，按下表设置选项，勾选 **Automatic Download When Device Connect**，然后重复第 4 步。等待出现 **Succeed!**，再取消勾选自动下载。
 
 | 选项 | 值 |
 |---|---|
@@ -41,17 +53,6 @@ Auxel 也能识别 ST7796 控制器，但仅在模拟器中测试过。
 | **Download Cfg Pin** | **P3.6，请勿更改，否则可能无法再用此方法进入刷写模式** |
 | Run The Target Program After Download、Clear DataFlash | 勾选 |
 | 其他选项 | 保持不变 |
-
-3. 关闭 Auxel 和厂商软件。拔下屏幕，打开外壳，并**断开显示屏排线**。
-4. 勾选 **Automatic Download When Device Connect**。芯片只等待几秒钟，因此工具必须提前准备好。
-5. 按图连接。将导线按在 R4 右端和悬空插头**中间**两个触点之一上，然后把普通数据线插入电脑。约一秒后移开导线。
-
-![接触位置](boot-zh.jpg)
-
-6. 等待出现 **Succeed!**。如果没有反应，请拔下数据线，再试另一个中间触点。切勿接触外侧触点。
-7. 取消勾选自动下载，拔下**两根**数据线，插回排线，再连接屏幕。
-8. 启动 Auxel，它会自动识别固件和显示屏。如果屏幕仍为黑色，请在设置中点击 **检查固件**，然后点击 **识别显示屏**。
-9. 如果颜色不正确，请在设置中尝试其他颜色方案。一切正常后再装回外壳。
 
 ## 后续更新
 

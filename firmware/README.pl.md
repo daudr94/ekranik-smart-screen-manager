@@ -27,10 +27,22 @@ Auxel rozpoznaje też sterownik ST7796, ale to sprawdziliśmy tylko w symulatorz
 
 ## Pierwsze wgranie
 
-Potrzebujesz [WCHISPStudio](https://www.wch.cn/downloads/WCHISPTool_Setup_exe.html), czyli darmowego narzędzia producenta układu dla Windows, dwóch kabli USB-C do danych (jeden z wtyczką USB-A) i krótkiego, cienkiego przewodu.
+Potrzebujesz [WCHISPStudio](https://www.wch.cn/downloads/WCHISPTool_Setup_exe.html) (Auxel korzysta tylko ze sterownika, który się z nim instaluje), dwóch kabli USB-C do danych (jeden z wtyczką USB-A) i krótkiego, cienkiego przewodu.
 
-1. W Auxelu otwórz **Ustawienia → Własny program ekranu…** i zapisz plik programu. To ten sam plik co [auxel-ekran.hex](auxel-ekran.hex).
-2. W WCHISPStudio wybierz **E8051 USB MCUs** i ustaw:
+1. Zainstaluj WCHISPStudio i zostaw je zamknięte.
+2. Odłącz ekran, otwórz obudowę i **wypnij taśmę wyświetlacza**.
+3. W Auxelu otwórz **Ustawienia → Własny program ekranu…**, zaznacz zgodę i kliknij **Wgraj do ekranu**. Auxel czeka teraz do 5 minut.
+4. Połącz wszystko jak na rysunku. Trzymaj przewód na prawym końcu R4 i na jednym z dwóch **środkowych** styków luźnej wtyczki, a potem podłącz zwykły kabel do komputera. Po około sekundzie zabierz przewód.
+
+![Gdzie dotknąć](boot-pl.jpg)
+
+5. Auxel sprawdzi układ, wgra program i pokaże wynik. Jeśli nadal czeka, odłącz kabel i spróbuj z drugim środkowym stykiem. Skrajnych styków nie dotykaj nigdy.
+6. Odłącz **oba** kable, wepnij taśmę i podłącz ekran. Auxel rozpozna wyświetlacz, to potrwa do dwóch minut. Jeśli ekran zostaje czarny, kliknij w Ustawieniach **Rozpoznaj wyświetlacz**.
+7. Jeśli kolory są złe, wypróbuj w Ustawieniach inne zestawy barw. Obudowę złóż, gdy wszystko działa.
+
+### Gdyby Auxel nie dał rady
+
+Zapisz plik programu z tego samego okna (to [auxel-ekran.hex](auxel-ekran.hex)), zamknij Auxel i użyj WCHISPStudio: wybierz **E8051 USB MCUs**, ustaw opcje z tabeli, zaznacz **Automatic Download When Device Connect** i powtórz krok 4. Poczekaj na **Succeed!**, a potem odznacz automatyczne wgrywanie.
 
 | Opcja | Wartość |
 |---|---|
@@ -41,17 +53,6 @@ Potrzebujesz [WCHISPStudio](https://www.wch.cn/downloads/WCHISPTool_Setup_exe.ht
 | **Download Cfg Pin** | **P3.6. Nie zmieniaj, bo możesz stracić to wejście w tryb wgrywania** |
 | Run The Target Program After Download, Clear DataFlash | zaznaczone |
 | Cała reszta | bez zmian |
-
-3. Zamknij Auxel i program producenta. Odłącz ekran, otwórz obudowę i **wypnij taśmę wyświetlacza**.
-4. Zaznacz **Automatic Download When Device Connect**. Układ czeka tylko kilka sekund, więc narzędzie musi być gotowe wcześniej.
-5. Połącz wszystko jak na rysunku. Trzymaj przewód na prawym końcu R4 i na jednym z dwóch **środkowych** styków luźnej wtyczki, a potem podłącz zwykły kabel do komputera. Po około sekundzie zabierz przewód.
-
-![Gdzie dotknąć](boot-pl.jpg)
-
-6. Poczekaj na **Succeed!**. Jeśli nic się nie dzieje, odłącz kabel i spróbuj z drugim środkowym stykiem. Skrajnych styków nie dotykaj nigdy.
-7. Odznacz automatyczne wgrywanie, odłącz **oba** kable, wepnij taśmę i podłącz ekran.
-8. Uruchom Auxel. Sam rozpozna program i wyświetlacz. Jeśli ekran zostaje czarny, w Ustawieniach kliknij **Sprawdź program**, a potem **Rozpoznaj wyświetlacz**.
-9. Jeśli kolory są złe, wypróbuj w Ustawieniach inne zestawy barw. Obudowę złóż, gdy wszystko działa.
 
 ## Kolejne wersje
 

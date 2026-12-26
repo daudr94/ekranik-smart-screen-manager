@@ -7,7 +7,7 @@ namespace Auxel
 {
     public class Reading
     {
-        public double Num = double.NaN;
+        public double Num = double.NaN, Raw = double.NaN; // Raw: przed zamianą jednostek, do progów i kolorów
         public string Text;      // dla źródeł tekstowych
         public string Unit = "";
         public string Format(int decimals, CultureInfo c) { return double.IsNaN(Num) ? "–" : Num.ToString("F" + decimals, c); }
@@ -25,13 +25,19 @@ namespace Auxel
         public virtual Alert AlertFor(string app) { return new Alert(); }
         public virtual DateTime Now { get { return DateTime.Now; } }
 
-        public Reading Read(string id)
+        public virtual bool Playing { get { return false; } }
+        public virtual bool Gaming { get { return false; } }
+        public virtual double HistoryAge { get { return 1; } } // ile sekund temu doszedł ostatni punkt wykresu
+        /// Poziomy 0..1 w tylu pasmach; null = nie ma dźwięku.
+        public virtual float[] Spectrum(int bands) { return null; }
+
+        public Reading Read(string id, double? instead = null)
         {
             var s = Sources.Get(id);
             if (s == null) return new Reading { Text = "?" };
             if (!s.IsNumber) return new Reading { Text = Str(id) ?? "–" };
-            double v = Num(id);
-            var r = new Reading { Num = v, Unit = s.Unit };
+            double v = instead ?? Num(id);
+            string unit = s.Unit; double raw = v; Units.Turn(ref v, ref unit); var r = new Reading { Num = v, Raw = instead == null ? raw : Num(id), Unit = unit };
             if (id == "net.down" || id == "net.up")
             {
                 if (v < 0.95) { r.Num = v * 1024; r.Unit = "KB/s"; }
@@ -81,6 +87,11 @@ namespace Auxel
         public override int WeatherCode(int day, out bool night) { night = day == 0; return new[] { 2, 61, 71, 0 }[day]; }
         public override Image Cover { get { return cover; } }
         public override int CoverVersion { get { return 1; } }
+        public override bool Playing { get { return true; } }
+        public override float[] Spectrum(int n)
+        {
+            var r = new float[n]; double t = Renderer.Millis() / 1000.0; for (int i = 0; i < n; i++) { double x = i / (double)n; r[i] = (float)Math.Max(.03, (.86 - x * .5) * (.55 + .45 * Math.Sin(x * 23 + Math.Sin(t * 2.1 + x * 9) * 2.2) * Math.Cos(t * 3.3 + x * 5))); } return r;
+        }
 
         static Bitmap MakeCover()
         {

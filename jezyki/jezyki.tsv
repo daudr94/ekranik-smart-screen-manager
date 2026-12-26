@@ -684,3 +684,264 @@ zasilanie	power	通电
 strażnik	watchdog	看门狗
 nóżka RST	RST pin	RST 引脚
 Jasność	Brightness	亮度
+Wskaźnik	Gauge	仪表
+Widmo dźwięku	Audio spectrum	音频频谱
+Zapisz zestaw do pliku…	Save set to file…	将套装保存到文件…
+Ten plik nie jest zestawem Auxela.	This file is not an Auxel set.	此文件不是 Auxel 套装。
+Gotowy zestaw: 	Ready-made set: 	现成套装：
+Wczytaj zestaw z pliku…	Load set from file…	从文件加载套装…
+Wklej	Paste	粘贴
+Kopiuj	Copy	复制
+Wytnij	Cut	剪切
+Kopiuj wygląd	Copy style	复制样式
+Wklej wygląd	Paste style	粘贴样式
+Zablokuj położenie	Lock position	锁定位置
+Bez wejścia	No entrance	无入场动画
+Pojawianie	Fade in	淡入
+Wjazd z lewej	Slide from left	从左侧滑入
+Wjazd z prawej	Slide from right	从右侧滑入
+Wjazd z dołu	Slide from bottom	从底部滑入
+Wjazd z góry	Slide from top	从顶部滑入
+Powiększenie	Zoom in	放大
+Odsłanianie	Reveal	擦除显示
+Wskaźnik: 	Gauge: 	仪表：
+Tło z kolorów okładki	Background from cover colours	使用封面颜色作背景
+Wejście motywu	Theme entrance	主题入场动画
+Czas ruchu	Duration	动画时长
+Odstęp między elementami	Delay between elements	元素间隔
+Kolejność	Order	顺序
+Warstwami	By layer	按图层
+Z góry na dół	Top to bottom	从上到下
+Od lewej do prawej	Left to right	从左到右
+Pokaż wejście	Play entrance	播放入场动画
+Zagra po każdej zmianie motywu. Pojedynczy element może mieć własne wejście.	Plays on every theme change. A single element can have its own entrance.	每次切换主题时播放。单个元素可以有自己的入场动画。
+Animacje są ograniczone w Ustawieniach, w zakładce Animacje.	Animations are limited in Settings, on the Animations page.	动画已在“设置”的“动画”页面中受限。
+Wyrównaj do siebie	Align to each other	相互对齐
+Wyrównaj do ekranu	Align to screen	与屏幕对齐
+Góra	Top	顶部
+Dół	Bottom	底部
+Równe odstępy	Equal spacing	等间距
+W poziomie	Horizontal	水平
+W pionie	Vertical	垂直
+Płynne dochodzenie do wartości	Smooth change of value	数值平滑过渡
+Od razu	Instant	立即
+Przewijanie	Roll	滚动
+Klapki	Flip	翻牌
+Przenikanie	Swap	切换
+Płynne liczenie	Count up	数字递进
+Zmiana cyfr	Digit change	数字变化方式
+Czas zmiany	Change duration	变化时长
+Płytka pod każdą cyfrą	Tile behind each digit	每个数字下的底牌
+Płytka	Tile	底牌
+Przy ostrzeżeniu	On warning	警告时
+Tylko kolor	Colour only	仅变色
+Pulsuje	Pulse	脉动
+Miga	Blink	闪烁
+Zmienia kolory na przemian	Alternate colours	颜色交替
+Tempo	Pace	节奏
+Bez ruchu	No motion	无动态
+Płynący wzór	Flowing pattern	流动图案
+Biegnące światło	Running light	流光
+Błysk	Glint	闪光
+Oddychanie	Breathing	呼吸
+Żywa pogoda	Live weather	动态天气
+Ruch	Motion	动态
+Czas jednego cyklu	Cycle time	单次周期
+Długość światła	Light length	光带长度
+Szerokość błysku	Glint width	闪光宽度
+Siła	Strength	强度
+W przeciwną stronę	Reverse direction	反方向
+Kolor światła	Light colour	光的颜色
+Przesuwaj wykres płynnie	Scroll the chart smoothly	图表平滑滚动
+Zmienia cały wykres wiele razy na sekundę, więc na fabrycznym programie ekranu może szarpać.	Redraws the whole chart many times a second, so it may stutter with the factory screen firmware.	每秒多次重绘整个图表，使用出厂屏幕固件时可能卡顿。
+Wejście elementu	Element entrance	元素入场动画
+Jak w motywie	Same as theme	与主题相同
+Dodatkowe opóźnienie	Extra delay	额外延迟
+Gdy odczyt jest wysoki	When a reading is high	读数较高时
+Gdy odczyt jest niski	When a reading is low	读数较低时
+Gdy gra muzyka	While music plays	播放音乐时
+Gdy nic nie gra	When nothing plays	未播放音乐时
+Podczas gry	While gaming	游戏时
+Poza grą	When not gaming	非游戏时
+Poniżej	Below	低于
+Na podglądzie ukryty element jest przygaszony, na ekranie znika całkiem.	A hidden element is dimmed in the preview and disappears completely on the screen.	隐藏的元素在预览中变暗，在屏幕上完全消失。
+Jeden kolor	Single colour	单色
+Przejście w poziomie	Horizontal gradient	水平渐变
+Przejście na długości	Gradient along the length	沿长度渐变
+Zależnie od wartości	By value	随数值变化
+Przejście w pionie	Vertical gradient	垂直渐变
+Koniec	End	末端
+Bez koloru środkowego	No middle colour	不用中间色
+Data i godzina (rrrr-mm-dd gg:mm)	Date and time (yyyy-mm-dd hh:mm)	日期和时间（yyyy-mm-dd hh:mm）
+Pokazuj	Show	显示
+Dni i godziny	Days and hours	天和小时
+Same dni	Days only	仅天数
+Godziny, minuty, sekundy	Hours, minutes, seconds	时、分、秒
+Druga linia	Second line	第二条线
+Trzecia linia	Third line	第三条线
+Rodzaj wykresu	Chart type	图表类型
+Linia z wypełnieniem	Filled line	填充折线
+Sama linia	Line only	仅折线
+Słupki	Bars	柱状
+Grubość linii	Line width	线宽
+Zakres	Range	时间范围
+Wygląd wskaźnika	Gauge style	仪表样式
+Łuk i wskazówka	Arc and needle	弧形与指针
+Podziałka i wskazówka	Ticks and needle	刻度与指针
+Sam łuk	Arc only	仅弧形
+Wygląd	Style	样式
+Słupki od środka	Bars from the middle	居中柱状
+Fala	Wave	波形
+Diody	LEDs	LED 灯格
+Liczba pasm	Number of bands	频段数量
+Czułość	Sensitivity	灵敏度
+Opadające szczyty	Falling peaks	下落峰值
+Szczyty	Peaks	峰值
+Pokazuje dźwięk, który gra na głośnikach lub słuchawkach. Nic nie jest nagrywane.	Shows the sound playing on your speakers or headphones. Nothing is recorded.	显示扬声器或耳机正在播放的声音。不会录制任何内容。
+Pisanie na maszynie	Typewriter	打字机
+Odszyfrowywanie	Decrypt	解码
+Czas na znak	Time per character	每字符时间
+Powtarzaj co (0 = tylko nowy tekst)	Repeat every (0 = new text only)	重复间隔（0 = 仅新文本）
+Siatka w perspektywie	Perspective grid	透视网格
+Wskazówka	Needle	指针
+Bez koloru z okładki	No cover colour	不使用封面颜色
+Główny kolor okładki	Main cover colour	封面主色
+Drugi kolor okładki	Second cover colour	封面次色
+Ciemny kolor okładki	Dark cover colour	封面深色
+Rozpiętość łuku	Arc span	弧度范围
+Cień i obrys	Shadow and outline	阴影和描边
+Cień	Shadow	阴影
+Obrys	Outline	描边
+Kiedy widać	When visible	何时显示
+Zablokowany element zaznaczysz tylko z listy elementów motywu.	A locked element can only be selected from the theme's element list.	锁定的元素只能从主题的元素列表中选择。
+Animacje	Animations	动画
+Noc i bezczynność	Night and idle	夜间与闲置
+Odczyty i jednostki	Readings and units	读数与单位
+Własne dane i historia	Own data and history	自定义数据与历史
+Skróty klawiszowe	Keyboard shortcuts	键盘快捷键
+Jasność nocą	Night brightness	夜间亮度
+Dotyczy wszystkich motywów. Konkretne animacje ustawiasz w edytorze, w części Ruch przy elemencie.	Applies to all themes. Set individual animations in the editor, under Motion for each element.	适用于所有主题。具体动画可在编辑器中元素的“动态”部分设置。
+Wyłączone	Off	关闭
+Oszczędne	Light	节能
+Wszystkie	All	全部
+Nic się nie rusza, wartości zmieniają się od razu.	Nothing moves and values change instantly.	没有动画，数值立即变化。
+Zostają płynne wartości, zmiana cyfr i ostrzeżenia. Ozdoby stoją.	Smooth values, digit changes and warnings stay. Decorations are still.	保留平滑数值、数字变化和警告，装饰保持静止。
+Działa wszystko, co ustawisz w motywie.	Everything you set in the theme plays.	主题中设置的所有动画都会播放。
+Oszczędzaj procesor podczas gry	Save CPU while gaming	游戏时节省处理器资源
+Gdy grasz, ozdoby stoją, a ekran odświeża się najwyżej 6 razy na sekundę.	While you play, decorations are still and the screen refreshes at most 6 times a second.	游戏时装饰静止，屏幕每秒最多刷新 6 次。
+Najwięcej klatek na sekundę	Maximum frames per second	每秒最大帧数
+Więcej klatek to płynniejszy ruch i większe obciążenie procesora. Duże elementy i tak ogranicza szybkość kabla.	More frames mean smoother motion and more CPU load. Large elements are limited by the cable speed anyway.	帧数越高越流畅，处理器负载也越大。大型元素仍受线缆速度限制。
+Zmieniaj jasność o wybranych godzinach	Change brightness at set hours	在指定时间更改亮度
+Od godziny	From	开始时间
+Do godziny	To	结束时间
+Gdy odejdziesz od komputera	When you leave the computer	离开电脑时
+Po zablokowaniu Windows	After locking Windows	锁定 Windows 后
+Po czasie bez ruchu	After no activity for	无操作时长
+nigdy	never	从不
+Co wtedy zrobić	What to do then	届时操作
+zgaś	turn off	关闭屏幕
+Nie wygaszaj, gdy gra muzyka, film albo gra	Stay on during music, films and games	播放音乐、电影或游戏时不熄屏
+Ekran wraca najdalej sekundę po ruchu myszą albo odblokowaniu Windows.	The screen comes back within a second of mouse movement or unlocking Windows.	移动鼠标或解锁 Windows 后，屏幕会在一秒内恢复。
+Kliknij pole i naciśnij klawisze, na przykład Ctrl + Alt + strzałka. Skróty działają w każdym programie. Esc czyści skrót.	Click a field and press the keys, for example Ctrl + Alt + arrow. Shortcuts work in every program. Esc clears a shortcut.	点击字段并按下按键，例如 Ctrl + Alt + 方向键。快捷键在所有程序中有效。按 Esc 清除。
+brak	none	无
+Ten skrót zajmuje już inny program. Wybierz inny.	Another program already uses this shortcut. Choose a different one.	此快捷键已被其他程序占用，请选择其他组合。
+Naciśnij klawisze…	Press the keys…	请按下按键…
+Własne odczyty	Own readings	自定义读数
+Liczba albo tekst z pliku na dysku lub z adresu w sieci. W edytorze znajdziesz je w grupie Własne.	A number or text from a file on disk or a web address. In the editor they are in the Own group.	来自磁盘文件或网址的数字或文本。在编辑器中位于“自定义”组。
+Własne	Own	自定义
+Zmień	Edit	编辑
+Dodaj odczyt…	Add reading…	添加读数…
+Historia odczytów	Reading history	读数历史
+Zapisuj odczyty do pliku CSV	Save readings to a CSV file	将读数保存到 CSV 文件
+Wybrane odczyty: 	Selected readings: 	已选读数：
+Otwórz folder	Open folder	打开文件夹
+Zapis co	Save every	保存间隔
+Usuwaj starsze niż	Delete older than	删除早于
+ dni	 days	 天
+Jeden plik na dzień, otworzysz go w Excelu. Temperatury są zawsze w °C.	One file per day, opens in Excel. Temperatures are always in °C.	每天一个文件，可用 Excel 打开。温度始终为 °C。
+Ping	Ping	Ping
+Adres do sprawdzania	Address to check	检测地址
+Kopia zapisana.	Backup saved.	备份已保存。
+Wczytać kopię? Zastąpi obecne ustawienia i motywy, a Auxel uruchomi się ponownie. Obecne pliki zostaną odłożone w folderze programu.	Load this backup? It will replace your current settings and themes, and Auxel will restart. Your current files will be kept in the program folder.	加载此备份？它将替换当前设置和主题，Auxel 会重新启动。当前文件将保留在程序文件夹中。
+Ten plik nie jest kopią Auxela.	This file is not an Auxel backup.	此文件不是 Auxel 备份。
+Jednostki	Units	单位
+Temperatura w °F	Temperature in °F	温度使用 °F
+Wiatr w milach na godzinę	Wind in miles per hour	风速使用英里/小时
+Progi ostrzeżeń w edytorze podajesz zawsze w °C.	Warning limits in the editor are always in °C.	编辑器中的警告阈值始终使用 °C。
+Kopia zapasowa	Backup	备份
+Ustawienia, zestawy i wszystkie Twoje motywy w jednym pliku.	Settings, sets and all your themes in one file.	设置、套装和您的所有主题保存在一个文件中。
+Zapisz kopię…	Save backup…	保存备份…
+Wczytaj kopię…	Load backup…	加载备份…
+Mój odczyt	My reading	我的读数
+Własny odczyt	Own reading	自定义读数
+Plik albo adres http	File or http address	文件或 http 地址
+Co wyjąć z treści (puste = pierwsza liczba)	What to extract (empty = first number)	提取内容（留空 = 第一个数字）
+Dla JSON podaj ścieżkę, np. dane.lista[0].cena. Dla zwykłego tekstu wyrażenie między ukośnikami, np. /Kurs: ([0-9.]+)/	For JSON give a path, e.g. data.list[0].price. For plain text, an expression between slashes, e.g. /Rate: ([0-9.]+)/	JSON 请填写路径，例如 data.list[0].price。普通文本请使用斜杠之间的表达式，例如 /Rate: ([0-9.]+)/
+Jednostka	Unit	单位
+Najwyższa wartość	Highest value	最大值
+Odczyt co (s)	Read every (s)	读取间隔（秒）
+To jest tekst, nie liczba	This is text, not a number	这是文本，不是数字
+Pokazuj jedno miejsce po przecinku	Show one decimal place	显示一位小数
+Sprawdź	Test	测试
+Nic nie pasuje do wzoru.	Nothing matches the pattern.	没有匹配的内容。
+Nie ma tu liczby: 	No number here: 	此处没有数字：
+Odczytano: 	Read: 	读取结果：
+Zapisz	Save	保存
+Podaj nazwę i plik albo adres.	Enter a name and a file or address.	请输入名称以及文件或地址。
+Wentylatory	Fans	风扇
+Wentylator karty	Graphics card fan	显卡风扇
+Wentylator procesora	Processor fan	处理器风扇
+Wentylator obudowy	Case fan	机箱风扇
+Baterie	Batteries	电池
+Najsłabsza bateria Bluetooth	Lowest Bluetooth battery	电量最低的蓝牙设备
+Nazwa tego urządzenia	Name of that device	该设备名称
+Słuchawki	Headphones	耳机
+Bateria laptopa	Laptop battery	笔记本电池
+Odliczanie do daty	Countdown to a date	日期倒计时
+6 d 2 godz.	6 d 2 h	6 天 2 小时
+Zmierzch	Dusk	暮色
+Laguna	Lagoon	潟湖
+Zachód	Sunset	日落
+Grafit	Graphite	石墨
+Zielony	Green	绿色
+Bursztynowy	Amber	琥珀色
+Niebieski	Blue	蓝色
+Biały	White	白色
+Pomarańczowy	Orange	橙色
+Fioletowy	Purple	紫色
+Miętowy	Mint	薄荷色
+Szkło	Glass	玻璃
+Szkło: gra	Glass: game	玻璃：游戏
+Szkło: muzyka	Glass: music	玻璃：音乐
+Szkło: pogoda	Glass: weather	玻璃：天气
+Szkło: wiadomości	Glass: messages	玻璃：消息
+Szkło: noc	Glass: night	玻璃：夜间
+Terminal	Terminal	终端
+Terminal: gra	Terminal: game	终端：游戏
+Terminal: muzyka	Terminal: music	终端：音乐
+Terminal: pogoda	Terminal: weather	终端：天气
+Terminal: wiadomości	Terminal: messages	终端：消息
+Terminal: noc	Terminal: night	终端：夜间
+Synthwave	Synthwave	合成波
+Synthwave: gra	Synthwave: game	合成波：游戏
+Synthwave: muzyka	Synthwave: music	合成波：音乐
+Synthwave: pogoda	Synthwave: weather	合成波：天气
+Synthwave: wiadomości	Synthwave: messages	合成波：消息
+Synthwave: noc	Synthwave: night	合成波：夜间
+Moc	Power	功耗
+Zegary	Gauges	仪表盘
+Zegary: gra	Gauges: game	仪表盘：游戏
+Zegary: muzyka	Gauges: music	仪表盘：音乐
+Zegary: pogoda	Gauges: weather	仪表盘：天气
+Zegary: wiadomości	Gauges: messages	仪表盘：消息
+Zegary: noc	Gauges: night	仪表盘：夜间
+Szkło: wzór	Glass: template	玻璃：示例
+Terminal: wzór	Terminal: template	终端：示例
+Synthwave: wzór	Synthwave: template	合成波：示例
+Zegary: wzór	Gauges: template	仪表盘：示例
+Następny motyw	Next theme	下一个主题
+Poprzedni motyw	Previous theme	上一个主题
+Zgaś lub zapal ekran	Turn the screen off or on	关闭或打开屏幕
+Włącz lub wyłącz przełączanie zestawu	Turn set switching on or off	开启或关闭套装自动切换
+Zestaw Auxela|*.auxelset	Auxel set|*.auxelset	Auxel 套装|*.auxelset
+Kopia Auxela|*.zip	Auxel backup|*.zip	Auxel 备份|*.zip

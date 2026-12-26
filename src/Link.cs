@@ -82,7 +82,8 @@ namespace Auxel
         public void SetPort(string p) { lock (gate) { portCfg = p; reset = false; } drop = true; wake.Set(); }
         public void Reset() { lock (gate) reset = true; wake.Set(); }
         public void Sleep(bool on) { asleep = on; wake.Set(); if (on) Thread.Sleep(700); }
-        volatile bool drop;
+        volatile bool drop; /// Ekran wygaszony przez program: nocą, po blokadzie albo skrótem.
+        public bool Dark { get { return dark; } set { if (dark != value) { dark = value; wake.Set(); } } } volatile bool dark;
 
         public void Dispose()
         {
@@ -163,7 +164,7 @@ namespace Auxel
                     if (act != null && (actEnd > 0 ? clock >= actEnd : port == null && clock - actFrom > Patience)) { act = null; over = leaving && !playNew; themeNew = true; }
                     fresh = playNew || themeNew && act == null; if (playNew) { act = t = play; actMs = playMs; actFrom = clock; actEnd = 0; playNew = false; } else if (fresh) { t = theme; themeNew = false; }
                 }
-                if (leaving && (over || Late || port == null || asleep)) break;
+                if (leaving && (over || Late || port == null || asleep || dark)) break;
                 lock (gate) { doReset = deep = reset; reset = false; fl = flip; br = bright; cfg = portCfg; }
                 try
                 {
@@ -175,7 +176,7 @@ namespace Auxel
                             lock (Renderer.Gdi) { if (g != null) { g.Dispose(); bmp.Dispose(); } bmp = new Bitmap(t.Width, t.Height, PixelFormat.Format32bppPArgb); g = Graphics.FromImage(bmp); }
                             frame = new ushort[t.Width * t.Height]; shown = null; sentOri = -1; jump = true;
                         }
-                        animated = Renderer.NeedsAnimation(t); if (t.Id != lastId) { lastId = t.Id; jump = true; due.Clear(); }
+                        animated = Renderer.NeedsAnimation(t); if (t.Id != lastId) { lastId = t.Id; jump = true; due.Clear(); lock (Renderer.Gdi) rend.Hold(t); }
                     }
                     if (drop) { drop = false; Close(); State = LinkState.Searching; nextTry = 0; }
                     if (port == null)
@@ -184,12 +185,12 @@ namespace Auxel
                         nextTry = sw.ElapsedMilliseconds + 3000;
                         if (!Open(cfg)) { wake.WaitOne(1000); continue; }
                         shown = null; sentBright = sentOri = -1; sentAsleep = false;
-                        Meet(); if (port == null) continue; if (Own) Unsure = false; // nasz program sam wychodzi z urwanego obrazu
+                        Meet(); if (port == null) continue; Motion.Slow = !Fast; if (Own) Unsure = false; // nasz program sam wychodzi z urwanego obrazu
                         if (Unsure) { Unsure = false; doReset = true; deep = false; } else Cmd(ON, 0);
                     }
                     var job = chipJob; if (job != null && port != null) { chipJob = null; job(); if (port == null || drop) continue; if (again) { again = false; sentOri = -1; sentBright = -1; } }
                     if (doReset) { State = LinkState.Searching; string n = Detail; Detail = L.T("Ekran się restartuje…"); Restart(sim != null ? n : port.PortName, deep); nextTry = sw.ElapsedMilliseconds + 3000; continue; }
-                    if (asleep)
+                    if (asleep || dark)
                     {
                         if (!sentAsleep) { Cmd(OFF, 0); sentAsleep = true; }
                         wake.WaitOne(1000); continue;
@@ -202,7 +203,7 @@ namespace Auxel
 
                     long t0 = sw.ElapsedMilliseconds;
                     lock (Renderer.Gdi) { rend.Draw(g, t, Sample ?? data); g.Flush(); To565(bmp, frame); }
-                    int cost = Cost;
+                    bool moving = animated || rend.NextMs <= 170; int cost = Cost;
                     var rects = Diff.Find(frame, shown, t.Width, t.Height, cost, animated);
                     if (animated && rects.Count == 0) rects = Diff.Find(frame, shown, t.Width, t.Height, cost);
                     if (shown == null) { shown = new ushort[frame.Length]; for (int i = 0; i < shown.Length; i++) shown[i] = (ushort)~frame[i]; wipe = true; } // nie wiadomo, co jest na ekranie, więc idzie wszystko
@@ -219,10 +220,10 @@ namespace Auxel
                     }
                     // Nowy motyw albo inna duża zmiana zastępuje stary obraz równo od góry do dołu, z jednej, nieruchomej klatki.
                     // Przerwane zaczyna od nowa, ale to, co już jest na miejscu, nie idzie drugi raz.
-                    if (jump || total > Rate * .6 && !animated) wipe = true; if (jump) wipeFrom = t0; jump = false;
+                    if (jump || total > Rate * .6 && !moving) wipe = true; if (jump) wipeFrom = t0; jump = false;
                     if (wipe)
                     {
-                        wipe = !Wipe(frame, t.Width, t.Height, sw); if (wipe) continue; if (wipeFrom >= 0) { LastWipe = (sw.ElapsedMilliseconds - wipeFrom) / 1000.0; wipeFrom = -1; }
+                        wipe = !Wipe(frame, t.Width, t.Height, sw); if (wipe) continue; lock (Renderer.Gdi) rend.Go(t); if (wipeFrom >= 0) { LastWipe = (sw.ElapsedMilliseconds - wipeFrom) / 1000.0; wipeFrom = -1; }
                         if (State != LinkState.Connected) Log.Add("Pierwszy obraz wysłany"); State = LinkState.Connected;
                         if (act != null && actEnd == 0) actEnd = sw.ElapsedMilliseconds + actMs;
                         if (hold == 0 && !testWanted) continue; // od razu świeża klatka: zegar mógł pójść dalej

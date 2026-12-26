@@ -41,23 +41,29 @@ namespace Auxel
             slow = new Thread(Slow) { IsBackground = true, Name = "muzyka i pogoda", Priority = ThreadPriority.BelowNormal };
         }
         public void Start() { fast.Start(); slow.Start(); }
-        public void Dispose() { stop = true; wakeFast.Set(); wakeSlow.Set(); if (fast.IsAlive) fast.Join(2500); }
+        public void Dispose() { stop = true; sound.Dispose(); wakeFast.Set(); wakeSlow.Set(); if (fast.IsAlive) fast.Join(2500); }
 
         volatile string[] extra; /// Odczyty potrzebne warunkom zestawu, niezależnie od motywu na ekranie.
         public void SetExtra(IEnumerable<string> ids) { extra = ids == null ? null : ids.ToArray(); }
-        public bool Playing { get { lock (gate) return playing; } }
+        public override bool Playing { get { lock (gate) return playing; } }
+        public volatile bool Game; public override bool Gaming { get { return Game; } }
+        long histAt; public override double HistoryAge { get { return (Renderer.Millis() - Interlocked.Read(ref histAt)) / 1000.0; } }
+        readonly Sound sound = new Sound(); public override float[] Spectrum(int n) { return sound.Levels(n); }
         public List<string> AlertApps() { lock (gate) return need.Where(x => x.StartsWith("alert.")).Select(x => x.Substring(6)).ToList(); }
         public void SetNeeds(params Theme[] ts)
         {
             var n = new HashSet<string>();
-            foreach (var t in ts) foreach (var e in t.Items)
+            foreach (var t in ts) { if (t.CoverBack) n.Add("music.cover"); foreach (var e in t.Items)
+              {
+                if (e.CoverTint > 0) n.Add("music.cover"); if (e.Cond == 1 || e.Cond == 2) n.Add(e.CondSource ?? ""); if (e.Cond == 3 || e.Cond == 4) n.Add("music.title");
                 switch (e.Kind)
                 {
-                    case Kind.Value: case Kind.Bar: case Kind.Ring: case Kind.Chart: n.Add(e.Source ?? ""); break;
+                    case Kind.Value: case Kind.Bar: case Kind.Ring: case Kind.Gauge: n.Add(e.Source ?? ""); break;
+                    case Kind.Chart: n.Add(e.Source ?? ""); if (!string.IsNullOrEmpty(e.Source2)) n.Add(e.Source2); if (!string.IsNullOrEmpty(e.Source3)) n.Add(e.Source3); break;
                     case Kind.WeatherIcon: n.Add("weather.temp"); break;
                     case Kind.Cover: n.Add("music.cover"); break;
                     case Kind.Notify: n.Add("alert." + e.Source); break;
-                }
+                } } }
             var x = extra; if (x != null) n.UnionWith(x); if (n.Any(q => q.StartsWith("fps."))) n.Add("gpu.load"); lock (gate) need = n;
             wakeFast.Set(); wakeSlow.Set();
         }
@@ -80,7 +86,7 @@ namespace Auxel
         public override string Str(string id)
         {
             string t = TimeText(id);
-            if (t != null) return t;
+            if (t != null) return t; if (id == "countdown") return "–";
             if (id == "uptime")
             {
                 long m = Stopwatch.GetTimestamp() / Stopwatch.Frequency / 60;
@@ -159,10 +165,10 @@ namespace Auxel
                     var d = new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory));
                     Set("disk.load", 100.0 * (d.TotalSize - d.TotalFreeSpace) / d.TotalSize); Set("disk.free", d.TotalFreeSpace / 1073741824.0);
                 });
-                bool wantGpu = Needs("gpu."), wantCpu = Needs("cpu.temp") || Needs("cpu.power");
-                if ((wantGpu || wantCpu) && !hwFail)
+                bool wantFan = Needs("cpu.fan") || Needs("case.fan"), wantGpu = Needs("gpu."), wantCpu = Needs("cpu.temp") || Needs("cpu.power");
+                if ((wantGpu || wantCpu || wantFan && Admin.IsAdmin && Admin.PawnIo) && !hwFail)
                 {
-                    try { if (hw == null) { if (tick < 3) goto skip; hw = Guarded(); if (hw == null) { hwFail = true; goto skip; } } ReadHardware(hw, wantGpu, wantCpu); }
+                    try { if (hw == null) { if (tick < 3) goto skip; hw = Guarded(); if (hw == null) { hwFail = true; goto skip; } } ReadHardware(hw, wantGpu, wantCpu); if (wantFan) Fans(hw); }
                     catch (Exception e) { Log.Add(e); if (hw == null) hwFail = true; }
                 }
                 skip:
@@ -186,7 +192,7 @@ namespace Auxel
                         List<double> l; if (!hist.TryGetValue(id, out l)) hist[id] = l = new List<double>();
                         l.Add(v); if (l.Count > HIST) l.RemoveAt(0);
                     }
-                tick++;
+                Interlocked.Exchange(ref histAt, Renderer.Millis()); tick++;
                 wakeFast.WaitOne(1000);
             }
             if (hw != null) try { CloseHardware(hw); } catch { }
@@ -209,7 +215,7 @@ namespace Auxel
         // Osobne metody: jeśli biblioteka czujników się nie wczyta, reszta programu działa dalej.
         class Hardware
         {
-            public Computer C; public IHardware Gpu, Cpu;
+            public Computer C; public IHardware Gpu, Cpu; public bool Board;
             public void Close() { C.Close(); }
         }
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -255,7 +261,7 @@ namespace Auxel
                 Set("gpu.load", load);
                 Set("gpu.temp", Val(g, SensorType.Temperature, "GPU Core", "GPU Hot Spot"));
                 Set("gpu.clock", Val(g, SensorType.Clock, "GPU Core") / 1000);
-                Set("gpu.power", Val(g, SensorType.Power, "GPU Package", "GPU Total", "GPU Core", "GPU Power"));
+                Set("gpu.fan", Val(g, SensorType.Fan, "GPU Fan", "GPU Fan 1", "GPU")); Set("gpu.power", Val(g, SensorType.Power, "GPU Package", "GPU Total", "GPU Core", "GPU Power"));
                 double used = Val(g, SensorType.SmallData, "GPU Memory Used", "D3D Dedicated Memory Used"), tot = Val(g, SensorType.SmallData, "GPU Memory Total", "D3D Dedicated Memory Total");
                 Set("gpu.vramgb", used / 1024); Set("gpu.vram", tot > 0 ? 100 * used / tot : double.NaN);
             }
@@ -266,6 +272,16 @@ namespace Auxel
                 Set("cpu.temp", t > 0 ? t : double.NaN);
                 Set("cpu.power", Val(h.Cpu, SensorType.Power, "CPU Package", "Package"));
             }
+        }
+
+        /// Wentylatory z płyty głównej. Płyta otwierana dopiero, gdy ktoś ich potrzebuje; tak samo jak karta, z zabezpieczeniem na wypadek awarii.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        void Fans(object o)
+        {
+            var h = (Hardware)o; if (!(Admin.IsAdmin && Admin.PawnIo)) return; if (!h.Board) { h.Board = true; File.WriteAllText(Mark, "x"); try { h.C.IsMotherboardEnabled = true; } finally { try { File.Delete(Mark); } catch { } } }
+            var all = new List<ISensor>(); foreach (var b in h.C.Hardware.Where(x => x.HardwareType == HardwareType.Motherboard)) { b.Update(); foreach (var s in b.SubHardware) { s.Update(); all.AddRange(s.Sensors.Where(x => x.SensorType == SensorType.Fan && x.Value.HasValue && x.Value.Value > 0)); } }
+            var cpu = all.FirstOrDefault(x => x.Name.IndexOf("CPU", StringComparison.OrdinalIgnoreCase) >= 0) ?? all.FirstOrDefault(); var rest = all.Where(x => x != cpu).OrderByDescending(x => x.Value.Value).FirstOrDefault();
+            Set("cpu.fan", cpu == null ? double.NaN : cpu.Value.Value); Set("case.fan", rest == null ? double.NaN : rest.Value.Value);
         }
 
         // ---------- muzyka co 2 s, pogoda co 20 min ----------

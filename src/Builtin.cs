@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace Auxel
 {
-    public static class Builtin
+    public static partial class Builtin
     {
         static Element T(int x, int y, int w, int h, string text, string font, int size, string col, int al = 0)
         { return new Element { Kind = Kind.Text, X = x, Y = y, W = w, H = h, Text = text, Font = font, Size = size, Color = col, Align = al }; }
@@ -63,9 +63,10 @@ namespace Auxel
         /// Zamienia tylko kolory z wariantu, więc to, co użytkownik przemalował sam, zostaje.
         public static void Recolor(Theme t, int to)
         {
-            if (t.Palette < 1 || t.Palette > Palettes.Length || to < 1 || to > Palettes.Length) return; var a = Palettes[t.Palette - 1]; var b = Palettes[to - 1];
-            System.Func<string, string> M = c => { int k = System.Array.IndexOf(a, c); return k < 0 ? c : b[k]; };
-            foreach (var e in t.Items) { e.Color = M(e.Color); e.Color2 = M(e.Color2); e.WarnColor = M(e.WarnColor); }
+            var all = PalettesOf(t); if (t.Palette < 1 || t.Palette > all.Length || to < 1 || to > all.Length) return; var a = all[t.Palette - 1]; var b = all[to - 1];
+            System.Func<string, string> M = c => { if (c == null || c.Length < 7) return c; string rgb = "#" + c.Substring(c.Length - 6); int k = System.Array.IndexOf(a, rgb); return k < 0 ? c : c.Substring(0, c.Length - 6) + b[k].Substring(1); }; // przezroczystość zostaje
+            t.Back = M(t.Back); t.Back2 = M(t.Back2);
+            foreach (var e in t.Items) { e.Color = M(e.Color); e.Color2 = M(e.Color2); e.Color3 = M(e.Color3); e.Color4 = M(e.Color4); e.WarnColor = M(e.WarnColor); e.MoveColor = M(e.MoveColor); e.Needle = M(e.Needle); e.Line2 = M(e.Line2); e.Line3 = M(e.Line3); e.Card = M(e.Card); e.ShadowColor = M(e.ShadowColor); }
             t.Palette = to;
         }
 

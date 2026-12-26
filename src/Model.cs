@@ -8,7 +8,7 @@ using System.Xml.Serialization;
 
 namespace Auxel
 {
-    public enum Kind { Text, Value, Bar, Ring, Chart, Clock, WeatherIcon, Calendar, Cover, Picture, Panel, Notify }
+    public enum Kind { Text, Value, Bar, Ring, Chart, Clock, WeatherIcon, Calendar, Cover, Picture, Panel, Notify, Gauge, Spectrum }
 
     public class Element
     {
@@ -41,6 +41,39 @@ namespace Auxel
         [XmlAttribute] public bool Own;              // użytkownik sam wpisał napis, więc nie jest tłumaczony
         [XmlIgnore] public string Shown { get { return Own ? Text : L.T(Text); } }
         [XmlAttribute] public int Group;             // elementy z tym samym numerem (nie 0) zaznacza się i przesuwa razem
+        // ruch i wygląd; każda wartość domyślna oznacza "tak jak przed wersją 2.7"
+        [XmlAttribute] public int Smooth = 500;      // pasek, pierścień, zegar ze wskazówką: ile ms płynie do nowej wartości; 0 = od razu
+        [XmlAttribute] public int Digits;            // zmiana cyfr: 0 od razu, 1 przewijanie, 2 klapki, 3 przenikanie, 4 płynne liczenie
+        [XmlAttribute] public int DigitMs = 400;
+        [XmlAttribute] public string Card = "";      // kolor płytki pod każdą cyfrą; pusty = bez płytek
+        [XmlAttribute] public int WarnFx;            // przy ostrzeżeniu: 0 sam kolor, 1 pulsuje, 2 miga, 3 zmienia kolory na przemian
+        [XmlAttribute] public int WarnMs = 900;
+        [XmlAttribute] public int Move;              // 0 stoi, 1 płynący wzór, 2 biegnące światło, 3 błysk, 4 oddychanie, 5 żywa pogoda
+        [XmlAttribute] public int MoveMs = 3000;     // jeden cykl
+        [XmlAttribute] public int MoveSize = 40;     // długość światła, szerokość błysku albo siła oddychania, w %
+        [XmlAttribute] public bool MoveBack;
+        [XmlAttribute] public string MoveColor = "#FFFFFF";
+        [XmlAttribute] public int Enter = -1;        // wejście: -1 jak w motywie, 0 brak, dalej jak Theme.Enter
+        [XmlAttribute] public int EnterDelay;        // dodatkowe opóźnienie w ms
+        [XmlAttribute] public int FxMs = 60;         // pisanie i odszyfrowanie: ms na znak
+        [XmlAttribute] public int Repeat;            // powtórz pisanie co tyle sekund; 0 = tylko nowy tekst
+        [XmlAttribute] public int Shadow, Outline;   // przesunięcie cienia i grubość obrysu napisu
+        [XmlAttribute] public string ShadowColor = "#99000000", OutlineColor = "#000000";
+        [XmlAttribute] public int Grad;              // 0 jeden kolor, 1 przejście w poziomie lub wzdłuż, 2 zależnie od wartości, 3 w pionie
+        [XmlAttribute] public string Color3 = "#FF5A4F", Color4 = ""; // koniec i środek przejścia; pusty środek = dwa kolory
+        [XmlAttribute] public string Source2 = "", Source3 = "", Line2 = "#F7C548", Line3 = "#B69CFF"; // dodatkowe linie wykresu
+        [XmlAttribute] public int Line = 2;          // grubość linii wykresu
+        [XmlAttribute] public int Span = 90;         // ile ostatnich sekund pokazuje wykres
+        [XmlAttribute] public bool Scroll;           // wykres przesuwa się płynnie
+        [XmlAttribute] public int Sweep;             // rozpiętość łuku w stopniach; 0 = zwykła
+        [XmlAttribute] public string Needle = "#FFFFFF";
+        [XmlAttribute] public int CoverTint;         // kolor z okładki utworu: 0 nie, 1 główny, 2 drugi, 3 ciemny
+        [XmlAttribute] public int Cond;              // widoczny: 0 zawsze, 1 odczyt od, 2 odczyt poniżej, 3 gra muzyka, 4 cisza, 5 trwa gra, 6 nie ma gry
+        [XmlAttribute] public string CondSource = "cpu.temp"; [XmlAttribute] public int CondValue = 80;
+        [XmlAttribute] public bool Locked;           // nie daje się złapać na podglądzie
+        [XmlAttribute] public string Until = "";     // odliczanie: data i godzina, rrrr-MM-dd HH:mm
+        [XmlAttribute] public int Gain = 100;        // widmo dźwięku: czułość w %
+        [XmlAttribute] public bool Peaks = true;     // widmo dźwięku: opadające szczyty
         public Element Copy() { return (Element)MemberwiseClone(); }
         [XmlIgnore] public Rectangle Rect { get { return new Rectangle(X, Y, W, H); } }
     }
@@ -58,7 +91,13 @@ namespace Auxel
         [XmlAttribute] public string Stock = "";     // z którego motywu domyślnego powstała
         [XmlAttribute] public bool Touched;          // zmieniana przez użytkownika, więc nie znika po cichu
         [XmlAttribute] public int Palette;           // 0 = motyw bez gotowych wariantów kolorów, inaczej numer wariantu
+        [XmlAttribute] public int Enter;             // wejście: 0 brak, 1 pojawianie, 2 z lewej, 3 z prawej, 4 z dołu, 5 z góry, 6 powiększenie, 7 odsłanianie
+        [XmlAttribute] public int EnterMs = 500, EnterGap = 60, EnterOrder; // kolejność: 0 warstwami, 1 z góry na dół, 2 od lewej
+        [XmlAttribute] public bool CoverBack;        // tło w ciemnym kolorze okładki, gdy gra muzyka
+        [XmlAttribute] public int Family;            // z której rodziny są warianty kolorów
         public List<Element> Items = new List<Element>();
+        public List<Blob> Pics; // tylko w pliku do przekazania komuś
+        public bool ShouldSerializePics() { return Pics != null && Pics.Count > 0; }
         [XmlIgnore] public bool BuiltIn, Modified;
         /// Motyw z folderu "Start i koniec": pokazywany tylko na chwilę, jako powitanie albo pożegnanie.
         [XmlIgnore] public bool Greeting { get { return BuiltIn ? Id == Builtin.Hello || Id == Builtin.Bye : Folder == App.GreetFolder; } }
@@ -69,6 +108,8 @@ namespace Auxel
 
         [XmlIgnore] public List<Element> Glitchy { get { return Items.Where(i => i.Fx == 3 && (i.Kind == Kind.Text || i.Kind == Kind.Value)).ToList(); } }
 
+        public Theme Copy(bool deep)
+        { return deep ? Copy() : (Theme)MemberwiseClone(); }
         public Theme Copy()
         {
             var t = (Theme)MemberwiseClone();
@@ -94,6 +135,11 @@ namespace Auxel
         public bool AutoUpdate = true; public string SkipVersion = "";
         public bool CpuTemp; // włączona temperatura procesora = start jako administrator
         public bool TrayHintShown;
+        public int Motion = 2, MotionFps = 20; public bool MotionGame = true; // animacje: 0 wyłączone, 1 oszczędne, 2 pełne; limit klatek; oszczędzanie w grze
+        public bool NightOn; public string NightFrom = "22:00", NightTo = "07:00"; public int NightBright = 20;
+        public bool IdleLock, IdleBusy = true; public int IdleMin, IdleDim; // wygaszanie: po blokadzie, po minutach bezczynności; 0 w IdleDim = zgaś całkiem
+        public bool Fahrenheit, Mph; public string PingHost = "1.1.1.1"; public List<int> HotKeys = new List<int>(); public List<OwnSource> Own = new List<OwnSource>();
+        public bool HistOn; public int HistEvery = 5, HistDays = 30; public List<string> HistIds = new List<string>();
         public bool Advanced; public string SettingsPage = "ekran"; // okno Ustawienia: tryb i ostatnia kategoria
         public bool HelloOn = true, ByeOn = true; public int HelloSec = 5, ByeSec = 3; public string HelloId = Builtin.Hello, ByeId = Builtin.Bye; // powitanie i pożegnanie na ekranie
     }
@@ -132,8 +178,10 @@ namespace Auxel
         }
 
         // Zapis przez plik tymczasowy: nagłe wyłączenie komputera nie uszkodzi ustawień.
+        public static volatile bool Frozen; // po wczytaniu kopii nic już nie nadpisuje plików
         static void Write<T>(string f, T o)
         {
+            if (Frozen) return;
             lock (Gate)
             {
                 Directory.CreateDirectory(System.IO.Path.GetDirectoryName(f));
@@ -213,11 +261,29 @@ namespace Auxel
         }
         public static void Save(Theme t) { try { Write(FileOf(t.Id), t); t.Modified = true; } catch (Exception e) { Log.Add(e); } }
         public static void Delete(Theme t) { try { File.Delete(FileOf(t.Id)); } catch (Exception e) { Log.Add(e); } }
-        public static void Export(Theme t, string file) { Write(file, t); }
+        public static void Export(Theme t, string file) { t = t.Copy(); PackPics(t); Write(file, t); }
+        static string PicDir { get { return System.IO.Path.Combine(Dir, "obrazy"); } }
+        static readonly string[] PicExt = { ".png", ".jpg", ".jpeg", ".bmp", ".gif" };
+        /// Obrazki z dysku idą do pliku razem z motywem. Foldery ze zdjęciami nie, bo mogą być ogromne.
+        public static void PackPics(Theme t)
+        {
+            t.Pics = new List<Blob>(); Func<string, string> add = p => { if (string.IsNullOrEmpty(p) || p == Builtin.Logo || !System.IO.File.Exists(p) || new FileInfo(p).Length > 20 << 20) return p; string n = "plik:" + System.IO.Path.GetFileName(p); if (!t.Pics.Any(x => x.Name == n)) t.Pics.Add(new Blob { Name = n, Data = System.IO.File.ReadAllBytes(p) }); return n; };
+            t.BackImage = add(t.BackImage); foreach (var e in t.Items) e.Path = add(e.Path);
+        }
+        public static void UnpackPics(Theme t)
+        {
+            var map = new Dictionary<string, string>();
+            foreach (var b in t.Pics ?? new List<Blob>())
+            {
+                string x = System.IO.Path.GetExtension(b.Name ?? "").ToLowerInvariant(); if (Array.IndexOf(PicExt, x) < 0 || b.Data == null) continue; string h; using (var sha = System.Security.Cryptography.SHA256.Create()) h = BitConverter.ToString(sha.ComputeHash(b.Data)).Replace("-", "").Substring(0, 16).ToLowerInvariant();
+                Directory.CreateDirectory(PicDir); string f = System.IO.Path.Combine(PicDir, h + x); if (!System.IO.File.Exists(f)) System.IO.File.WriteAllBytes(f, b.Data); map[b.Name] = f; // własna nazwa, więc plik z motywu nie trafi poza ten folder
+            }
+            Func<string, string> put = p => { string f; return p != null && map.TryGetValue(p, out f) ? f : p != null && p.StartsWith("plik:") ? "" : p; }; t.BackImage = put(t.BackImage); foreach (var e in t.Items) e.Path = put(e.Path); t.Pics = null;
+        }
         public static Theme Import(string file)
         {
             var t = Read<Theme>(file);
-            if (t != null) { t.Id = NewId(); t.Folder = ""; t.Touched = true; }
+            if (t != null) { UnpackPics(t); t.Id = NewId(); t.Folder = ""; t.Touched = true; }
             return t;
         }
         static string lastId; static int more;
@@ -260,8 +326,8 @@ namespace Auxel
 
     public static class Sources
     {
-        public static readonly List<SourceInfo> All = new List<SourceInfo>();
-        static readonly Dictionary<string, SourceInfo> Map = new Dictionary<string, SourceInfo>();
+        public static volatile List<SourceInfo> All = new List<SourceInfo>();
+        static volatile Dictionary<string, SourceInfo> Map = new Dictionary<string, SourceInfo>();
 
         static void N(string id, string g, string n, string u, double max, double demo, int dec = 0)
         { Put(new SourceInfo { Id = id, Group = g, Name = n, Unit = u, Max = max, Demo = demo, Decimals = dec }); }
@@ -269,6 +335,14 @@ namespace Auxel
         { Put(new SourceInfo { Id = id, Group = g, Name = n, DemoText = demo }); }
         static void Put(SourceInfo s) { All.Add(s); Map[s.Id] = s; }
         public static SourceInfo Get(string id) { SourceInfo s; return id != null && Map.TryGetValue(id, out s) ? s : null; }
+
+        public const string OwnGroup = "Własne";
+        /// Podmienia całe listy naraz, bo wątek ekranu czyta je w tym samym czasie.
+        public static void SetOwn(List<OwnSource> own)
+        {
+            var all = All.Where(s => !s.Id.StartsWith("own.")).ToList(); foreach (var o in own) all.Add(new SourceInfo { Id = o.Id, Group = OwnGroup, Name = o.Name, Unit = o.Unit ?? "", Max = o.Max, Decimals = Math.Max(0, Math.Min(3, o.Decimals)), DemoText = o.Text ? "abc" : null, Demo = o.Max > 0 ? Math.Round(o.Max * .42) : 42 });
+            var map = all.ToDictionary(s => s.Id); All = all; Map = map;
+        }
 
         static Sources()
         {
@@ -286,6 +360,7 @@ namespace Auxel
             N("fps.real", "Gry", "FPS bez wygenerowanych klatek", "FPS", 144, 59);
             T("fps.gen", "Gry", "Generowanie klatek (np. ×2)", "×2");
             N("fps.low", "Gry", "Najwolniejszy 1% klatek (1% low)", "FPS", 144, 84);
+            N("gpu.fan", "Wentylatory", "Wentylator karty", "RPM", 3500, 1240); N("cpu.fan", "Wentylatory", "Wentylator procesora", "RPM", 2500, 910); N("case.fan", "Wentylatory", "Wentylator obudowy", "RPM", 2500, 760);
             N("ram.load", "Pamięć RAM", "Zajęty RAM", "%", 100, 51);
             N("ram.used", "Pamięć RAM", "Zajęty RAM (GB)", "GB", 64, 16.3, 1);
             N("ram.free", "Pamięć RAM", "Wolny RAM (GB)", "GB", 64, 15.6, 1);
@@ -293,11 +368,14 @@ namespace Auxel
             N("disk.free", "Dysk i sieć", "Wolne miejsce na dysku C", "GB", 2000, 342);
             N("net.down", "Dysk i sieć", "Pobieranie", "MB/s", 0, 12.4, 1);
             N("net.up", "Dysk i sieć", "Wysyłanie", "MB/s", 0, 1.8, 1);
+            N("ping.ms", "Dysk i sieć", "Ping", "ms", 200, 14);
+            N("bat.low", "Baterie", "Najsłabsza bateria Bluetooth", "%", 100, 64); T("bat.name", "Baterie", "Nazwa tego urządzenia", "Słuchawki"); N("bat.pc", "Baterie", "Bateria laptopa", "%", 100, 82);
             T("time", "Czas", "Godzina", "21:47");
             T("seconds", "Czas", "Sekundy", "08");
             T("date", "Czas", "Data (25 grudnia)", "25 grudnia");
             T("weekday", "Czas", "Dzień tygodnia", "piątek");
             T("datelong", "Czas", "Dzień i data", "piątek, 25 grudnia");
+            T("countdown", "Czas", "Odliczanie do daty", "6 d 2 godz.");
             T("uptime", "Czas", "Czas pracy komputera", "3 godz. 12 min");
             N("weather.temp", "Pogoda", "Temperatura", "°", 40, 4);
             N("weather.feels", "Pogoda", "Temperatura odczuwalna", "°", 40, 1);

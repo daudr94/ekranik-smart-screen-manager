@@ -20,6 +20,7 @@ namespace Auxel
         List<Element> from = new List<Element>(); List<Element> bandKeep = new List<Element>(); Rectangle band;
         readonly List<int> gx = new List<int>(), gy = new List<int>();
         public Canvas() { BackColor = Ui.Bg; SetStyle(ControlStyles.Selectable, true); TabStop = true; }
+        public void PlayIn() { rend.Play2(Theme); Invalidate(); }
         public int NextMs { get { return rend.NextMs; } }
         protected override void Dispose(bool d) { if (d) { rend.Dispose(); if (frame != null) frame.Dispose(); } base.Dispose(d); }
 
@@ -72,7 +73,7 @@ namespace Auxel
             var q = Pt(p);
             for (int i = Theme.Items.Count - 1; i >= 0; i--)
             {
-                var r = Theme.Items[i].Rect; if (r.Height < 10) r.Inflate(0, 5);
+                if (Theme.Items[i].Locked) continue; var r = Theme.Items[i].Rect; if (r.Height < 10) r.Inflate(0, 5);
                 if (r.Contains(q)) return Theme.Items[i];
             }
             return null;

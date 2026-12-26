@@ -10,6 +10,12 @@ The built-in Neon template: six themes that switch by game, message, music, time
 
 ![Neon city theme](obrazy/neon.png)
 
+Four more ready-made sets, each with six themes and four colour variants: Glass, Terminal, Synthwave and Gauges:
+
+![Glass, Terminal, Synthwave and Gauges](obrazy/zestawy.png)
+
+**Motion and style.** Every element has its own settings: smooth values, rolling or flip digits, pulsing warnings, running light, glint, breathing, typewriter and decrypt text, gradients, shadow, outline, colours from the album cover, theme entrance and conditions for when it is visible. There is also a gauge with a needle, charts with up to three lines and an audio spectrum. Settings let you limit or turn off animations, dim the screen at night, blank it when you are away, add your own readings from a file or URL, save history to CSV and make a backup.
+
 **Install:** download `Auxel-….exe` from the [aktualizacja](aktualizacja) folder (`Ekranik-….exe` is only a bridge from older versions), close the vendor's app, and run the file. Windows may warn about an unknown publisher because the app has no paid signature. Later versions are found by the app, which asks before installing them.
 
 **Optional: faster screen firmware.** Auxel works with the factory firmware. For boards with the CH552T chip there is also our own firmware, which changes themes in a fraction of a second. It permanently replaces the factory one and you install it at your own risk: [read the guide first](firmware/README.md).
@@ -29,6 +35,10 @@ Program na Windows 11 do ekranu Turing Smart Screen 3,5" (USB). Pokazuje obcią�
 ![Okno programu](obrazy/okno.png)
 
 ![Motywy](obrazy/motywy.png)
+
+Oprócz zestawu Neon są cztery kolejne: Szkło, Terminal, Synthwave i Zegary. Każdy ma sześć motywów i cztery warianty kolorów.
+
+![Szkło, Terminal, Synthwave i Zegary](obrazy/zestawy.png)
 
 ## Instalacja
 

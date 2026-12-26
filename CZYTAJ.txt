@@ -18,7 +18,7 @@ EDYTOR
 - Kilka elementów: Ctrl i kliknięcie albo ramka przeciągnięta po pustym miejscu. Ctrl+G grupuje, Ctrl+Shift+G rozgrupowuje, Ctrl+A zaznacza wszystko. Dwuklik wybiera jeden element z grupy.
 - Zestawy: Nowy motyw > Gotowy zestaw. Lista jest sprawdzana od góry, pierwszy pasujący motyw trafia na ekran. Kilka motywów w jednej pozycji zmienia się co wybrany czas.
 - Gram w grę: gry ze Steama, Epic Games, GOG, Ubisoft i Xbox są rozpoznawane same. W warunku Wybrane programy zaznaczysz naraz dowolne gry i programy, także te, które teraz nie działają.
-- FPS: dodaj Wartość i wybierz odczyt z grupy Gry: ze wszystkimi klatkami albo bez wygenerowanych (DLSS, FSR, XeSS, AFMF). Jeśli widać kreskę, zajrzyj do Ustawień, do kategorii Temperatura i FPS.
+- FPS: dodaj Wartość i wybierz odczyt z grupy Gry: ze wszystkimi klatkami albo bez wygenerowanych (DLSS, FSR, XeSS, AFMF). Jeśli widać kreskę, zajrzyj do Ustawień, do kategorii Odczyty i jednostki.
 - Powitanie i pożegnanie: folder Start i koniec na liście motywów. Własne dodasz przez Nowy motyw > Powitanie lub pożegnanie, a przełącznikami po prawej wybierzesz, który pokazuje się na start i na koniec.
 - Neon: wzór to gotowy zestaw, który jest zawsze na liście. Otwórz go i kliknij Pokaz, żeby zobaczyć wszystkie motywy po kolei.
 - Foldery: Domyślne, Moje motywy i zestawy. Zestaw ma własne kopie motywów, więc zmiany w nim nie ruszają oryginałów.
@@ -26,6 +26,13 @@ EDYTOR
 - Język (angielski, chiński, polski) wybierasz obok przycisku Ustawienia. Napisy, które wpiszesz sam, nie są tłumaczone.
 - W napisach i wiadomościach działają kolorowe emoji. W polu tekstowym wstawisz je klawiszami Windows i kropka.
 - Strzałki przesuwają o 1 piksel, z klawiszem Shift o 10. Delete usuwa.
+- Ctrl+C, Ctrl+X i Ctrl+V kopiują, wycinają i wklejają elementy, także do innego motywu. Ctrl+Shift+C i Ctrl+Shift+V przenoszą sam wygląd.
+- Ruch: po kliknięciu elementu rozwiń po prawej część Ruch. Wejście całego motywu ustawisz, gdy nic nie jest zaznaczone.
+- Kiedy widać: element może pokazywać się tylko podczas gry, przy muzyce albo gdy odczyt przekroczy próg.
+- Zapis motywu lub zestawu do pliku zabiera też użyte obrazki. Folder ze zdjęciami nie jest dołączany.
+- Widmo dźwięku pokazuje to, co gra na głośnikach. Nic nie jest nagrywane.
+- Obroty wentylatorów procesora i obudowy wymagają włączonej temperatury procesora (Ustawienia > Odczyty i jednostki).
+- Baterie: tylko urządzenia Bluetooth, których stan zna Windows. Myszy z własnym odbiornikiem USB zwykle go nie podają.
 - Ctrl+Z cofa, Ctrl+Y ponawia, Ctrl+D powiela.
 - Długi tekst pokazuje się po kawałku. Dla każdego elementu możesz wybrać płynne
   przewijanie albo ucinanie: pole "Gdy tekst się nie mieści".

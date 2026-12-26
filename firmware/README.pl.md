@@ -63,6 +63,8 @@ Potrzebujesz [WCHISPStudio](https://www.wch.cn/downloads/WCHISPTool_Setup_exe.ht
 
 Auxel sprawdza układ, zanim cokolwiek skasuje, porównuje zapis z plikiem i zapisuje raport w `%AppData%\Auxel` (`wgrywanie-….txt`).
 
+**Jeśli nowa wersja zawiedzie, Auxel sam wraca** do wersji 2 ([auxel-ekran-awaryjny.hex](auxel-ekran-awaryjny.hex)), sprawdzonej na prawdziwym ekranie. Od wersji 4 pomaga w tym sam program: jeśli cztery razy z rzędu się zawiesi albo nie połączy przez USB, przechodzi w tryb wgrywania. W każdej chwili możesz też kliknąć **Przywróć pewną wersję**. Fabrycznego programu przywrócić się nie da.
+
 Jeśli to się nie uda, zapisz plik programu, przygotuj WCHISPStudio z automatycznym wgrywaniem i kliknij w Auxelu **Przejdź w tryb wgrywania**. Czerwony komunikat „configuration bits cannot be modified” jest wtedy normalny. Gdyby program w ogóle nie wstał, sposób z przewodem nadal działa.
 
 ## Dla programistów

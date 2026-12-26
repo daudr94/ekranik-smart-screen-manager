@@ -63,6 +63,8 @@ Auxel 也能识别 ST7796 控制器，但仅在模拟器中测试过。
 
 Auxel 在擦除之前会检查芯片，写入后与文件比较，并将报告保存在 `%AppData%\Auxel`（`wgrywanie-….txt`）。
 
+**如果新版本失败，Auxel 会自动恢复**到版本 2（[auxel-ekran-awaryjny.hex](auxel-ekran-awaryjny.hex)），该版本已在真实屏幕上验证。从版本 4 起，固件本身也会提供帮助：如果连续四次死机或无法通过 USB 连接，它会自动进入刷写模式。您也可以随时点击 **恢复到经过验证的版本**。原厂固件无法恢复。
+
 如果失败，请保存固件文件，在 WCHISPStudio 中启用自动下载，然后在 Auxel 中点击 **进入刷写模式**。此时出现红色提示“configuration bits cannot be modified”属于正常情况。如果固件完全无法启动，仍可使用导线方法。
 
 ## 开发者说明

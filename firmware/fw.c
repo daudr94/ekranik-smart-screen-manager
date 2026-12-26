@@ -18,7 +18,10 @@ __xdata __at(0x0040) uint8_t e1[64];
 __xdata __at(0x0100) uint8_t out[128];   // dwie paczki od komputera na zmiane
 __xdata __at(0x0180) uint8_t in[128];    // odpowiedz, dwa razy ta sama tresc
 __xdata __at(0x0200) uint8_t pk[64];
-#define VER 3
+#define VER 4
+// Komorki poza suma kontrolna ustawien: ile razy nowy program probowal ruszyc i ktora wersja potwierdzila, ze dziala.
+#define TRY 124
+#define GOOD 125
 #define CFG 128
 __xdata __at(0x0280) uint8_t cfg[CFG];   // 0,1 'A','X'; 2..6 nozki WR RS CS RD RST (numer w P3); 7..14 bit danych -> bit P1; 15..18 MADCTL; 19 inwersja; 20 dlugosc skryptu; 21.. skrypt; 127 suma
 #define CTL 0x2F                          // P3.0 1 2 3 5
@@ -35,7 +38,7 @@ __code uint8_t s3[]={30,3,'U',0,'S',0,'B',0,'3',0,'5',0,'I',0,'N',0,'C',0,'H',0,
 __xdata uint8_t line[7]={0,0xC2,1,0,0,0,8};
 
 volatile __data uint8_t full; volatile __data uint8_t len[2]; __data uint8_t wrp, rdp;   // zajete paczki
-volatile __data uint8_t txBusy, addr, req, typ, left; __code uint8_t * __data src; volatile __bit sendLine; volatile __data uint8_t gen; static __xdata uint8_t cause;
+volatile __data uint8_t txBusy, addr, req, typ, left; __code uint8_t * __data src; volatile __bit sendLine; volatile __data uint8_t gen; volatile __bit joined; static __xdata uint8_t cause;
 
 static void epInit(void)
 {
@@ -73,7 +76,7 @@ void usb(void) __interrupt(8) __using(1)
                 case 0:e0[0]=e0[1]=0;n=2;break;
                 case 10:e0[0]=0;n=1;break;
                 case 1:if(typ==2){if(e0[4]==2){UEP2_CTRL&=0x73;full=0;wrp=rdp=0;gen++;}else if(e0[4]==0x82)UEP2_CTRL=(UEP2_CTRL&0xBC)|2;else if(e0[4]==0x81)UEP1_CTRL=(UEP1_CTRL&0xBC)|2;}break;
-                case 9:UEP1_CTRL=UEP2_CTRL=0x12;full=0;wrp=rdp=0;txBusy=0;gen++;break;
+                case 9:UEP1_CTRL=UEP2_CTRL=0x12;full=0;wrp=rdp=0;txBusy=0;gen++;joined=1;break;
                 case 3:case 11:break;
                 default:n=0xFF;
             }
@@ -163,7 +166,7 @@ static void reply(uint8_t sub,uint8_t n)   // tresc jest juz w in[4..]
 }
 static void boot(void)
 { EA=0;USB_INT_EN=0;USB_CTRL=6;UDEV_CTRL=0x80;P1=0xFF;P3|=CTL;ms(100);SAFE_MOD=0x55;SAFE_MOD=0xAA;GLOBAL_CFG&=~1;SAFE_MOD=0;TCON=0;TMOD=0;PWM_CTRL=2;__asm__("mov sp,#0x30\n ljmp 0x3800"); }
-static __xdata uint8_t c[16]; static __data uint8_t have; static __data uint8_t mode; static __data uint32_t rest; static __data uint8_t low; static __bit odd,skip;
+static __xdata uint8_t c[16]; static __data uint8_t have; static __data uint8_t mode; static __data uint32_t rest; static __data uint8_t low; static __bit odd,skip,trial; static __xdata uint16_t left10;
 static void aux(void)
 {
     uint8_t i,n=0;
@@ -173,7 +176,7 @@ static void aux(void)
         case 2:if(ready)return;P1=c[1];P3|=CTL;i=c[2]|~CTL;P3&=i;return;                     // zwieranie wybranych linii
         case 3:in[4]=P1;in[5]=P3;n=2;break;
         case 4:if(c[1]<CFG)cfg[c[1]]=c[2];return;
-        case 5:for(i=0;i<CFG;i++)flashPut(i,cfg[i]);for(i=0,n=1;i<CFG;i++)if(flashGet(i)!=cfg[i])n=0;in[4]=n;n=1;break;
+        case 5:for(i=0,n=1;i<CFG;i++)if(i!=TRY&&i!=GOOD){flashPut(i,cfg[i]);if(flashGet(i)!=cfg[i])n=0;}in[4]=n;n=1;break;
         case 6:ready=0;in[4]=use();if(in[4])lcdOn();n=1;break;
         case 7:if(c[1]=='B'&&c[2]=='O'&&c[3]=='O')boot();return;
         case 8:if(!use()){in[4]=0;n=1;break;}n=c[2];if(n>16)n=16;P3&=~mCS;cmd(c[1]);for(i=0;i<n;i++)in[4+i]=get();P3|=mCS;if(ready)P3&=~mCS;break;
@@ -233,7 +236,17 @@ void main(void)
     TMOD=1;TCON=0;TR0=1;PWM_CK_SE=4;PWM_DATA2=0;PWM_CTRL=8;
     P3&=~LED;ori=0;W=320;H=480;have=mode=0;ready=0;
     for(i=0;i<CFG;i++)cfg[i]=flashGet(i);
-    USB_CTRL=0x29;UDEV_CTRL=0x81;epInit();USB_INT_FG=0x1F;USB_INT_EN=7;IE_USB=1;EA=1;
+    // Nowy program jest na probie, dopoki komputer go nie rozpozna i nie przepracuje 10 s. Po czterech nieudanych startach
+    // (zawieszenie, brak USB) uklad sam przechodzi w tryb wgrywania i Auxel moze przywrocic starsza wersje bez otwierania obudowy.
+    i=cfg[TRY];trial=cfg[GOOD]!=VER;cfg[TRY]=cfg[GOOD]=0;left10=10000;joined=0;
+    if(trial){if(i>4)i=0;if(i==4){flashPut(TRY,0);boot();}flashPut(TRY,i+1);}
+    #ifndef BREAK_USB
+    USB_CTRL=0x29;UDEV_CTRL=0x81;
+#endif
+    epInit();USB_INT_FG=0x1F;USB_INT_EN=7;IE_USB=1;EA=1;
+#ifdef BREAK_HANG
+    while(1);
+#endif
     if(use())lcdOn();
     TH0=0xF8;TL0=0x30;TF0=0;
     while(1)
@@ -246,6 +259,7 @@ void main(void)
             // tej instrukcji traci przelaczenie bufora i od tej pory czytamy nie te dane.
             EA=0;if(i==gen){rdp^=1;if(--full)UEP2_CTRL&=0xF3;}else have=mode=0;EA=1;
         }
-        else if(TF0){TH0=0xF8;TL0=0x30;TF0=0;if(idle<250)idle++;if(idle==250){have=0;mode=0;}} // cisza przez 0,25 s konczy urwane polecenie
+        else if(TF0){TH0=0xF8;TL0=0x30;TF0=0;if(idle<250)idle++;if(idle==250){have=0;mode=0;}
+            if(trial&&!--left10){if(joined){flashPut(GOOD,VER);flashPut(TRY,0);trial=0;}else{SAFE_MOD=0x55;SAFE_MOD=0xAA;GLOBAL_CFG|=0x10;while(1);}}} // cisza przez 0,25 s konczy urwane polecenie
     }
 }

@@ -182,7 +182,7 @@ namespace Auxel
                         nextTry = sw.ElapsedMilliseconds + 3000;
                         if (!Open(cfg)) { wake.WaitOne(1000); continue; }
                         shown = null; sentBright = sentOri = -1; sentAsleep = false;
-                        Meet(); if (Own) Unsure = false; // nasz program sam wychodzi z urwanego obrazu
+                        Meet(); if (port == null) continue; if (Own) Unsure = false; // nasz program sam wychodzi z urwanego obrazu
                         if (Unsure) { Unsure = false; doReset = true; deep = false; } else Cmd(ON, 0);
                     }
                     var job = chipJob; if (job != null && port != null) { chipJob = null; job(); if (port == null || drop) continue; if (again) { again = false; sentOri = -1; sentBright = -1; } }
@@ -353,7 +353,7 @@ namespace Auxel
             if (name == null)
             {
                 State = other ? LinkState.Error : LinkState.Searching;
-                Detail = other ? L.T("To ekran XuanFang (rev. B). Ten program obsługuje ekrany Turing 3.5\".") : L.T("Nie widzę ekranu. Podłącz go kablem USB.");
+                Detail = other ? L.T("To ekran XuanFang (rev. B). Ten program obsługuje ekrany Turing 3.5\".") : Isp.Waiting() ? L.T("Ekran czeka na program. Otwórz Ustawienia i wybierz „Własny program ekranu”.") : L.T("Nie widzę ekranu. Podłącz go kablem USB.");
                 return false;
             }
             var p = new SerialPort(name, baud) { WriteTimeout = 3000, ReadTimeout = 1000, WriteBufferSize = 16384 };

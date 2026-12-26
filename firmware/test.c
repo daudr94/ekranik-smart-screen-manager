@@ -17,6 +17,9 @@ static double img(const char*f,int x,int y,int w,int h,u16*px,int fast){ // f: g
 static int cmp(u16*px,int x,int y,int w,int h){int b=0;for(int j=0;j<h;j++)for(int i=0;i<w;i++)if(fb[y+j][x+i]!=px[j*w+i])b++;return b;}
 int main(int c,char**v){
     FILE*f=fopen(v[1],"r");char l[600];while(fgets(l,600,f)){int n,a,t;sscanf(l+1,"%2x%4x%2x",&n,&a,&t);if(!t)for(int i=0;i<n;i++){int q;sscanf(l+9+2*i,"%2x",&q);C[a+i]=q;}}fclose(f);
+    if(c>2&&!strcmp(v[2],"proba")){ // zepsuty program: po ilu startach uklad oddaje sie do ponownego wgrania
+        memset(DF,0xFF,128);DF[125]=2;DF[124]=0;reset();int n=0,z=restarts;u64 t0=cy;while(boot!=1&&cy-t0<24000000ull*90){long f0=faults;runto(cy+240000);}
+        printf("tryb wgrywania: %s po %.1f s, licznik %d, potwierdzona %d\n",boot==1?"tak":"NIE",(cy-t0)/24e6,DF[124],DF[125]);return boot!=1;}
     srand(atoi(v[2]));if(getenv("RACE"))RACE=atoi(getenv("RACE"));if(c>3)Q=atoi(v[3])*24;lcdid=rand()&1;memset(DF,0xFF,128);
     int p[5]={0,1,2,3,5};for(int i=4;i>0;i--){int j=rand()%(i+1),t=p[i];p[i]=p[j];p[j]=t;}nWR=p[0];nRS=p[1];nCS=p[2];nRD=p[3];nRST=p[4];for(int i=7;i>0;i--){int j=rand()%(i+1),t=bitpin[i];bitpin[i]=bitpin[j];bitpin[j]=t;}
     printf("plytka: WR=3.%d RS=3.%d CS=3.%d RD=3.%d RST=3.%d, sterownik %s, ponawianie co %d us\n",nWR,nRS,nCS,nRD,nRST,lcdid?"ST7796":"ILI9488",(int)(Q/24));
@@ -33,8 +36,8 @@ int main(int c,char**v){
         c6(2,0xFF,~(1<<cf[6]),0,0,211);runto(cy+48000);c6(2,0xFF,0xFF,0,0,211);runto(cy+240000);c6(8,0xD3,4,0,0,211);a=rd(d);tries++;if(a==8&&(d[6]==0x94&&d[7]==0x88||d[6]==0x77&&d[7]==0x96)){found=1;printf("mapa sygnalow po %d probach: %d%d%d%d%d, sterownik %02X%02X\n",tries,cf[2],cf[3],cf[4],cf[5],cf[6],d[6],d[7]);}}
     probe=0;printf("krotkie zderzenia w czasie prob: %ld\n",clash);if(!found||cf[2]!=sW||cf[3]!=sR||cf[4]!=sC||cf[5]!=sD||cf[6]!=sT)fault("zla mapa");
     c6(6,0,0,0,0,211);a=rd(d);if(d[4]!=1)fault("start wyswietlacza");printf("wyswietlacz: wlaczony=%d format=%02X inwersja=%d\n",on,colmod,inv);
-    c6(5,0,0,0,0,211);a=rd(d);if(d[4]!=1||memcmp(DF,cf,128))fault("zapis ustawien");
-    norst=1;idle8=1;c6(6,0,0,0,0,211);a=rd(d);if(d[4]!=1||idle8||!on)fault("zostal tryb 8 kolorow");norst=0;c6(69,69,69,69,69,69);a=rd(d);if(a!=6||d[2]!=69||d[4]!=3||d[5]!=1)fault("powitanie");
+    c6(5,0,0,0,0,211);a=rd(d);if(d[4]!=1||memcmp(DF,cf,124))fault("zapis ustawien");
+    norst=1;idle8=1;c6(6,0,0,0,0,211);a=rd(d);if(d[4]!=1||idle8||!on)fault("zostal tryb 8 kolorow");norst=0;c6(69,69,69,69,69,69);a=rd(d);if(a!=6||d[2]!=69||d[4]!=4||d[5]!=1)fault("powitanie");
     // restart: teraz ma wstac sam
     hdr(0,0,0,0,101);runto(cy+24000*600);if(!restarts||!on)fault("po restarcie nie wstal");busreset();ctrl(0,5,9,0,0,0);ctrl(0,9,1,0,0,0);
     u8 o[16]={0,0,0,0,0,121,102,480>>8,480&255,320>>8,320&255};wr(o,16);if(madctl!=0x28)runto(cy+48000);
@@ -52,5 +55,6 @@ int main(int c,char**v){
     for(int i=0;i<300;i++){u8 z[64];for(int k=0;k<64;k++){do z[k]=rand();while(z[k]==101||z[k]==211||z[k]==121||z[k]==108);}wr(z,1+rand()%64);}runto(cy+24000*400);wr(o,16);runto(cy+48000);img(0,5,5,10,10,px,0);if(cmp(px,5,5,10,10)){puts("nie wstal po smieciach");faults++;}
     wr(o,16);runto(cy+48000);c6(0,0,0,0,0,103);runto(cy+24000*200);int nz=0;for(int j=0;j<320;j++)for(int i=0;i<480;i++)nz+=fb[j][i]!=0;if(nz){printf("czarny: %d\n",nz);faults++;}
     c6(110>>2,(110&3)<<6,0,0,0,110);runto(cy+24000);printf("podswietlenie: %d\n",S[0x9B]);
+    runto(cy+24000ull*11000);printf("potwierdzona wersja %d, licznik %d\n",DF[125],DF[124]);if(DF[125]!=4||DF[124])fault("brak potwierdzenia");
     c6(7,'B','O','O',0,211);runto(cy+24000*200);printf("tryb wgrywania z programu: %s\n",boot==1?"tak":"NIE");if(boot!=1)faults++;
     printf("niebezpieczne chwile: %ld, zgubione przelaczenia: %ld\n",hazards,lost);printf("BLEDOW: %ld, stos do %02X\n",faults,0);return faults!=0;}

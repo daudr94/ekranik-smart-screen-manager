@@ -63,6 +63,8 @@ You need [WCHISPStudio](https://www.wch.cn/downloads/WCHISPTool_Setup_exe.html),
 
 Auxel checks the chip before erasing anything, compares the result with the file and saves a report in `%AppData%\Auxel` (`wgrywanie-….txt`).
 
+**If the new version fails, Auxel goes back by itself** to version 2 ([auxel-ekran-awaryjny.hex](auxel-ekran-awaryjny.hex)), which has been proven on a real screen. Since version 4 the firmware helps with this: if it hangs or cannot connect over USB four times in a row, it enters update mode on its own. You can also press **Go back to the proven version** at any time. The factory firmware cannot be restored.
+
 If that fails, save the firmware file, get WCHISPStudio ready with automatic download and press **Enter update mode** in Auxel. The red message "configuration bits cannot be modified" is normal here. If the firmware does not start at all, the wire method still works.
 
 ## For developers

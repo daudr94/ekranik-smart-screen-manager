@@ -63,8 +63,8 @@ namespace Auxel
     {
         public enum Step { File, Boot, Connect, Check, Erase, Write, Verify, Start, Answer, Done }
         /// Co zostało w ekranie: od tego zależy rada dla użytkownika.
-        public bool Touched, Verified; public Step At; public readonly IspLog Log = new IspLog(); readonly IIspPort port; readonly Action<Step, int> say; public int WaitMs = 15000;
-        public Isp(Action<Step, int> say, IIspPort port = null) { this.say = say; this.port = port ?? new Ch375(); }
+        public bool Touched, Verified; public Step At; public readonly IspLog Log; readonly IIspPort port; readonly Action<Step, int> say; public int WaitMs = 15000;
+        public Isp(Action<Step, int> say, IIspPort port = null, IspLog log = null) { Log = log ?? new IspLog(); this.say = say; this.port = port ?? new Ch375(); }
         void Go(Step s, int pct = 0) { if (s != At || pct == 0) Log.Add("== " + s); At = s; say(s, pct); }
         static string Hex(byte[] b, int max = 64) { return b == null ? "-" : BitConverter.ToString(b, 0, Math.Min(max, b.Length)).Replace('-', ' ') + (b.Length > max ? " …" : ""); }
 
@@ -82,7 +82,7 @@ namespace Auxel
             if (!end || m.Count == 0) throw new IspError("Plik programu jest niepełny"); int len = m.Keys.Last() + 1; if (len > 0x3800) throw new IspError("Program jest za duży: " + len + " B");
             var r = Enumerable.Repeat((byte)0xFF, len).ToArray(); foreach (var p in m) r[p.Key] = p.Value; if (r[0] != 0x02) throw new IspError("To nie wygląda na program dla CH552"); return r;
         }
-        public static byte[] Bundled() { using (var s = new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("auxel-ekran.hex"))) return Parse(s.ReadToEnd()); }
+        public static byte[] Bundled(bool safe = false) { using (var s = new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream(safe ? "auxel-ekran-awaryjny.hex" : "auxel-ekran.hex"))) return Parse(s.ReadToEnd()); }
 
         byte[] Cmd(string name, byte[] q, bool quiet = false)
         {

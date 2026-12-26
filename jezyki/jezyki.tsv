@@ -624,3 +624,15 @@ Ekran jest w trybie wgrywania, ale używa innego sterownika: 	The screen is in u
 Ekran jest w trybie wgrywania, ale nie da się z nim połączyć. Zamknij WCHISPStudio i spróbuj ponownie.	The screen is in update mode, but a connection is not possible. Close WCHISPStudio and try again.	屏幕已进入刷写模式，但无法连接。请关闭 WCHISPStudio 后重试。
 Brakuje biblioteki sterownika CH375DLL64.dll. Zainstaluj ponownie WCHISPStudio.	The driver library CH375DLL64.dll is missing. Install WCHISPStudio again.	缺少驱动库 CH375DLL64.dll。请重新安装 WCHISPStudio。
 Ekran nie zgłosił się w trybie wgrywania.	The screen did not appear in update mode.	屏幕没有进入刷写模式。
+Przywróć pewną wersję, numer 	Go back to the proven version, number 	恢复到经过验证的版本 
+Auxel skasuje program w ekranie i wgra wersję 	Auxel will erase the firmware in the screen and install version 	Auxel 将擦除屏幕中的固件并刷写版本 
+. Zajmie to kilka sekund. Nie odłączaj wtedy ekranu. Jeśli nowa wersja zawiedzie, Auxel sam przywróci starszą, sprawdzoną.\n\nRobisz to na własne ryzyko. Zaczynamy?	. This takes a few seconds. Do not unplug the screen meanwhile. If the new version fails, Auxel restores the older, proven one by itself.\n\nYou do this at your own risk. Start?	。需要几秒钟，期间请勿拔下屏幕。如果新版本失败，Auxel 会自动恢复经过验证的旧版本。\n\n风险由您自行承担。是否开始？
+Ekran czeka na program. Otwórz Ustawienia i wybierz „Własny program ekranu”.	The screen is waiting for firmware. Open Settings and choose “Custom screen firmware”.	屏幕正在等待固件。请打开设置并选择“自定义屏幕固件”。
+Niczego nie skasowano. Odłącz ekran i podłącz go ponownie.	Nothing was erased. Unplug the screen and plug it back in.	没有擦除任何内容。请拔下屏幕后重新插上。
+Nowy program zawiódł, więc Auxel przywrócił sprawdzoną wersję 	The new firmware failed, so Auxel restored the proven version 	新固件失败，Auxel 已恢复经过验证的版本 
+. Ekran działa.	. The screen works.	。屏幕工作正常。
+Powód: 	Reason: 	原因：
+Program jest zapisany i sprawdzony, ale ekran nie odpowiada. Odłącz go na kilka sekund, podłącz i spróbuj ponownie.	The firmware is written and verified, but the screen does not answer. Unplug it for a few seconds, plug it in and try again.	固件已写入并通过校验，但屏幕没有响应。请拔下几秒钟，重新插上后再试。
+W ekranie nie ma teraz działającego programu. Nie odłączaj go i kliknij „Spróbuj ponownie”. Jeśli to nie pomoże, użyj WCHISPStudio.	The screen has no working firmware right now. Do not unplug it and press “Try again”. If that does not help, use WCHISPStudio.	屏幕中目前没有可用的固件。请勿拔下屏幕，并点击“重试”。如果无效，请使用 WCHISPStudio。
+Nowy program zawiódł. Przywracam sprawdzoną wersję. Nie odłączaj ekranu.	The new firmware failed. Restoring the proven version. Do not unplug the screen.	新固件失败，正在恢复经过验证的版本。请勿拔下屏幕。
+Nowy program nie odpowiada. Ekran powinien sam przejść w tryb wgrywania, to potrwa do minuty. Nie odłączaj go.	The new firmware does not answer. The screen should enter update mode by itself, which takes up to a minute. Do not unplug it.	新固件没有响应。屏幕应会自动进入刷写模式，最多需要一分钟。请勿拔下屏幕。

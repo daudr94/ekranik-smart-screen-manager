@@ -10,7 +10,8 @@ namespace Auxel
     public class ChipForm : Form
     {
         /// Numer programu w firmware/auxel-ekran.hex. Musi zgadzać się z VER w firmware/fw.c.
-        public const int Newest = 3; const string Tool = "https://www.wch.cn/downloads/WCHISPTool_Setup_exe.html", Guide = "https://github.com/daudr94/auxel-smart-screen/blob/main/firmware/";
+        public const int Newest = 4, Safe = 2; // Safe: firmware/auxel-ekran-awaryjny.hex, wersja sprawdzona na prawdziwym ekranie
+        const string Tool = "https://www.wch.cn/downloads/WCHISPTool_Setup_exe.html", Guide = "https://github.com/daudr94/auxel-smart-screen/blob/main/firmware/";
         readonly App app; int y; static int U(int v) { return Ui.U(v); }
         public ChipForm(App a)
         {
@@ -42,7 +43,8 @@ namespace Auxel
             if (own || wait)
             {
                 Note(L.T("Auxel wgrywa program sam, ale korzysta ze sterownika z WCHISPStudio. Nie odinstalowuj WCHISPStudio, a na czas wgrywania je zamknij."));
-                Put(new Btn(L.T("Wgraj program numer ") + Newest, Flash) { Primary = true }, U(32)); y += U(40); Head(L.T("Gdyby to nie zadziałało"));
+                Put(new Btn(L.T("Wgraj program numer ") + Newest, () => Flash(false)) { Primary = true }, U(32)); y += U(36);
+                Put(new Btn(L.T("Przywróć pewną wersję, numer ") + Safe, () => Flash(true)) { Quiet = true }, U(32)); y += U(40); Head(L.T("Gdyby to nie zadziałało"));
             }
             if (own) Note("1. " + L.T("Zapisz plik programu.") + "\n2. " + set + "\n3. " + L.T("Kliknij niżej „Przejdź w tryb wgrywania” i poczekaj na Succeed.") + "\n4. " + L.T("Odznacz automatyczne wgrywanie, odłącz ekran i podłącz go ponownie."));
             else Note("1. " + L.T("Przeczytaj całą instrukcję ze zdjęciem płytki. Za pierwszym razem trzeba otworzyć obudowę i na sekundę dotknąć przewodem dwóch miejsc.") + "\n2. " + L.T("Zainstaluj WCHISPStudio, darmowe narzędzie producenta układu, i zapisz plik programu.") + "\n3. " + set + "\n4. " + L.T("Zamknij Auxel, wprowadź ekran w tryb wgrywania według instrukcji i poczekaj na Succeed.") + "\n5. " + L.T("Odłącz ekran, złóż go, podłącz i uruchom Auxel. Sam rozpozna program i wyświetlacz. Nie odinstalowuj WCHISPStudio, bo Auxel użyje jego sterownika przy aktualizacjach."));
@@ -63,10 +65,10 @@ namespace Auxel
                 catch (Exception e) { Log.Add(e); MessageBox.Show(this, L.T("Nie udało się zapisać pliku: ") + e.Message, "Auxel"); }
             }
         }
-        void Flash()
+        void Flash(bool safe)
         {
-            if (MessageBox.Show(this, L.T("Auxel skasuje program w ekranie i wgra nowy. Zajmie to kilka sekund. Nie odłączaj wtedy ekranu.\n\nRobisz to na własne ryzyko. Zaczynamy?"), "Auxel", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
-            using (var f = new FlashForm(app)) f.ShowDialog(this); Close();
+            if (MessageBox.Show(this, L.T("Auxel skasuje program w ekranie i wgra wersję ") + (safe ? Safe : Newest) + L.T(". Zajmie to kilka sekund. Nie odłączaj wtedy ekranu. Jeśli nowa wersja zawiedzie, Auxel sam przywróci starszą, sprawdzoną.\n\nRobisz to na własne ryzyko. Zaczynamy?"), "Auxel", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+            using (var f = new FlashForm(app, safe)) f.ShowDialog(this); Close();
         }
         void Boot() { if (MessageBox.Show(this, L.T("Ekran zniknie z systemu i będzie czekał na nowy program. Aby wrócić do obecnego, odłącz go i podłącz.\n\nPrzejść w tryb wgrywania?"), "Auxel", MessageBoxButtons.YesNo) == DialogResult.Yes) app.Link.Service(); }
     }

@@ -22,7 +22,7 @@ namespace Auxel
             throw new TimeoutException();
         }
         /// Odpowiedź ma nagłówek 'A','X',numer,długość.
-        readonly Queue<byte> simBox = new Queue<byte>(); int askMs = 2500; bool probed, mine; int misses; public string OwnId = "", FactoryId = ""; public Action IdSaved; public volatile int ChipVer; int meets;
+        readonly Queue<byte> simBox = new Queue<byte>(); int askMs = 2500; bool probed, mine; int misses; public string OwnId = "", FactoryId = ""; public Action IdSaved; public volatile int ChipVer; public volatile bool Learning; int meets;
         byte[] Ask(int sub, int a = 0, int b = 0, int c = 0)
         {
             if (port != null && sim == null) { port.DiscardInBuffer(); port.ReadTimeout = askMs; }
@@ -58,8 +58,9 @@ namespace Auxel
             Own = true; var v = Ask(1); if (v.Length < 2) throw new System.IO.IOException(L.T("Ekran nie odpowiada.")); ChipVer = v[0]; misses = 0;
             Log.Add("Program ekranu: Auxel " + v[0] + (v[1] != 0 ? "" : ", wyświetlacz jeszcze nieznany") + (v.Length < 6 ? "" : ", powód startu: " + new[] { "polecenie", "zasilanie", "strażnik", "nóżka RST" }[v[5] >> 4 & 3]) + ", połączenie nr " + ++meets);
             cfg = new byte[CFG]; for (int i = 0; i < CFG; i += 16) Array.Copy(Ask(9, i), 0, cfg, i, 16);
-            if (v[1] == 0 && !searched) { searched = true; Learn(); v = Ask(1); }
+            if (v[1] == 0 && !searched) { searched = true; Learning = true; try { Learn(); } finally { Learning = false; } v = Ask(1); }
             Fast = v[1] != 0; ChipText = L.T("Program ekranu: Auxel ") + v[0] + (Fast ? "." : L.T(", nie rozpoznał wyświetlacza."));
+            if (!Fast && chipJob != null) { var j = chipJob; chipJob = null; j(); if (port == null) return; } // polecenia działają także bez wyświetlacza, np. przejście w tryb wgrywania
             if (!Fast) throw new System.IO.IOException(L.T("Ekran ma program Auxel, ale nie rozpoznał wyświetlacza. Otwórz Ustawienia i wybierz „Rozpoznaj wyświetlacz”."));
             Swap(); if (cfg[126] == 0 && Kind(Ask(8, 0xD3, 4)) == "ILI9488") Tint(2); Rate = Math.Max(Rate, 900000); RectMs = .4;
         }
@@ -88,7 +89,7 @@ namespace Auxel
             var ctl = Orders(new[] { 0, 1, 2, 3, 5 }).OrderBy(o => o[3] == 1 ? 0 : 1).ToList(); // RD to najpewniej P3.1
             foreach (var bus in Buses()) foreach (var o in ctl)
             {
-                if (stop) return; tries++; if (tries % 10 == 1) Detail = ChipText = L.T("Rozpoznaję wyświetlacz, próba ") + tries + "…";
+                if (stop || chipJob != null) return; tries++; if (tries % 10 == 1) Detail = ChipText = L.T("Rozpoznaję wyświetlacz, próba ") + tries + "…";
                 var c = new byte[CFG]; for (int i = 0; i < 5; i++) c[2 + i] = (byte)o[i]; for (int i = 0; i < 8; i++) c[7 + i] = (byte)bus[i];
                 c[15] = 0x48; c[16] = 0x88; c[17] = 0x28; c[18] = 0xE8; c[19] = 1; Seal(c); Upload(last, c); last = c;
                 Aux(2, 0xFF, ~(1 << o[4])); Thread.Sleep(2); Aux(2, 0xFF, 0xFF); Thread.Sleep(8);
@@ -166,9 +167,9 @@ namespace Auxel
         /// To samo dla wgrywania z Auxela: czeka, aż polecenie wyjdzie i port będzie zamknięty. Zwraca powód niepowodzenia albo null.
         public string Hand()
         {
-            var done = new ManualResetEvent(false); string why = null; if (!Own || port == null) return L.T("Ekran nie jest połączony.");
+            var done = new ManualResetEvent(false); string why = null; if (!Own) return L.T("Ekran nie jest połączony.");
             Job(() => { try { if (!Own) why = L.T("Ekran nie jest połączony."); else { Aux(7, 'B', 'O', 'O'); Thread.Sleep(30); } } catch (Exception e) { why = e.Message; } hush = Environment.TickCount + 180000; Close(); State = LinkState.Searching; Detail = ChipText = L.T("Wgrywam nowy program ekranu…"); done.Set(); });
-            return done.WaitOne(8000) ? why : L.T("Ekran jest zajęty i nie przyjął polecenia.");
+            return done.WaitOne(12000) ? why : L.T("Ekran jest zajęty i nie przyjął polecenia.");
         }
         /// Ile razy ekran z naszym programem się przedstawił. Po wgraniu ma przybyć nowe połączenie.
         public int Meets { get { return meets; } }

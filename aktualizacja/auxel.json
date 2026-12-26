@@ -1,9 +1,9 @@
 {
-  "wersja": "2.3.2.0",
-  "plik": "Auxel-2.3.2.0.exe",
-  "sha256": "3853463a85e7699f6e67b7b937e2c49cd8f988531143def82a71901776e6ffed",
-  "rozmiar": 12874240,
-  "zmiany": "Poprawka wgrywania programu ekranu: Auxel poprawnie rozumie odpowiedź układu.",
-  "zmiany_en": "Fix for installing screen firmware: Auxel now reads the chip's reply correctly.",
-  "zmiany_zh": "修复屏幕固件刷写：Auxel 现在能正确识别芯片的响应。"
+  "wersja": "2.4.0.0",
+  "plik": "Auxel-2.4.0.0.exe",
+  "sha256": "a44a3ee7039de7f677e4ab7b1ea23ab7f496e262e0ba30aeadbda211a0a8ffea",
+  "rozmiar": 12892672,
+  "zmiany": "Awaryjny powrót: jeśli nowy program ekranu zawiedzie, Auxel sam przywraca starszą, sprawdzoną wersję. Możesz to też zrobić ręcznie.",
+  "zmiany_en": "Emergency rollback: if new screen firmware fails, Auxel restores the older, proven version by itself. You can also do it manually.",
+  "zmiany_zh": "紧急回退：如果新的屏幕固件失败，Auxel 会自动恢复经过验证的旧版本，也可手动恢复。"
 }

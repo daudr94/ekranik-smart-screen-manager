@@ -786,9 +786,15 @@ namespace Auxel
         static void Note(Graphics g, Rectangle r, Color c)
         {
             float s = Math.Min(r.Width, r.Height) / 100f;
-            g.TranslateTransform(r.X + (r.Width - 100 * s) / 2, r.Y + (r.Height - 100 * s) / 2); g.ScaleTransform(s, s);
-            using (var b = new SolidBrush(Col.Alpha(c, 130))) using (var p = new Pen(b, 6))
-            { g.FillEllipse(b, 28, 62, 20, 15); g.FillEllipse(b, 58, 56, 20, 15); g.DrawLine(p, 45, 70, 45, 32); g.DrawLine(p, 75, 64, 75, 26); g.DrawLine(p, 43, 34, 77, 27); }
+            var st = g.Save(); // to, co rysuje się po nutce, ma zostać na swoim miejscu
+            g.TranslateTransform(r.X + r.Width / 2f - 53 * s, r.Y + r.Height / 2f - 51 * s); g.ScaleTransform(s, s);
+            using (var b = new SolidBrush(Col.Alpha(c, 130))) using (var p = new GraphicsPath(FillMode.Winding)) // jeden kształt, więc miejsca styku nie prześwitują
+            {
+                foreach (var o in new[] { new PointF(38, 69.5f), new PointF(68, 63.5f) }) p.AddPolygon(Enumerable.Range(0, 48).Select(i => new PointF(o.X + 10 * (float)Math.Cos(i * Math.PI / 24), o.Y + 7.5f * (float)Math.Sin(i * Math.PI / 24))).ToArray());
+                p.AddPolygon(new[] { new PointF(42, 31), new PointF(48, 30), new PointF(48, 70), new PointF(42, 70) }); p.AddPolygon(new[] { new PointF(72, 25), new PointF(78, 24), new PointF(78, 64), new PointF(72, 64) });
+                p.AddPolygon(new[] { new PointF(42, 31), new PointF(78, 24), new PointF(78, 31), new PointF(42, 38) }); g.FillPath(b, p);
+            }
+            g.Restore(st);
         }
 
         /// Własny krajobraz, dopóki użytkownik nie wybierze zdjęcia.

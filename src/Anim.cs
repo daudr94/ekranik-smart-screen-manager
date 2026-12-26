@@ -313,7 +313,7 @@ namespace Auxel
             var many = new[] { e.Source, e.Source2, e.Source3 }.Where(x => !string.IsNullOrEmpty(x)).ToList(); var set = many.Select(d.History).ToList();
             // linie z tą samą jednostką bez stałego maksimum (np. pobieranie i wysyłanie) mają wspólną skalę
             double free = .1; for (int i = 0; i < many.Count; i++) { var s = Sources.Get(many[i]); if (s == null || s.Max <= 0) free = Math.Max(free, Top(set[i])); }
-            float slide = 0; if (e.Scroll && Live && Motion.Decor) { double age = d.HistoryAge; if (age < 1) { slide = (float)(1 - age); Next(Math.Max(100, Motion.Frame)); } }
+            float slide = 0; if (e.Scroll && Live && Motion.Decor && !Motion.Slow) { double age = d.HistoryAge; if (age < 1) { slide = (float)(1 - age); Next(Math.Max(100, Motion.Frame)); } }
             var st = g.Save(); if (slide > 0) g.SetClip(e.Rect, CombineMode.Intersect);
             for (int i = many.Count - 1; i >= 0; i--)
             {

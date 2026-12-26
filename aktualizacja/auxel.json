@@ -1,9 +1,9 @@
 {
-  "wersja": "3.2.0.0",
-  "plik": "Auxel-3.2.0.0.exe",
-  "sha256": "9b1d2ecd7e77612b04b22f72d1fd926e663bace2eca2cb1b0f9bdb9121a8878a",
-  "rozmiar": 13190144,
-  "zmiany": "Nowy wygląd zestawu Neon. Animowane ekrany startu i końca dla stylów Szkło, Terminal, Synthwave i Zegary. Start i koniec można przypiąć do motywu, zestawu albo wszystkich naraz. Naprawione: po ponownym uruchomieniu motyw z gotowego zestawu nie zamienia się już w Noc.",
-  "zmiany_en": "New look for the Neon set. Animated start and exit screens for the Glass, Terminal, Synthwave and Gauges styles. Start and exit screens can be linked to a theme, a set or everything at once. Fixed: after a restart, a theme from a ready-made set no longer turns into Night.",
-  "zmiany_zh": "霓虹套装全新外观。玻璃、终端、合成波和仪表盘风格新增动画启动与退出画面。启动与退出画面可绑定到单个主题、整个套装或全部主题。修复：重启后，现成套装中的主题不再变成“夜晚”。"
+  "wersja": "3.2.2.0",
+  "plik": "Auxel-3.2.2.0.exe",
+  "sha256": "b004eceaa4550fe0937781fdce7800e9308e098634cb81fa019a5fc346e31d89",
+  "rozmiar": 13198336,
+  "zmiany": "Odświeżone proste motywy domyślne: płynne cyfry i paski, żywa pogoda, dodatkowe linie na wykresach, widmo i kolory z okładki w Teraz gra, tytuł utworu w Nocy i Ramce na zdjęcia. Naprawione: przesunięta nutka i biegnące światło, gdy nic nie gra.",
+  "zmiany_en": "Refreshed simple default themes: smooth digits and bars, live weather, extra chart lines, spectrum and cover colours in Now playing, song title in Night and Photo frame. Fixed: the note and running light were shifted when nothing was playing.",
+  "zmiany_zh": "更新了简洁的默认主题：数字和进度条平滑变化、动态天气、图表新增曲线、“正在播放”加入频谱和封面配色、“夜晚”和相框显示歌曲名。修复：没有播放音乐时音符和流动光效错位。"
 }

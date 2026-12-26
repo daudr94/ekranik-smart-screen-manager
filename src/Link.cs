@@ -59,6 +59,8 @@ namespace Auxel
     /// Wątek obsługujący ekran: rysuje, porównuje i wysyła. Okno programu nigdy na niego nie czeka.
     public class ScreenLink : IDisposable
     {
+        /// Zamalowanie nie jest darmowe: przez ten czas ekran nie przyjmuje danych (zmierzone 715 ms).
+        const double FillSec = .72;
         const byte RESET = 101, WHITE = 102, BLACK = 103, OFF = 108, ON = 109, BRIGHT = 110, ORIENT = 121, BITMAP = 197;
         readonly DataView data; readonly Thread thread; readonly AutoResetEvent wake = new AutoResetEvent(false);
         readonly object gate = new object();
@@ -207,7 +209,7 @@ namespace Auxel
                         {
                             if (fill == 0) continue; var flat = new ushort[frame.Length]; if (fill == 2) for (int i = 0; i < flat.Length; i++) flat[i] = 0xFFFF;
                             var alt = Diff.Find(frame, flat, t.Width, t.Height, cost); long n = alt.Sum(q => 2L * q.Width * q.Height);
-                            if (n < total * .6) { total = n; rects = alt; Fill(fill == 2, ori, t.Width, t.Height); shown = flat; }
+                            if (n + Rate * FillSec < total * .9) { total = n; rects = alt; Fill(fill == 2, ori, t.Width, t.Height); shown = flat; }
                         }
                     }
                     // Nowy motyw albo inna duża zmiana zastępuje stary obraz równo od góry do dołu, z jednej, nieruchomej klatki.

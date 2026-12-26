@@ -1,9 +1,9 @@
 {
-  "wersja": "2.0.7.0",
-  "plik": "Auxel-2.0.7.0.exe",
-  "sha256": "32df92736c3ed8bba316e1ac7f7854f651ddfe84d6ce91ca2897ab3e17fc899f",
-  "rozmiar": 12798464,
-  "zmiany": "Szybsza zmiana ciemnych motywów przy włączonej „Szybkiej zmianie motywu” i mniej zbędnych danych przy zwykłym odświeżaniu.",
-  "zmiany_en": "Faster switching to dark themes with fast theme change turned on, and less unnecessary data during normal refreshes.",
-  "zmiany_zh": "开启快速切换主题后，切换到深色主题更快；日常刷新时发送的多余数据更少。"
+  "wersja": "2.0.8.0",
+  "plik": "Auxel-2.0.8.0.exe",
+  "sha256": "56dcba3c2bd36633de88623e3cf759698dbdc8ae9fdaf2e5e43cbe999d914f45",
+  "rozmiar": 12798976,
+  "zmiany": "Zmiana motywu wybiera szybszą drogę: uwzględnia czas, przez który ekran się zamalowuje.",
+  "zmiany_en": "Theme changes now pick the faster route by counting the time the screen needs to fill itself.",
+  "zmiany_zh": "切换主题时会计入屏幕填充所需时间，自动选择更快的方式。"
 }

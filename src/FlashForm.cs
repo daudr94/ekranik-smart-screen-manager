@@ -15,7 +15,7 @@ namespace Auxel
         readonly Lbl[] rows, marks; readonly Lbl result; readonly Bar bar; readonly Btn go, copy, open, close; Isp isp; volatile bool busy; Isp.Step at; bool ended, good; string report = "";
         static string[] Names { get { return new[] { L.T("Sprawdzam plik"), L.T("Przełączam ekran w tryb wgrywania"), L.T("Łączę się z układem"), L.T("Sprawdzam, czy to właściwy układ"), L.T("Kasuję stary program"), L.T("Zapisuję nowy program"), L.T("Porównuję zapis z plikiem"), L.T("Uruchamiam ekran"), L.T("Czekam, aż zgłosi się nowy program") }; } }
         public static Func<IIspPort> TestPort; // tylko testy
-        class Bar : Control { public int Pct; public Bar() { DoubleBuffered = true; } protected override void OnPaint(PaintEventArgs e) { Ui.Quality(e.Graphics); Ui.Box(e.Graphics, new RectangleF(0, 0, Width, Height), Height / 2f, Ui.Field); if (Pct > 0) Ui.Box(e.Graphics, new RectangleF(0, 0, Math.Max(Height, Width * Pct / 100f), Height), Height / 2f, Ui.Acc); } }
+        class Bar : Ctl { public int Pct; protected override void OnPaint(PaintEventArgs e) { Ui.Quality(e.Graphics); Ui.Box(e.Graphics, new RectangleF(0, 0, Width, Height), Height / 2f, Ui.Field); if (Pct > 0) Ui.Box(e.Graphics, new RectangleF(0, 0, Math.Max(Height, Width * Pct / 100f), Height), Height / 2f, Ui.Acc); } }
 
         public FlashForm(App a)
         {

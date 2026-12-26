@@ -90,7 +90,8 @@ namespace Auxel
             if (!port.Write(q, out err)) { Log.Add(name + ": " + err); throw new IspError(Talk + name + ", " + err); }
             var a = port.Read(out err); if (a == null) { Log.Add(name + ": " + err + " po " + t.ElapsedMilliseconds + " ms"); throw new IspError(Talk + name + ", " + err); }
             if (!quiet) Log.Add(name + " < " + Hex(a) + "  (" + t.ElapsedMilliseconds + " ms)");
-            if (a.Length < 6 || a[0] != q[0] || a[1] != 0) { Log.Add(name + ": dziwna odpowiedź " + Hex(a)); throw new IspError(Talk + name + ", dziwna odpowiedź " + Hex(a, 8)); }
+            // Drugi bajt bywa dowolny (u nas 9A), a oba otwarte programy go pomijają. Wynik polecenia jest dopiero od piątego bajtu.
+            if (a.Length < 6 || a[0] != q[0] || a[2] != a.Length - 4) { Log.Add(name + ": dziwna odpowiedź " + Hex(a)); throw new IspError(Talk + name + ", dziwna odpowiedź " + Hex(a, 8)); }
             return a;
         }
         static byte[] Pack(byte cmd, params byte[][] parts) { var p = parts.SelectMany(x => x).ToArray(); return new[] { cmd, (byte)p.Length, (byte)(p.Length >> 8) }.Concat(p).ToArray(); }
@@ -130,7 +131,7 @@ namespace Auxel
                 while ((why = port.Open()) != null) { if (why != last) { Log.Add(why); last = why; } if (t.ElapsedMilliseconds > WaitMs) { string w = Where(); Log.Add(w); throw new IspError(w); } Thread.Sleep(40); }
                 Log.Add("Połączono po " + t.ElapsedMilliseconds + " ms");
                 Go(Step.Check); Identify(); var c = Cmd("ustawienia układu", Pack(0xA7, new byte[] { 0x1F, 0 }));
-                if (c.Length < 26) throw new IspError(Talk + "ustawienia układu");
+                if (c.Length < 26 || c[4] != 0x1F) throw new IspError(Talk + "ustawienia układu");
                 int ver = c[19] * 100 + c[20] * 10 + c[21]; Log.Add("Tryb wgrywania " + c[19] + "." + c[20] + c[21] + ", numer " + Hex(c.Skip(22).Take(4).ToArray()) + ", ustawienia " + Hex(c.Skip(6).Take(12).ToArray()));
                 if (ver < 230 || ver > 290) throw new IspError(L.T("Nieznana wersja trybu wgrywania: ") + c[19] + "." + c[20] + c[21] + ".");
                 byte sum = (byte)c.Skip(22).Take(4).Sum(x => x); key = Enumerable.Repeat(sum, 8).ToArray(); key[7] += 0x52; Identify(); SendKey();

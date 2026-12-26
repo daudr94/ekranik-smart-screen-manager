@@ -19,8 +19,8 @@ namespace Auxel
     /// Aktualizacje z publicznego repozytorium na GitHubie: plik aktualizacja/auxel.json i program obok niego.
     public static class Updater
     {
-        /// Nowa nazwa repozytorium i dawna, na wypadek gdyby jeszcze nie było przemianowane. Repo to ta, która ostatnio odpowiedziała.
-        static readonly string[] Repos = { "daudr94/auxel", "daudr94/ekranik-smart-screen-manager" }; static volatile string Repo = Repos[0];
+        /// Nowa nazwa repozytorium i dawna, z której GitHub przekierowuje. Repo to ta, która ostatnio odpowiedziała.
+        static readonly string[] Repos = { "daudr94/auxel-smart-screen", "daudr94/ekranik-smart-screen-manager" }; static volatile string Repo = Repos[0];
         public static Version Mine { get { return Assembly.GetExecutingAssembly().GetName().Version; } }
         public static string Short(Version v) { return v.Major + "." + v.Minor + (v.Build > 0 ? "." + v.Build : ""); }
         static string Base { get { return Environment.GetEnvironmentVariable("AUXEL_AKTUALIZACJE") ?? "https://raw.githubusercontent.com/" + Repo + "/main/aktualizacja/"; } }

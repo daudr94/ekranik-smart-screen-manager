@@ -47,7 +47,7 @@ i uruchomi się ponownie jako administrator. Windows zapyta o zgodę.
 Reszta działa bez tego.
 
 AKTUALIZACJE
-Auxel sam sprawdza nowe wersje na GitHubie (github.com/daudr94/auxel) i pyta, czy je zainstalować.
+Auxel sam sprawdza nowe wersje na GitHubie (github.com/daudr94/auxel-smart-screen) i pyta, czy je zainstalować.
 Możesz to wyłączyć albo sprawdzić od razu w Ustawieniach. Motywy i ustawienia zostają.
 
 GDY COŚ NIE DZIAŁA

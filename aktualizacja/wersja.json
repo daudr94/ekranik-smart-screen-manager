@@ -1,9 +1,9 @@
 {
-  "wersja": "1.28.0.0",
-  "plik": "Ekranik-1.28.0.0.exe",
-  "sha256": "5778a6d4318a18ae2317f119c0afd55f0dd9abcb5d40dd8576f4ab0fc7d01bd4",
-  "rozmiar": 12864000,
-  "zmiany": "Własne ekrany powitania i pożegnania: twórz je od zera, na wzór gotowych albo z dowolnego motywu i wybieraj, który pokazuje się na start, a który na koniec.",
-  "zmiany_en": "Your own welcome and goodbye screens: make them from scratch, from the ready ones or from any theme, and choose which one appears at startup and which on exit.",
-  "zmiany_zh": "自定义欢迎与告别画面：可从零创建、基于现成画面或任意主题创建，并选择启动和退出时分别显示哪一个。"
+  "wersja": "1.29.0.0",
+  "plik": "Ekranik-1.29.0.0.exe",
+  "sha256": "7f4e23108135acc07b05cb5ae8722c021adb3d6247bf8332953f327ab967b7b5",
+  "rozmiar": 12864512,
+  "zmiany": "Nowe napisy na domyślnych ekranach: „Inicjacja połączenia neuronowego...” na start i „Wypinanie z sieci...” na koniec.",
+  "zmiany_en": "New texts on the default screens: “Initiating neural link...” at startup and “Jacking out...” on exit.",
+  "zmiany_zh": "默认画面的新文字：启动时显示“正在建立神经连接...”，退出时显示“正在退出网络空间...”。"
 }

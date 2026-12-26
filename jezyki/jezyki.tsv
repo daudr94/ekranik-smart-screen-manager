@@ -530,3 +530,9 @@ Skopiuj do Start i koniec	Copy to Start and exit	复制到“启动与退出”
 Na start i na koniec działa po jednym motywie. Włączenie tego zastępuje poprzedni.	One theme is used at startup and one on exit. Turning this one on replaces the previous one.	启动和退出各使用一个主题。启用此主题会替换之前的主题。
 Przy wyłączaniu komputera Windows daje programom tylko kilka sekund, więc pożegnanie może trwać krócej.	When the PC shuts down, Windows gives apps only a few seconds, so the goodbye may be shorter.	关机时 Windows 只给程序几秒钟，因此告别画面可能较短。
 Obraz w tle przesyła się do 3 s, dlatego lepiej sprawdza się jednolite tło.	A background image takes up to 3 s to send, so a plain background works better.	背景图片最多需要 3 秒传输，因此纯色背景效果更好。
+INICJACJA POŁĄCZENIA	INITIATING	正在建立
+NEURONOWEGO...	NEURAL LINK...	神经连接...
+WYPINANIE	JACKING	正在退出
+Z SIECI...	OUT...	网络空间...
+Synchronizacja	Syncing	数据同步中
+Zrywanie połączenia	Closing the link	正在断开连接

@@ -155,10 +155,11 @@ namespace Ekranik
         public static Theme Greet(bool bye, bool tall)
         {
             int pal = bye ? 1 : 0; string main = Palettes[pal][0], sec = Palettes[pal][1]; var t = new Theme { Id = bye ? Bye : Hello, Name = bye ? "Pożegnanie" : "Powitanie", Back = "#000000", Palette = pal + 1, Portrait = tall }; var i = t.Items;
-            int w = t.Width, h = t.Height, mid = tall ? 206 : 132; string word = bye ? "NA RAZIE" : "WITAJ", line = bye ? "Łącze zamknięte" : "System aktywny";
+            int w = t.Width, h = t.Height, mid = tall ? 206 : 132; string one = bye ? "WYPINANIE" : "INICJACJA POŁĄCZENIA", two = bye ? "Z SIECI..." : "NEURONOWEGO...", line = bye ? "Zrywanie połączenia" : "Synchronizacja";
+            int s1 = bye ? tall ? 44 : 58 : tall ? 22 : 35, s2 = bye ? tall ? 44 : 58 : tall ? 32 : 52, h1 = s1 * 11 / 10, h2 = s2 * 11 / 10, top = mid - (h1 + h2) / 2;
             i.Add(Plate(14, 14, w - 28, 10, main, 0, 2)); i.Add(T(16, 34, 150, 26, "EKRANIK", NB, 20, sec)); i.Add(V(w - 136, 32, 120, 30, "time", NB, 26, NI, 2));
-            i.Add(Glitch(T(10, mid - 58, w - 20, 116, word, NB, tall ? 60 : bye ? 92 : 108, main, 1)));
-            i.Add(Plate(tall ? 40 : 110, mid + 74, w - (tall ? 80 : 220), 38, sec, 12)); i.Add(T(tall ? 46 : 116, mid + 78, w - (tall ? 92 : 232), 30, line, NB, 22, "#000000", 1));
+            i.Add(Glitch(T(10, top, w - 20, h1, one, NB, s1, main, 1))); i.Add(Glitch(T(10, top + h1, w - 20, h2, two, NB, s2, main, 1)));
+            i.Add(Plate(tall ? 40 : 110, mid + 80, w - (tall ? 80 : 220), 38, sec, 12)); i.Add(T(tall ? 46 : 116, mid + 84, w - (tall ? 92 : 232), 30, line, NB, 22, "#000000", 1));
             i.Add(V(16, h - 58, w - 32, 26, "datelong", NF, 19, ND, 1)); i.Add(Plate(14, h - 24, w - 28, 10, main, 0, 2));
             return t;
         }

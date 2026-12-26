@@ -1088,3 +1088,41 @@ Szklana karta	Glass card	玻璃卡片
 Neon	Neon	霓虹
 Klocek Auxela|*.auxelpart	Auxel block|*.auxelpart	Auxel 组件|*.auxelpart
 Obróć tak cały zestaw	Turn the whole set this way	整个套装使用此方向
+Dzień dobry	Hello	你好
+Dobry wieczór	Good evening	晚上好
+wszystkie pozostałe motywy	all other themes	所有其他主题
+motywy bez własnego stylu	themes without their own style	没有专属风格的主题
+Bez pożegnania	No goodbye	无告别画面
+Bez powitania	No welcome	无欢迎画面
+Pokazuj na start	Show at start	启动时显示
+Pokazuj na koniec	Show at exit	退出时显示
+Koniec zestawu	Exit screen of this set	此套装的退出画面
+Start zestawu	Start screen of this set	此套装的启动画面
+Domyślnie	Default	默认
+Wszystkie, które nie mają własnego	All that have none of their own	所有未单独设置的主题
+Zestawy	Sets	套装
+Gdzie się pokazuje	Where it is shown	显示位置
+Na koniec	At exit	退出时
+Na start	At start	启动时
+Nigdzie, wybierz…	Nowhere, choose…	未使用，请选择…
+Miejsc: 	Places: 	位置数：
+Pożegnania są teraz wyłączone w Ustawieniach.	Goodbye screens are currently off in Settings.	告别画面目前已在设置中关闭。
+Powitania są teraz wyłączone w Ustawieniach.	Welcome screens are currently off in Settings.	欢迎画面目前已在设置中关闭。
+Co pokazać przy uruchomieniu i zamykaniu Auxela, gdy na ekranie jest ten motyw.	What to show when Auxel starts and exits while this theme is on the screen.	当屏幕上显示此主题时，Auxel 启动和退出时显示的画面。
+Dopasowane do stylu motywu	Matched to the theme's style	与主题风格匹配
+To ustawienie wspólne. Motyw lub zestaw może mieć własne: w głównym oknie, w zakładce Motyw, w dziale Start i koniec.	This is the common setting. A theme or set can have its own: in the main window, on the Theme tab, under Start and exit.	这是通用设置。主题或套装可单独设置：在主窗口“主题”选项卡的“启动与退出”部分。
+Start i koniec tego zestawu	Start and exit of this set	此套装的启动与退出画面
+PRZEGRZANIE	OVERHEAT	过热
+Kontrolka przegrzania	Overheat lamp	过热指示灯
+Powitanie zależne od pory dnia	Greeting by time of day	按时段问候
+Postęp powitania	Welcome progress	欢迎画面进度
+Czas, który został	Time left	剩余时间
+Do zobaczenia	See you soon	再见
+Szkło: start	Glass: start	玻璃：启动
+Szkło: koniec	Glass: exit	玻璃：退出
+Terminal: start	Terminal: start	终端：启动
+Terminal: koniec	Terminal: exit	终端：退出
+Synthwave: start	Synthwave: start	合成波：启动
+Synthwave: koniec	Synthwave: exit	合成波：退出
+Zegary: start	Gauges: start	仪表盘：启动
+Zegary: koniec	Gauges: exit	仪表盘：退出

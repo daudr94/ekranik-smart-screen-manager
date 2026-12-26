@@ -28,7 +28,9 @@ Translations are in [jezyki/jezyki.tsv](jezyki/jezyki.tsv).
 
 Auxel recognizes games installed from Steam, Epic Games, GOG, Ubisoft and Xbox, and can show the FPS of the game you are playing. Frames are counted by the bundled, unmodified [PresentMon](https://github.com/GameTechDev/PresentMon) from Intel (MIT).
 
-A welcome screen appears when Auxel starts and a goodbye screen when it exits or the PC shuts down. Both are ordinary themes in the Start and exit folder: edit them, or make your own and choose which one appears.
+A welcome screen appears when Auxel starts and a goodbye screen when it exits or the PC shuts down. Every style has its own animated pair, and Auxel picks the one that matches the theme on the screen. You can also link any pair, built-in or your own, to a single theme, a whole set or everything: on the Theme tab under Start and exit, in the set window, or in the panel of the welcome theme itself. They are ordinary themes in the Start and exit folder, so every part can be edited.
+
+![Start and exit screens](obrazy/start.png)
 
 ## Po polsku
 

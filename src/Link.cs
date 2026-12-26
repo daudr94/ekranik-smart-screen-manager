@@ -161,8 +161,8 @@ namespace Auxel
                 lock (gate)
                 {
                     // ekran podłączony długo po starcie nie dostaje już spóźnionego powitania
-                    if (act != null && (actEnd > 0 ? clock >= actEnd : port == null && clock - actFrom > Patience)) { act = null; over = leaving && !playNew; themeNew = true; }
-                    fresh = playNew || themeNew && act == null; if (playNew) { act = t = play; actMs = playMs; actFrom = clock; actEnd = 0; playNew = false; } else if (fresh) { t = theme; themeNew = false; }
+                    if (act != null && (actEnd > 0 ? clock >= actEnd : port == null && clock - actFrom > Patience)) { act = null; GreetClock.Stop(); over = leaving && !playNew; themeNew = true; }
+                    fresh = playNew || themeNew && act == null; if (playNew) { act = t = play; actMs = playMs; actFrom = clock; actEnd = 0; GreetClock.Run(1 << 30); playNew = false; } else if (fresh) { t = theme; themeNew = false; }
                 }
                 if (leaving && (over || Late || port == null || asleep || dark)) break;
                 lock (gate) { doReset = deep = reset; reset = false; fl = flip; br = bright; cfg = portCfg; }
@@ -225,7 +225,7 @@ namespace Auxel
                     {
                         wipe = !Wipe(frame, t.Width, t.Height, sw); if (wipe) continue; lock (Renderer.Gdi) rend.Go(t); if (wipeFrom >= 0) { LastWipe = (sw.ElapsedMilliseconds - wipeFrom) / 1000.0; wipeFrom = -1; }
                         if (State != LinkState.Connected) Log.Add("Pierwszy obraz wysłany"); State = LinkState.Connected;
-                        if (act != null && actEnd == 0) actEnd = sw.ElapsedMilliseconds + actMs;
+                        if (act != null && actEnd == 0) { actEnd = sw.ElapsedMilliseconds + actMs; GreetClock.Run(actMs); }
                         if (hold == 0 && !testWanted) continue; // od razu świeża klatka: zegar mógł pójść dalej
                     }
                     else if (total > Rate * .6) // pełnoekranowa animacja: nie czeka na cały obraz, tylko łata go najnowszą klatką
@@ -248,7 +248,7 @@ namespace Auxel
                         shown = null; continue;
                     }
                     if (testWanted) { testWanted = false; RunTest(frame, t.Width, t.Height, sw); shown = null; continue; }
-                    if (left) continue; if (act != null && actEnd == 0) actEnd = sw.ElapsedMilliseconds + actMs;
+                    if (left) continue; if (act != null && actEnd == 0) { actEnd = sw.ElapsedMilliseconds + actMs; GreetClock.Run(actMs); }
                     if (total < Rate * .3) Glitch(rend, bmp, g, t, frame, sw);
                     int used = (int)(sw.ElapsedMilliseconds - t0);
                     // animacja tak szybko, jak pozwala łącze (do 20 klatek/s), reszta raz na sekundę tuż po zmianie sekundy

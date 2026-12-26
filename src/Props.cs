@@ -155,18 +155,34 @@ namespace Auxel
             }
         }
         void BeginInvokeSafe(Action a) { if (IsHandleCreated) BeginInvoke(a); else a(); }
+        /// Menu z listą miejsc, w których działa to powitanie: wszystkie motywy, zestawy i pojedyncze motywy.
+        void GreetUse(DarkMenu m, ToolStripMenuItem at, Theme g, bool bye)
+        {
+            Action<string> flip = id => { app.SetLink(id, bye, app.LinkOf(id, bye) == g.Id ? "" : g.Id); BuildProps(); }; bool all = app.Default(bye) == g.Id; m.Item(L.T("Wszystkie, które nie mają własnego"), () => { app.SetDefault(bye, all ? "auto" : g.Id); BuildProps(); }, all, at);
+            var sets = m.Item(L.T("Zestawy"), null, false, at); foreach (var s in app.Sets.Sets) { string id = App.KeyOf(s.Id); m.Item(s.Title, () => flip(id), app.LinkOf(id, bye) == g.Id, sets); }
+            Action<string, string> folder = (id, name) => { var l = app.InFolder(id); if (l.Count == 0) return; var f = m.Item(name, null, false, at); foreach (var t in l) { string x = t.Id; m.Item(t.Title, () => flip(x), app.LinkOf(x, bye) == g.Id, f); } }; folder("", L.T("Moje motywy")); folder(null, L.T("Domyślne")); foreach (var s in app.Sets.Sets) folder(s.Id, s.Title);
+        }
         void GreetProps()
         {
-            var tt = T; var c = app.Cfg; Part_(L.T("Start i koniec"));
-            foreach (bool bye in new[] { false, true })
+            var g = T; Part_(L.T("Gdzie się pokazuje"));
+            foreach (bool b in new[] { false, true })
             {
-                bool k = bye, on = app.Greets(tt, k); Row(U(30), new Toggle(k ? L.T("Pokazuj przy zamykaniu") : L.T("Pokazuj przy starcie"), on, v => BeginInvokeSafe(() => app.SetGreeting(tt, k, v)))); if (!on) continue;
-                Func<int, string> say = v => L.T("Czas na ekranie") + ": " + v + L.T(" s"); int now = Math.Max(2, Math.Min(10, k ? c.ByeSec : c.HelloSec)); py -= U(2); var l = new Lbl(say(now), 14); Row(U(18), l); py -= U(6);
-                Row(U(26), new Slider(2, 10, now, v => { l.Text = say(v); if (k) c.ByeSec = v; else c.HelloSec = v; }) { Done = v => Store.Save(c) });
+                bool bye = b; var u = app.Uses(g.Id, bye).ToList(); Label(bye ? L.T("Na koniec") : L.T("Na start")); Btn d = null; d = new Btn(u.Count == 0 ? L.T("Nigdzie, wybierz…") : u.Count == 1 ? Up(u[0]) : L.T("Miejsc: ") + u.Count, () => { var m = new DarkMenu(); var root = m.Item("", null); GreetUse(m, root, g, bye); var l = root.DropDownItems.Cast<ToolStripItem>().ToArray(); m.Items.Clear(); m.Items.AddRange(l); m.Under(d); }) { Left = true, Arrow = true }; Row(U(32), d); if (u.Count > 1) Note(string.Join(", ", u.Take(6).ToArray()) + (u.Count > 6 ? "…" : ""));
+                if (bye ? !app.Cfg.ByeOn : !app.Cfg.HelloOn) Note(bye ? L.T("Pożegnania są teraz wyłączone w Ustawieniach.") : L.T("Powitania są teraz wyłączone w Ustawieniach."));
             }
-            Row(U(32), new Btn(L.T("Odtwórz na ekranie"), () => { Flush(); app.PlayGreeting(tt); }) { Primary = true });
-            Note(L.T("Na start i na koniec działa po jednym motywie. Włączenie tego zastępuje poprzedni."));
-            if (app.Greets(tt, true)) Note(L.T("Przy wyłączaniu komputera Windows daje programom tylko kilka sekund, więc pożegnanie może trwać krócej.") + (T.BackImage != "" ? " " + L.T("Obraz w tle przesyła się do 3 s, dlatego lepiej sprawdza się jednolite tło.") : ""));
+            bool end = App.IsBye(g); SlideRow(L.T("Czas na ekranie"), 2, 10, g.Sec > 0 ? g.Sec : end ? app.Cfg.ByeSec : app.Cfg.HelloSec, "s", v => g.Sec = v); Row(U(34), new Btn(L.T("Odtwórz na ekranie"), () => { Flush(); app.PlayGreeting(g); }) { Primary = true });
+            if (end) Note(L.T("Przy wyłączaniu komputera Windows daje programom tylko kilka sekund, więc pożegnanie może trwać krócej.") + (T.BackImage != "" ? " " + L.T("Obraz w tle przesyła się do 3 s, dlatego lepiej sprawdza się jednolite tło.") : ""));
+        }
+        static string Up(string s) { return s == "" ? s : char.ToUpper(s[0], L.Culture) + s.Substring(1); }
+        /// Start i koniec dla zwykłego motywu.
+        void GreetPick()
+        {
+            string set = App.FolderOf(T); bool inSet = !string.IsNullOrEmpty(set); Part_(L.T("Start i koniec")); Note(L.T("Co pokazać przy uruchomieniu i zamykaniu Auxela, gdy na ekranie jest ten motyw."));
+            foreach (bool b in new[] { false, true })
+            {
+                bool bye = b; string now = app.LinkOf(T.Id, bye), real = app.GreetOf(T, bye); Label(bye ? L.T("Na koniec") : L.T("Na start")); string auto = L.T("Domyślnie") + (now == "" ? ": " + app.GreetName(real ?? "-", "") : ""); Row(U(32), Drop(app.GreetName(now, auto), m => app.GreetMenu(m, null, bye, now, "", L.T("Domyślnie"), id => { app.SetLink(T.Id, bye, id); BuildProps(); })));
+            }
+            if (inSet) Row(U(32), new Btn(L.T("Tak samo w całym zestawie"), () => { foreach (bool bye in new[] { false, true }) { string id = app.LinkOf(T.Id, bye); foreach (var t in app.InFolder(set)) if (app.LinkOf(t.Id, bye) != "") app.SetLink(t.Id, bye, ""); app.SetLink(App.KeyOf(set), bye, id); } BuildProps(); }));
         }
         static string[] Ways { get { return new[] { L.T("Bez wejścia"), L.T("Pojawianie"), L.T("Wjazd z lewej"), L.T("Wjazd z prawej"), L.T("Wjazd z dołu"), L.T("Wjazd z góry"), L.T("Powiększenie"), L.T("Odsłanianie") }; } }
         void AlignRows(bool many)
@@ -213,6 +229,7 @@ namespace Auxel
             Row(U(30), new Toggle(L.T("Obróć o 180°"), app.Cfg.Flip, v => { app.Cfg.Flip = v; Store.Save(app.Cfg); app.Link.SetFlip(v); }));
             Part_(L.T("Obraz w tle")); Row(U(32), new Btn(T.BackImage == "" ? L.T("Wybierz obraz lub GIF") : Path.GetFileName(T.BackImage), () => PickImage(p => Do(() => T.BackImage = p), false))); if (T.BackImage != "") { SlideRow(L.T("Przyciemnienie"), 0, 90, T.Dim, "%", v => T.Dim = v); Row(U(32), new Btn(L.T("Usuń obraz tła"), () => Do(() => T.BackImage = ""))); }
             if (Renderer.IsAnimated(T.BackImage)) Note(L.T("Pełnoekranowa animacja odświeża się wolno, bo ekran ma powolne łącze. Mniejszy GIF jako element będzie płynniejszy.")); Flip(L.T("Tło z kolorów okładki"), T.CoverBack, v => T.CoverBack = v, false);
+            if (!T.Greeting) GreetPick();
         }
         void Turn(bool tall) { if (T.Portrait == tall) return; Snapshot(null); canvas.Sels.Clear(); Arrange.Turn(T, tall); Changed(); BuildProps(); Arrange_(); }
         void Arrange_() { Place(); canvas.Invalidate(); }

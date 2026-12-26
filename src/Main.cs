@@ -14,7 +14,7 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Auxel")]
 [assembly: AssemblyCompany("Auxel")]
 [assembly: AssemblyDescription("App for the Turing Smart Screen 3.5\"")]
-[assembly: AssemblyVersion("3.1.0.0")]
+[assembly: AssemblyVersion("3.2.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2", FrameworkDisplayName = ".NET Framework 4.7.2")]
 
 namespace Auxel
@@ -147,7 +147,7 @@ namespace Auxel
         {
             var h = ui.Handle; away.Tick += (s, e) => Away();
             Cfg = Store.LoadSettings(); Themes = Store.LoadThemes(); Current = Themes.FirstOrDefault(t => t.Id == Cfg.ThemeId) ?? Themes[0];
-            Apply(); Alerts.Rules = Cfg.AlertRules.ToList(); Sets = Store.LoadSets(); Adopt(); Data = new LiveData(Cfg); Feeds = new Feeds(Data); Apply(); Eyes = new Watch(Data); Needs(); View = Environment.GetEnvironmentVariable("AUXEL_DEMO") != null ? (DataView)Auxel.MainForm.Demo : Data; Link = new ScreenLink(View, Current, Cfg); SetFill(); Link.Tune(Cfg.LinkChunk, Cfg.LinkBaud, Cfg.LinkRts, Cfg.CmdMs);
+            Apply(); Alerts.Rules = Cfg.AlertRules.ToList(); Sets = Store.LoadSets(); Adopt(); Current = Themes.FirstOrDefault(t => t.Id == Cfg.ThemeId) ?? Current; /* motywy zestawów dochodzą dopiero teraz */ Data = new LiveData(Cfg); Feeds = new Feeds(Data); Apply(); Eyes = new Watch(Data); Needs(); View = Environment.GetEnvironmentVariable("AUXEL_DEMO") != null ? (DataView)Auxel.MainForm.Demo : Data; Link = new ScreenLink(View, Current, Cfg); SetFill(); Link.Tune(Cfg.LinkChunk, Cfg.LinkBaud, Cfg.LinkRts, Cfg.CmdMs);
             Link.IdSaved = () => { Cfg.ChipOwn = Link.OwnId; Cfg.ChipFactory = Link.FactoryId; Store.Save(Cfg); };
             Link.TestSaved = (c, b, r, ms) => { Cfg.CmdMs = ms; Cfg.LinkChunk = c; Cfg.LinkBaud = b; Cfg.LinkRts = r; Store.Save(Cfg); };
             tray = new NotifyIcon { Icon = AppIcon(), Text = "Auxel", Visible = true };
@@ -161,7 +161,7 @@ namespace Auxel
             }
             catch (Exception e) { Log.Add(e); }
             if (!hidden) Open(); // najpierw okno, dopiero potem ekran i czujniki
-            Log.Add("Okno gotowe"); Data.Start(); Link.Unsure = !Store.TookClean(); if (Cfg.HelloOn) Link.Play(Greeting(false), Cfg.HelloSec * 1000); Link.Start(); StartExtras(); again = show; ThreadPool.QueueUserWorkItem(_ => Refresh());
+            Log.Add("Okno gotowe"); Data.Start(); Link.Unsure = !Store.TookClean(); if (!Cfg.GreetReady) { Cfg.GreetReady = true; Cfg.HelloAuto = Cfg.HelloId == Builtin.Hello; Cfg.ByeAuto = Cfg.ByeId == Builtin.Bye; Store.Save(Cfg); } var hi = Cfg.HelloOn ? Greeting(false) : null; if (hi != null) Link.Play(hi, GreetMs(hi, false)); Link.Start(); StartExtras(); again = show; ThreadPool.QueueUserWorkItem(_ => Refresh());
             var u = new System.Windows.Forms.Timer { Interval = 20000 }; int n = 0; u.Tick += (s, e) => { u.Interval = 60000; if (n == 1) Updater.CleanUp(); if (n++ % 720 == 0 && Cfg.AutoUpdate) CheckUpdate(false, null); }; u.Start(); // co 12 godzin
             Eyes.Seen = f => { try { ui.BeginInvoke((Action)(() => Decide(f))); } catch { } }; Application.AddMessageFilter(new Hands { Used = () => touched = clock.Elapsed.TotalSeconds });
             tray.BalloonTipClicked += (s, e) => { if (waiting != null) { var v = waiting; waiting = null; ShowUpdate(v); } };
@@ -171,15 +171,47 @@ namespace Auxel
         EventWaitHandle again; public const string GreetFolder = "@powitanie";
         /// Motyw, który ekran pokazuje na co dzień, także gdy w oknie otwarte jest powitanie.
         Theme Home { get { return Current.Greeting ? Themes.FirstOrDefault(t => t.Id == Cfg.ThemeId && !t.Greeting) ?? Themes[0] : Current; } }
-        /// Nieruszony wzór układa się tak jak motyw na ekranie: poziomo albo pionowo.
-        Theme Greeting(bool bye) { var t = Themes.First(x => x.Id == GreetId(bye)); return t.BuiltIn && !t.Modified && Home.Portrait != t.Portrait ? Builtin.Greet(t.Id == Builtin.Bye, Home.Portrait) : t; }
-        /// Wybrany motyw; gdy został usunięty albo przeniesiony, wraca domyślny.
-        public string GreetId(bool bye) { string id = bye ? Cfg.ByeId : Cfg.HelloId; return Themes.Any(t => t.Id == id && t.Greeting) ? id : bye ? Builtin.Bye : Builtin.Hello; }
-        public bool Greets(Theme t, bool bye) { return (bye ? Cfg.ByeOn : Cfg.HelloOn) && GreetId(bye) == t.Id; }
-        /// Włącza ten motyw w miejsce poprzedniego albo wyłącza powitanie (pożegnanie) w ogóle.
-        public void SetGreeting(Theme t, bool bye, bool on) { if (bye) { Cfg.ByeOn = on; if (on) Cfg.ByeId = t.Id; } else { Cfg.HelloOn = on; if (on) Cfg.HelloId = t.Id; } Store.Save(Cfg); GreetingsChanged(); }
+        /// Gotowe do pokazania: w orientacji motywu z ekranu, a w tym samym stylu także w jego kolorach.
+        Theme Greeting(bool bye)
+        {
+            var h = Home; string id = GreetOf(h, bye); var t = id == null ? null : Themes.FirstOrDefault(x => x.Id == id && x.Greeting); if (t == null) return null; bool turn = t.Portrait != h.Portrait, paint = t.BuiltIn && !t.Modified && t.Family > 0 && t.Family == h.Family && h.Palette > 0; if (!turn && !paint) return t;
+            var c = t.Copy(); if (paint) { Roles.Ready(c); Roles.Ready(h); Roles.Apply(c, Roles.Of(h)); } if (turn) Arrange.Turn(c, h.Portrait); return c;
+        }
+        int GreetMs(Theme t, bool bye) { return (t.Sec > 0 ? t.Sec : bye ? Cfg.ByeSec : Cfg.HelloSec) * 1000; }
+        // ---------- które powitanie do którego motywu ----------
+
+        bool IsGreeting(string id) { return id == "-" || Themes.Any(t => t.Id == id && t.Greeting); }
+        /// Klucz zestawu. Zestaw i jego główny motyw mogą mieć ten sam identyfikator.
+        public static string KeyOf(string set) { return "zestaw:" + set; }
+        /// Wskazanie dla motywu albo zestawu; "" = nie ma.
+        public string LinkOf(string target, bool bye) { var l = Cfg.Greets.FirstOrDefault(x => x.Target == target); string id = l == null ? "" : bye ? l.Bye : l.Hello; return !string.IsNullOrEmpty(id) && IsGreeting(id) ? id : ""; }
+        public void SetLink(string target, bool bye, string id)
+        {
+            var l = Cfg.Greets.FirstOrDefault(x => x.Target == target); if (l == null) Cfg.Greets.Add(l = new GreetLink { Target = target }); if (bye) l.Bye = id; else l.Hello = id; Cfg.Greets.RemoveAll(x => x.Hello == "" && x.Bye == "" || !Themes.Any(t => t.Id == x.Target) && !Sets.Sets.Any(s => KeyOf(s.Id) == x.Target)); Store.Save(Cfg); GreetingsChanged();
+        }
+        /// Ustawienie dla wszystkich, którzy nie mają własnego: "auto" = dopasuj do stylu, "-" = żadne, albo konkretne powitanie.
+        public string Default(bool bye) { if (bye ? Cfg.ByeAuto : Cfg.HelloAuto) return "auto"; string id = bye ? Cfg.ByeId : Cfg.HelloId; return IsGreeting(id) ? id : "auto"; }
+        public void SetDefault(bool bye, string id) { if (bye) { Cfg.ByeAuto = id == "auto"; if (id != "auto") Cfg.ByeId = id; } else { Cfg.HelloAuto = id == "auto"; if (id != "auto") Cfg.HelloId = id; } if (id != "-") { if (bye) Cfg.ByeOn = true; else Cfg.HelloOn = true; } Store.Save(Cfg); GreetingsChanged(); }
+        /// Najpierw sam motyw, potem jego zestaw, potem włączony zestaw, na końcu ustawienie wspólne. null = nic nie pokazuj.
+        public string GreetOf(Theme t, bool bye)
+        {
+            string id = LinkOf(t.Id, bye), set = FolderOf(t); if (id == "" && !string.IsNullOrEmpty(set)) id = LinkOf(KeyOf(set), bye); if (id == "" && Auto != null) id = LinkOf(KeyOf(Auto.Id), bye); if (id == "") id = Default(bye); if (id == "auto") id = Builtin.GreetFor(t, bye); return id == "-" ? null : id;
+        }
+        /// Czy to powitanie jest gdziekolwiek używane.
+        public bool Greets(Theme g, bool bye) { return (bye ? Cfg.ByeOn : Cfg.HelloOn) && Uses(g.Id, bye).Any(); }
+        /// Nazwy miejsc, które wskazują to powitanie.
+        public IEnumerable<string> Uses(string id, bool bye)
+        {
+            if (Default(bye) == id) yield return L.T("wszystkie pozostałe motywy"); foreach (var s in Sets.Sets) if (LinkOf(KeyOf(s.Id), bye) == id) yield return s.Title; foreach (var t in Themes) if (!t.Greeting && LinkOf(t.Id, bye) == id) yield return t.Title;
+            if (Default(bye) == "auto") foreach (var s in Sets.Sets) if (LinkOf(KeyOf(s.Id), bye) == "" && InFolder(s.Id).Any(t => LinkOf(t.Id, bye) == "" && Builtin.GreetFor(t, bye) == id)) yield return s.Title; if (Default(bye) == "auto" && id == (bye ? Builtin.Bye : Builtin.Hello)) yield return L.T("motywy bez własnego stylu");
+        }
+        /// Menu wyboru powitania. first: opis pierwszej pozycji, która zdejmuje wskazanie.
+        public void GreetMenu(DarkMenu m, ToolStripMenuItem at, bool bye, string now, string none, string first, Action<string> set)
+        { m.Item(first, () => set(none), now == none, at); m.Item(bye ? L.T("Bez pożegnania") : L.T("Bez powitania"), () => set("-"), now == "-", at); foreach (var t in InFolder(GreetFolder)) { var x = t; m.Item(t.Title, () => set(x.Id), now == t.Id, at); } }
+        public string GreetName(string id, string none) { if (id == "" || id == "auto") return none; if (id == "-") return L.T("Brak"); var t = Themes.FirstOrDefault(x => x.Id == id); return t == null ? none : t.Title; }
         public void GreetingsChanged() { if (win != null) win.GreetingsChanged(); }
-        public void PlayGreeting(Theme t) { Link.Play(t, (Greets(t, true) && !Greets(t, false) ? Cfg.ByeSec : Cfg.HelloSec) * 1000); }
+        public void PlayGreeting(Theme t) { Link.Play(t, GreetMs(t, IsBye(t))); }
+        public static bool IsBye(Theme t) { string s = t.BuiltIn ? t.Id : t.Stock ?? ""; return s == Builtin.Bye || s.StartsWith("koniec-") || t.Items.Any(e => e.Source == "greet.left"); }
         public bool Tall { get { return Home.Portrait; } }
         void Remember() { if (!Current.Greeting) Cfg.ThemeId = Current.Id; }
         readonly System.Windows.Forms.Timer away = new System.Windows.Forms.Timer { Interval = 2000 }; bool isAway;
@@ -259,8 +291,9 @@ namespace Auxel
         public ThemeSet Twin(ThemeSet s)
         {
             var n = new ThemeSet { Id = Store.NewId(), Name = (s.Id == ThemeSet.TemplateId ? L.T("Neonowe miasto") : s.IsTemplate ? s.Title.Split(':', '：')[0] : s.Name) + L.T(" (kopia)") }; var made = new Dictionary<string, string>();
+            var twinLinks = new List<KeyValuePair<bool, string>>();
             Func<Case, Case> copy = c => { var k = new Case { Any = c.Any, Every = c.Every, Rules = c.Rules.Select(r => r.Copy()).ToList() }; foreach (var id in c.Themes) { var t = Themes.FirstOrDefault(q => q.Id == id); if (t == null) continue; string to; if (!made.TryGetValue(id, out to)) { var x = CopyInto(n, t); if (t.Touched) { x.Touched = true; Store.Save(x); } made[id] = to = x.Id; } k.Themes.Add(to); } return k; };
-            n.Cases = s.Cases.Select(copy).ToList(); n.Rest = copy(s.Rest); int at = Sets.Sets.FindIndex(x => x.IsTemplate); Sets.Sets.Insert(at < 0 ? Sets.Sets.Count : at, n); SetsChanged(); return n;
+            n.Cases = s.Cases.Select(copy).ToList(); n.Rest = copy(s.Rest); foreach (bool bye in new[] { false, true }) { string g = LinkOf(KeyOf(s.Id), bye); if (g != "") twinLinks.Add(new KeyValuePair<bool, string>(bye, g)); } int at = Sets.Sets.FindIndex(x => x.IsTemplate); Sets.Sets.Insert(at < 0 ? Sets.Sets.Count : at, n); foreach (var g in twinLinks) SetLink(KeyOf(n.Id), g.Key, g.Value); SetsChanged(); return n;
         }
         Theme before; static readonly TourData sample = new TourData();
         /// Pokaz zestawu: motyw na ekranie i podglądzie z przykładowymi odczytami. null kończy i wraca do poprzedniego motywu.
@@ -397,8 +430,8 @@ namespace Auxel
         /// bye: z pożegnaniem na ekranie. session: Windows się zamyka i daje na wszystko około 5 s.
         public void Quit(bool bye = true, bool session = false)
         {
-            if (quitting) return; quitting = true; bye &= Cfg.ByeOn; var sw = Stopwatch.StartNew();
-            if (bye) Link.Leave(Greeting(true), Cfg.ByeSec * 1000, session ? 3800 : Cfg.ByeSec * 1000 + 4000);
+            if (quitting) return; quitting = true; var last = bye && Cfg.ByeOn ? Greeting(true) : null; bye = last != null; var sw = Stopwatch.StartNew();
+            if (bye) Link.Leave(last, GreetMs(last, true), session ? 3800 : GreetMs(last, true) + 4000);
             if (win != null) win.Close();
             tray.Visible = false; var end = new Thread(() => { try { Eyes.Dispose(); Feeds.Dispose(); Data.Dispose(); } catch (Exception e) { Log.Add(e); } }) { IsBackground = true };
             if (session) end.Start(); else Eyes.Dispose();
@@ -718,7 +751,7 @@ namespace Auxel
             list.ResumeLayout();
         }
         string MarkOf(Theme t) { if (!t.Greeting) return ""; bool a = app.Greets(t, false), b = app.Greets(t, true); return a && b ? L.T("start i koniec") : a ? L.T("start") : b ? L.T("koniec") : ""; }
-        public void GreetingsChanged() { foreach (var c in list.Controls.OfType<ThemeCard>()) { c.Mark = MarkOf(c.Theme); c.Invalidate(); } if (T.Greeting && canvas.Sel == null) BuildProps(); }
+        public void GreetingsChanged() { foreach (var c in list.Controls.OfType<ThemeCard>()) { c.Mark = MarkOf(c.Theme); c.Invalidate(); } if (canvas.Sel == null) BuildProps(); }
         public void ThemeChanged()
         {
             Flush(); back.Clear(); fwd.Clear(); canvas.Theme = T; canvas.Sel = null; canvas.PlayIn();
@@ -737,7 +770,7 @@ namespace Auxel
         void SetMenu(ThemeSet s)
         {
             var m = new DarkMenu(); m.Item(L.T("Otwórz zestaw"), () => EditSet(s)); m.Item(L.T("Przełączaj automatycznie"), () => app.SetAuto(app.Auto == s ? null : s), app.Auto == s);
-            m.Item(L.T("Powiel"), () => EditSet(app.Twin(s))); m.Item(L.T("Zapisz zestaw do pliku…"), () => SaveSet(s)); if (s.IsTemplate) { m.Show(Cursor.Position); return; }
+            m.Item(L.T("Powiel"), () => EditSet(app.Twin(s))); m.Item(L.T("Zapisz zestaw do pliku…"), () => SaveSet(s)); foreach (bool b in new[] { false, true }) { bool bye = b; app.GreetMenu(m, m.Item(bye ? L.T("Koniec zestawu") : L.T("Start zestawu"), null), bye, app.LinkOf(App.KeyOf(s.Id), bye), "", L.T("Domyślnie"), id => app.SetLink(App.KeyOf(s.Id), bye, id)); } if (s.IsTemplate) { m.Show(Cursor.Position); return; }
             m.Items.Add(new ToolStripSeparator()); m.Item(L.T("Usuń zestaw"), () => { if (app.AskDrop(this, s)) app.DropSet(s); }); m.Show(Cursor.Position);
         }
 
@@ -762,7 +795,7 @@ namespace Auxel
             var m = new DarkMenu(); m.Item(T.Greeting || string.IsNullOrEmpty(App.FolderOf(T)) ? L.T("Powiel motyw") : L.T("Skopiuj do Moich motywów"), Duplicate);
             if (T.Greeting)
             {
-                var t = T; m.Item(L.T("Pokazuj przy starcie"), () => app.SetGreeting(t, false, !app.Greets(t, false)), app.Greets(t, false)); m.Item(L.T("Pokazuj przy zamykaniu"), () => app.SetGreeting(t, true, !app.Greets(t, true)), app.Greets(t, true));
+                GreetUse(m, m.Item(L.T("Pokazuj na start"), null), T, false); GreetUse(m, m.Item(L.T("Pokazuj na koniec"), null), T, true);
                 m.Item(L.T("Skopiuj do Moich motywów"), () => AddTheme(Twin()));
             }
             else m.Item(L.T("Skopiuj do Start i koniec"), () => ToGreetings(Twin()));

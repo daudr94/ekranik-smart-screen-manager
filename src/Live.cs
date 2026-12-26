@@ -74,6 +74,7 @@ namespace Auxel
 
         public override double Num(string id)
         {
+            if (id == "greet") return GreetClock.Part; if (id == "greet.left") return 100 - GreetClock.Part;
             lock (gate)
             {
                 if (id == "music.progress") return musicLen > 0 ? 100 * Pos() / musicLen : double.NaN;

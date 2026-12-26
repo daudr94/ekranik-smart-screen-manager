@@ -22,6 +22,9 @@ namespace Auxel
         // ---------- czas ----------
 
         bool Live { get { return Motion.On && !Still; } }
+        /// Miniatury: powitanie w środku drogi.
+        class Half : DemoData { public override double Num(string id) { return id == "greet" || id == "greet.left" ? 60 : base.Num(id); } }
+        static readonly DataView Fixed = new Half();
         void Tick() { Next(Motion.Frame); }
         static double Out(double p) { p = Math.Max(0, Math.Min(1, p)); return 1 - Math.Pow(1 - p, 3); }
 

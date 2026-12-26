@@ -13,6 +13,13 @@ namespace Auxel
         public string Format(int decimals, CultureInfo c) { return double.IsNaN(Num) ? "–" : Num.ToString("F" + decimals, c); }
     }
 
+    /// Ile powitania już minęło. Poza powitaniem krąży w kółko, żeby w edytorze było widać ruch.
+    public static class GreetClock
+    {
+        static long from; static int span; public static void Run(int ms) { span = ms; from = Renderer.Millis(); } public static void Stop() { span = 0; }
+        public static double Part { get { long now = Renderer.Millis(); if (span > 0) return Math.Max(0, Math.Min(100, (now - from) * 100.0 / (span * .85))); return Math.Min(100, now % 5000 / 40.0); } }
+    }
+
     /// Wszystko, co motyw może pokazać. Dane prawdziwe albo przykładowe (miniatury motywów).
     public abstract class DataView
     {
@@ -54,6 +61,7 @@ namespace Auxel
             {
                 case "time": return n.ToString("HH:mm", L.Culture);
                 case "seconds": return n.ToString("ss", L.Culture);
+                case "hello": return n.Hour >= 5 && n.Hour < 18 ? L.T("Dzień dobry") : L.T("Dobry wieczór");
                 case "date": return L.Date(n, false, true);
                 case "weekday": return L.Date(n, true, false);
                 case "datelong": return L.Date(n, true, true);
@@ -69,7 +77,7 @@ namespace Auxel
     {
         static readonly Bitmap cover = MakeCover();
         public override DateTime Now { get { return new DateTime(2026, 12, 25, 21, 47, 8); } }
-        public override double Num(string id) { var s = Sources.Get(id); return s == null ? 0 : s.Demo; }
+        public override double Num(string id) { if (id == "greet" || id == "greet.left") return id == "greet" ? GreetClock.Part : 100 - GreetClock.Part; var s = Sources.Get(id); return s == null ? 0 : s.Demo; }
         public override string Str(string id) { return TimeText(id) ?? Sources.Get(id).DemoText; }
         public override Alert AlertFor(string app) { return new Alert { Count = app == "slack" ? 1 : app == "discord" ? 2 : 3, Last = DateTime.UtcNow, From = app == "slack" ? L.T("Anna w #projekt") : app == "discord" ? "Tomek" : "Kasia Nowak" }; }
         public override double[] History(string id)

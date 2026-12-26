@@ -250,6 +250,11 @@ namespace Auxel
         void HelloPage()
         {
             Switch(L.T("Powitanie przy starcie"), app.Cfg.HelloOn, v => { app.Cfg.HelloOn = v; Store.Save(app.Cfg); }); Switch(L.T("Pożegnanie przy zamykaniu"), app.Cfg.ByeOn, v => { app.Cfg.ByeOn = v; Store.Save(app.Cfg); });
+            y += U(6); foreach (bool b in new[] { false, true })
+            {
+                bool bye = b; Put(new Lbl(bye ? L.T("Pożegnanie") : L.T("Powitanie"), 15) { Tint = Ui.Ink }, U(34), 0, U(150)); Btn d = null; d = new Btn(app.GreetName(app.Default(bye), L.T("Dopasowane do stylu motywu")), () => { var m = new DarkMenu(); app.GreetMenu(m, null, bye, app.Default(bye), "auto", L.T("Dopasowane do stylu motywu"), id => { app.SetDefault(bye, id); Again(); }); m.Under(d); }) { Left = true, Arrow = true }; Put(d, U(34), U(156), U(Inner - 156)); y += U(42);
+            }
+            Note(L.T("To ustawienie wspólne. Motyw lub zestaw może mieć własne: w głównym oknie, w zakładce Motyw, w dziale Start i koniec."));
             Note(L.T("Wygląd, napisy i czas zmienisz w głównym oknie, w folderze Start i koniec."));
         }
 

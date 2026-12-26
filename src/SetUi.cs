@@ -129,7 +129,12 @@ namespace Auxel
             var used = set.All.SelectMany(c => c.Themes).Select(Find).Where(t => t != null).ToList();
             if (used.Any(t => t.Portrait) && used.Any(t => !t.Portrait)) { var l = new Lbl(L.T("Uwaga: w zestawie są motywy poziome i pionowe. Ekran stoi w jednej pozycji, więc część będzie obrócona."), 14) { Wrap = true, Tint = Ui.Bad }; int h = l.Fit(U(W)); l.Bounds = new Rectangle(0, y, U(W), h); body.Controls.Add(l); y += h + U(8); }
             if (set.Cases.Any(c => c.Rules.Count > 0)) { body.Controls.Add(new Lbl(L.T("Pole z lewej włącza warunek, kliknięcie nazwy otwiera ustawienia. Zielona kropka: teraz spełniony."), 14) { Wrap = true, Bounds = new Rectangle(0, y + U(4), U(W), U(38)) }); y += U(44); }
-            body.ResumeLayout(); body.AutoScrollPosition = new Point(0, at); foreach (var o in old) o.Dispose(); Live();
+            var ends = new Lbl(L.T("Start i koniec tego zestawu"), 16, true) { Tint = Ui.Ink, Bounds = new Rectangle(0, y + U(8), U(W), U(24)) }; body.Controls.Add(ends); y += U(38);
+            foreach (bool b in new[] { false, true })
+            {
+                bool bye = b; int x = bye ? U(W / 2 + 6) : 0; body.Controls.Add(new Lbl(bye ? L.T("Na koniec") : L.T("Na start"), 14) { Bounds = new Rectangle(x, y, U(W / 2 - 6), U(20)) }); Btn d = null; string auto = L.T("Domyślnie"); d = new Btn(app.GreetName(app.LinkOf(App.KeyOf(set.Id), bye), auto), () => { var m = new DarkMenu(); app.GreetMenu(m, null, bye, app.LinkOf(App.KeyOf(set.Id), bye), "", auto, id => { app.SetLink(App.KeyOf(set.Id), bye, id); BeginInvoke((Action)Build); }); m.Under(d); }) { Left = true, Arrow = true, Bounds = new Rectangle(x, y + U(22), U(W / 2 - 6), U(34)) }; body.Controls.Add(d);
+            }
+            y += U(66); body.ResumeLayout(); body.AutoScrollPosition = new Point(0, at); foreach (var o in old) o.Dispose(); Live();
         }
         static string Span(int s) { return s < 60 ? s + L.T(" s") : s / 60 + " min" + (s % 60 == 0 ? "" : " " + s % 60 + L.T(" s")); }
         int One(Case c, int i, int y)

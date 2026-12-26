@@ -96,6 +96,7 @@ namespace Auxel
         [XmlAttribute] public int Palette;           // 0 = motyw bez gotowych wariantów kolorów, inaczej numer wariantu
         [XmlAttribute] public int Enter;             // wejście: 0 brak, 1 pojawianie, 2 z lewej, 3 z prawej, 4 z dołu, 5 z góry, 6 powiększenie, 7 odsłanianie
         [XmlAttribute] public int EnterMs = 500, EnterGap = 60, EnterOrder; // kolejność: 0 warstwami, 1 z góry na dół, 2 od lewej
+        [XmlAttribute] public int Sec;               // powitanie lub pożegnanie: czas na ekranie; 0 = zwykły
         [XmlAttribute] public bool CoverBack;        // tło w ciemnym kolorze okładki, gdy gra muzyka
         [XmlAttribute] public string Ink = "";       // paleta motywu: dziewięć kolorów w kolejności ról (Roles)
         [XmlAttribute] public int Family;            // z której rodziny są warianty kolorów
@@ -106,7 +107,7 @@ namespace Auxel
         public bool ShouldSerializePics() { return Pics != null && Pics.Count > 0; }
         [XmlIgnore] public bool BuiltIn, Modified;
         /// Motyw z folderu "Start i koniec": pokazywany tylko na chwilę, jako powitanie albo pożegnanie.
-        [XmlIgnore] public bool Greeting { get { return BuiltIn ? Id == Builtin.Hello || Id == Builtin.Bye : Folder == App.GreetFolder; } }
+        [XmlIgnore] public bool Greeting { get { return BuiltIn ? Builtin.IsGreet(Id) : Folder == App.GreetFolder; } }
         [XmlIgnore] public string Title { get { return BuiltIn || Stock != "" ? L.T(Name) : Name; } }
 
         [XmlIgnore] public int Width { get { return Portrait ? 320 : 480; } }
@@ -145,11 +146,15 @@ namespace Auxel
         public List<SavedPalette> Palettes = new List<SavedPalette>();
         public bool NightOn; public string NightFrom = "22:00", NightTo = "07:00"; public int NightBright = 20;
         public bool IdleLock, IdleBusy = true; public int IdleMin, IdleDim; // wygaszanie: po blokadzie, po minutach bezczynności; 0 w IdleDim = zgaś całkiem
+        public bool GreetReady, HelloAuto = true, ByeAuto = true; public List<GreetLink> Greets = new List<GreetLink>(); // powitania: dopasowane do stylu motywu albo wskazane ręcznie
         public bool Fahrenheit, Mph; public string PingHost = "1.1.1.1"; public List<int> HotKeys = new List<int>(); public List<OwnSource> Own = new List<OwnSource>();
         public bool HistOn; public int HistEvery = 5, HistDays = 30; public List<string> HistIds = new List<string>();
         public bool Advanced; public string SettingsPage = "ekran"; // okno Ustawienia: tryb i ostatnia kategoria
         public bool HelloOn = true, ByeOn = true; public int HelloSec = 5, ByeSec = 3; public string HelloId = Builtin.Hello, ByeId = Builtin.Bye; // powitanie i pożegnanie na ekranie
     }
+
+    /// Powitanie i pożegnanie przypięte do motywu albo zestawu. Puste = nie ustawiono, "-" = żadne.
+    public class GreetLink { [XmlAttribute] public string Target = "", Hello = "", Bye = ""; }
 
     public static class Store
     {
@@ -387,6 +392,7 @@ namespace Auxel
             T("date", "Czas", "Data (25 grudnia)", "25 grudnia");
             T("weekday", "Czas", "Dzień tygodnia", "piątek");
             T("datelong", "Czas", "Dzień i data", "piątek, 25 grudnia");
+            T("hello", "Czas", "Powitanie zależne od pory dnia", "Dzień dobry"); N("greet", "Start i koniec", "Postęp powitania", "%", 100, 60); N("greet.left", "Start i koniec", "Czas, który został", "%", 100, 60);
             T("countdown", "Czas", "Odliczanie do daty", "6 d 2 godz.");
             T("uptime", "Czas", "Czas pracy komputera", "3 godz. 12 min");
             N("weather.temp", "Pogoda", "Temperatura", "°", 40, 4);

@@ -567,6 +567,7 @@ namespace Auxel
 
         void One(Graphics g, Element e, DataView d)
         {
+            if (Live && (e.Source == "greet" || e.Source == "greet.left")) Tick(); if (Still && (e.Source == "greet" || e.Source == "greet.left")) d = Fixed;
             var r = e.Rect; var c = Main(e); var c2 = Col.Parse(e.Color2);
             switch (e.Kind)
             {

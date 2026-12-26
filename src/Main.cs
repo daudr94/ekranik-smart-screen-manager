@@ -14,7 +14,7 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Auxel")]
 [assembly: AssemblyCompany("Auxel")]
 [assembly: AssemblyDescription("App for the Turing Smart Screen 3.5\"")]
-[assembly: AssemblyVersion("2.0.8.0")]
+[assembly: AssemblyVersion("2.1.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2", FrameworkDisplayName = ".NET Framework 4.7.2")]
 
 namespace Auxel
@@ -1162,14 +1162,30 @@ namespace Auxel
             var res = new Lbl(app.Link.TestText ?? L.T("Ekran przyjmuje teraz około ") + (int)(app.Link.Rate / 1024) + L.T(" KB/s."), 14) { Wrap = true };
             Put(new Btn(L.T("Zmierz i przyspiesz łącze"), () => { app.Link.Test(); }), U(32)); y += U(36); Put(res, U(38)); y += U(42);
             var tm = new System.Windows.Forms.Timer { Interval = 300 }; tm.Tick += (s, e) => { if (res.IsDisposed) { tm.Dispose(); return; } var x = app.Link.TestText; if (x != null && x != res.Text) res.Text = x; }; tm.Start(); FormClosed += (s, e) => tm.Dispose();
-            if (app.Cfg.FillBlack || app.Cfg.FillWhite)
+            if (!app.Link.Own) { Put(new Btn(L.T("Sprawdź program w ekranie"), () => app.Link.Check()) { Quiet = true }, U(32)); y += U(36); }
+            if (app.Link.Own)
+            {
+                Note(app.Link.ChipText);
+                Put(new Btn(L.T("Rozpoznaj wyświetlacz"), () => app.Link.Relearn()), U(32), 0, U(204)); Put(new Btn(L.T("Nowy program ekranu…"), () =>
+                {
+                    if (MessageBox.Show(this, L.T("Ekran zniknie z systemu i będzie czekał na nowy program. Aby wrócić do obecnego, odłącz go i podłącz.\n\nPrzejść w tryb wgrywania?"), "Auxel", MessageBoxButtons.YesNo) == DialogResult.Yes) app.Link.Service();
+                }), U(32), U(212), U(204)); y += U(38);
+                if (app.Link.Fast)
+                {
+                    Note(L.T("Jeśli obraz ma złe barwy albo jest odbity, przełącz:"));
+                    Put(new Toggle(L.T("Odwrócone kolory"), app.Link.Look(0), v => app.Link.SetLook(0)), U(30)); y += U(32);
+                    Put(new Toggle(L.T("Zamiana czerwonego z niebieskim"), app.Link.Look(1), v => app.Link.SetLook(1)), U(30)); y += U(32);
+                    Put(new Toggle(L.T("Odbicie lustrzane"), app.Link.Look(2), v => app.Link.SetLook(2)), U(30)); y += U(32);
+                }
+            }
+            else if (app.Cfg.FillBlack || app.Cfg.FillWhite)
             {
                 Put(new Toggle(L.T("Szybka zmiana motywu"), app.Cfg.FillOn, v => { app.Cfg.FillOn = v; Store.Save(app.Cfg); app.SetFill(); app.Edited(); Rebuild(); }), U(30)); y += U(32);
                 if (app.Cfg.FillOn && app.Cfg.FillBlack) { Put(new Toggle(L.T("Bardzo ciemne tła jako czerń (najszybciej)"), app.Cfg.PureBlack, v => { app.Cfg.PureBlack = v; Store.Save(app.Cfg); app.SetFill(); app.Edited(); }), U(30)); y += U(32); }
                 Put(new Btn(L.T("Sprawdź ponownie, czy ekran to obsługuje"), FillTest), U(32)); y += U(38);
             }
             else { Put(new Btn(L.T("Włącz szybką zmianę motywu"), FillTest) { Primary = true }, U(32)); y += U(36); }
-            if (app.Cfg.FillBlack || app.Cfg.FillWhite) { }
+            if (app.Link.Own || app.Cfg.FillBlack || app.Cfg.FillWhite) { }
             else Note(L.T("Ekran zamaluje się na chwilę na czarno i na biało, a program zapyta, czy to widać."));
             Put(new Btn(L.T("Pokaż dziennik błędów"), () => { try { if (!File.Exists(Log.File)) MessageBox.Show(this, L.T("Dziennik jest pusty. Program nie zapisał żadnych błędów."), "Auxel"); else Process.Start("notepad.exe", "\"" + Log.File + "\""); } catch { } }) { Quiet = true }, U(32), 0, U(204)); Put(new Btn(L.T("Gotowe"), Close) { Primary = true }, U(32), U(212), U(204)); y += U(46);
             int max = Screen.FromPoint(Cursor.Position).WorkingArea.Height - U(60); AutoScroll = y > max; ClientSize = new Size(U(460) + (y > max ? SystemInformation.VerticalScrollBarWidth : 0), Math.Min(y, max));

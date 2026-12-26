@@ -57,7 +57,7 @@ namespace Auxel
     public enum LinkState { Searching, Connected, Busy, Error }
 
     /// Wątek obsługujący ekran: rysuje, porównuje i wysyła. Okno programu nigdy na niego nie czeka.
-    public class ScreenLink : IDisposable
+    public partial class ScreenLink : IDisposable
     {
         /// Zamalowanie nie jest darmowe: przez ten czas ekran nie przyjmuje danych (zmierzone 715 ms).
         const double FillSec = .72;
@@ -65,7 +65,7 @@ namespace Auxel
         readonly DataView data; readonly Thread thread; readonly AutoResetEvent wake = new AutoResetEvent(false);
         readonly object gate = new object();
         Theme theme; bool themeNew, stop, asleep, reset, flip; int bright; string portCfg;
-        SerialPort port; System.IO.Stream sim; ushort[] shown;
+        SerialPort port; System.IO.Stream sim, simIn; ushort[] shown;
         public volatile LinkState State = LinkState.Searching;
         public volatile string Detail = ""; public volatile DataView Sample; // przykładowe odczyty na czas pokazu
         public long Sent; // wysłane bajty od startu
@@ -109,7 +109,7 @@ namespace Auxel
         [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)] static extern int CM_Locate_DevNodeW(out uint node, string id, int flags);
         /// System pamięta porty odłączonych ekranów, a taki numer mógł już dostać inny sprzęt. Pytamy więc, czy to urządzenie jest teraz podłączone.
         static bool Present(string id) { try { uint n; return CM_Locate_DevNodeW(out n, id, 0) == 0; } catch { return true; } }
-        static string place = ""; // gniazdo i hub, do dziennika
+        static string found = ""; static string place = ""; // gniazdo i hub, do dziennika
         public static string FindPort(out bool other)
         {
             other = false;
@@ -134,6 +134,7 @@ namespace Auxel
                                     if (!Present("USB\\" + dev + "\\" + inst)) continue;
                                     if (inst == "2017-2-25") { other = true; continue; } // XuanFang: inny protokół
                                     using (var ik = dk.OpenSubKey(inst)) place = (ik == null ? null : ik.GetValue("LocationInformation") as string) ?? "";
+                                    using (var ik = dk.OpenSubKey(inst)) { var hw = ik == null ? null : ik.GetValue("HardwareID") as string[]; var m = System.Text.RegularExpressions.Regex.Match(string.Join(" ", hw ?? new string[0]), "REV_([0-9A-Fa-f]{4})"); found = m.Success ? m.Groups[1].Value.ToUpperInvariant() : ""; }
                                     return n;
                                 }
                             }
@@ -177,12 +178,14 @@ namespace Auxel
                     if (drop) { drop = false; Close(); State = LinkState.Searching; nextTry = 0; }
                     if (port == null)
                     {
-                        if (sw.ElapsedMilliseconds < nextTry) { wake.WaitOne(400); continue; }
+                        if (sw.ElapsedMilliseconds < nextTry || hush != 0 && hush - Environment.TickCount > 0 && SerialGone()) { wake.WaitOne(400); continue; }
                         nextTry = sw.ElapsedMilliseconds + 3000;
                         if (!Open(cfg)) { wake.WaitOne(1000); continue; }
                         shown = null; sentBright = sentOri = -1; sentAsleep = false;
+                        Meet(); if (Own) Unsure = false; // nasz program sam wychodzi z urwanego obrazu
                         if (Unsure) { Unsure = false; doReset = true; deep = false; } else Cmd(ON, 0);
                     }
+                    var job = chipJob; if (job != null && port != null) { chipJob = null; job(); if (port == null || drop) continue; if (again) { again = false; sentOri = -1; sentBright = -1; } }
                     if (doReset) { State = LinkState.Searching; string n = Detail; Detail = L.T("Ekran się restartuje…"); Restart(sim != null ? n : port.PortName, deep); nextTry = sw.ElapsedMilliseconds + 3000; continue; }
                     if (asleep)
                     {
@@ -205,7 +208,7 @@ namespace Auxel
                     if (jump && total > Rate * .3)
                     {
                         // Szybka zmiana motywu: ekran umie sam zamalować się jednym poleceniem. Potem wysyłamy tylko to, co nie jest tłem.
-                        foreach (int fill in new[] { FillBlack ? 1 : 0, FillWhite ? 2 : 0 })
+                        if (!Fast) foreach (int fill in new[] { FillBlack ? 1 : 0, FillWhite ? 2 : 0 })
                         {
                             if (fill == 0) continue; var flat = new ushort[frame.Length]; if (fill == 2) for (int i = 0; i < flat.Length; i++) flat[i] = 0xFFFF;
                             var alt = Diff.Find(frame, flat, t.Width, t.Height, cost); long n = alt.Sum(q => 2L * q.Width * q.Height);
@@ -252,8 +255,8 @@ namespace Auxel
                 }
                 catch (Exception e)
                 {
-                    Log.Add("Połączenie: " + e.Message);
-                    Close(); State = LinkState.Searching; Detail = L.T("Połączenie zerwane, łączę ponownie…"); nextTry = sw.ElapsedMilliseconds + 1500;
+                    bool wasFast = Fast; Log.Add("Połączenie: " + e.Message);
+                    Close(); State = LinkState.Searching; Detail = Own && !(e is System.IO.IOException && e.HResult != new System.IO.IOException().HResult) && ChipText.Length > 0 && !wasFast ? e.Message : L.T("Połączenie zerwane, łączę ponownie…"); nextTry = sw.ElapsedMilliseconds + 1500;
                 }
             }
             try { if (port != null) Cmd(OFF, 0); } catch { }
@@ -300,7 +303,7 @@ namespace Auxel
         /// Wysyła obraz pasami od góry. false: przerwane, bo czeka coś ważniejszego.
         bool Wipe(ushort[] f, int w, int h, Stopwatch sw)
         {
-            const int strip = 8;
+            int strip = Fast ? 32 : 8;
             for (int y = 0; y < h; y += strip) { if (stop || drop || asleep || reset || Newer) return false; foreach (var q in Diff.Find(f, shown, w, h, Cost, false, y, y + strip).OrderBy(q => q.X)) Put(f, w, q, sw); } // puste miejsca w pasie są pomijane
             return true;
         }
@@ -320,7 +323,7 @@ namespace Auxel
             try
             {
                 Cmd(RESET, 0); bool gone = Gone(name, 2500);
-                if (!gone && !stop && !leaving)
+                if (!gone && !Own && !stop && !leaving)
                 {
                     // Zgubiony rytm mógł dać ekranowi bezsensowny, ogromny prostokąt (współrzędne mają po 10 bitów), stąd limit 2 MB przy restarcie na życzenie.
                     // Polecenie mogło zostać wzięte za piksele. Same bajty 101 dokańczają urwany obraz, a pierwsza pełna szóstka po nim to restart, od którego bajtu by się nie zaczęła.
@@ -341,6 +344,8 @@ namespace Auxel
             return false;
         }
 
+        bool SerialGone() { try { return !SerialPort.GetPortNames().Contains(FindPort(out _) ?? "", StringComparer.OrdinalIgnoreCase); } catch { return false; } }
+        static string SameAs(string name) { bool o; try { return string.Equals(FindPort(out o), name, StringComparison.OrdinalIgnoreCase) ? found : ""; } catch { return ""; } }
         bool Open(string cfg)
         {
             bool other = false;
@@ -363,14 +368,14 @@ namespace Auxel
                 Detail = L.T("Port ") + name + L.T(" zajmuje inny program. Zamknij program Turing Smart Screen (także przy zegarze)."); return false;
             }
             catch (Exception e) { p.Dispose(); baud = 115200; rts = true; chunk = 3840; State = LinkState.Error; Detail = L.T("Nie mogę otworzyć ") + name + ": " + e.Message; return false; }
-            port = p; Detail = name; Log.Add("Otwarto port " + name + (cfg == "auto" && place != "" ? ", gniazdo " + place : ""));
+            port = p; Detail = name; hush = 0; rev = sim != null ? Environment.GetEnvironmentVariable("AUXEL_FW") ?? "" : cfg == "auto" ? found : SameAs(name); Log.Add("Otwarto port " + name + (cfg == "auto" && place != "" ? ", gniazdo " + place : ""));
             return true;
         }
 
         void Close()
         {
-            var p = port; port = null; shown = null;
-            if (sim != null) { try { sim.Dispose(); } catch { } sim = null; }
+            var p = port; port = null; shown = null; Fast = false;
+            if (sim != null) { try { sim.Dispose(); if (simIn != null) simIn.Dispose(); } catch { } sim = simIn = null; }
             if (p == null) return;
             // Odłączony kabel potrafi zawiesić zamykanie portu, więc robi to osobny wątek.
             var th = new Thread(() => { try { p.Dispose(); } catch { } }) { IsBackground = true };
@@ -442,6 +447,7 @@ namespace Auxel
             {
                 chunk = 3840; if (baud != 115200 || !rts) { baud = 115200; rts = true; Reopen(); }
                 double basic = Speed(f, w, h, sw), best = basic; int bc = chunk, bb = baud; bool br = rts; log.Add("zwykłe " + (basic / 1024).ToString("0.0"));
+                if (Fast) { Rate = basic; TestText = L.T("Ekran przyjmuje ") + (int)(basic / 1024) + L.T(" KB/s, cały obraz w ") + (w * h * 2 / basic).ToString("0.00") + " s."; return; }
                 Action<string> tryIt = n => { double v = Speed(f, w, h, sw); log.Add(n + " " + (v / 1024).ToString("0.0")); if (v > best * 1.05) { best = v; bc = chunk; bb = baud; br = rts; } };
                 TestText = L.T("Mierzę: większe paczki…"); chunk = 30720; tryIt("większe paczki"); chunk = bc;
                 TestText = L.T("Mierzę: bez RTS/CTS…"); rts = false; Reopen(); tryIt("bez RTS/CTS"); rts = br;
@@ -464,7 +470,7 @@ namespace Auxel
             return new[] { (byte)(x >> 2), (byte)(((x & 3) << 6) + (y >> 4)), (byte)(((y & 15) << 4) + (ex >> 6)),
                            (byte)(((ex & 63) << 2) + (ey >> 8)), (byte)(ey & 255), cmd };
         }
-        void Write(byte[] b, int off, int n) { if (sim != null) sim.Write(b, off, n); else port.Write(b, off, n); Interlocked.Add(ref Sent, n); }
+        void Write(byte[] b, int off, int n) { if (sim != null) { sim.Write(b, off, n); sim.Flush(); } else port.Write(b, off, n); Interlocked.Add(ref Sent, n); }
         void Cmd(byte c, int x) { Write(Head(c, x, 0, 0, 0), 0, 6); }
         void Orientation(int o, int w, int h)
         {
@@ -475,6 +481,7 @@ namespace Auxel
         byte[] buf = new byte[0];
         void Send(ushort[] f, int w, Rectangle r)
         {
+            if (Fast) { SendPacked(f, w, r); return; }
             int n = r.Width * r.Height * 2;
             if (buf.Length < n) buf = new byte[n];
             int k = 0;

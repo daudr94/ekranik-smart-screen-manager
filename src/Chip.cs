@@ -1,0 +1,150 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Linq;
+using System.Threading;
+namespace Auxel
+{
+    /// Obsługa własnego programu w ekranie (folder fw). Fabryczny program przedstawia się inaczej i nigdy nie dostaje tych poleceń.
+    public partial class ScreenLink
+    {
+        const byte PACKED = 200, AUX = 211; const int CFG = 128;
+        /// Fast: w ekranie jest program Auxel i wyświetlacz działa.
+        public volatile bool Fast, Own; public volatile string ChipText = "";
+        byte[] cfg; readonly byte[] swap = new byte[256]; string rev = ""; volatile Action chipJob; bool searched;
+
+        void Aux(int sub, int a = 0, int b = 0, int c = 0) { Write(new[] { (byte)sub, (byte)a, (byte)b, (byte)c, (byte)0, AUX }, 0, 6); }
+        int ReadSome(byte[] b, int off, int n) 
+        {
+            if (sim == null) return port.Read(b, off, n);
+            if (simIn == null) simIn = new System.IO.FileStream(Detail, System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.ReadWrite, 1); return simIn.Read(b, off, n);
+        }
+        /// Odpowiedź ma nagłówek 'A','X',numer,długość.
+        byte[] Ask(int sub, int a = 0, int b = 0, int c = 0)
+        {
+            if (port != null && sim == null) { port.DiscardInBuffer(); port.ReadTimeout = 2500; }
+            Aux(sub, a, b, c); var r = new byte[20]; int have = 0, need = 4;
+            while (have < need) { int k = ReadSome(r, have, need - have); if (k <= 0) throw new TimeoutException(L.T("Ekran nie odpowiada.")); have += k; if (have == 4) { if (r[0] != 'A' || r[1] != 'X' || r[2] != sub || r[3] > 16) throw new System.IO.IOException(L.T("Ekran nie odpowiada.")); need = 4 + r[3]; } }
+            return r.Skip(4).Take(need - 4).ToArray();
+        }
+
+        /// Po otwarciu portu: czy w ekranie jest nasz program i czy zna już swój wyświetlacz.
+        void Meet()
+        {
+            Fast = Own = false; bool asked = force; force = false;
+            if (rev != "A001" && asked) try { Ask(1); rev = "A001"; } catch (Exception e) { Log.Add("Pytanie o program ekranu: " + e.Message); }
+            if (rev != "A001") { ChipText = L.T("Program ekranu: fabryczny."); return; }
+            Own = true; var v = Ask(1); if (v.Length < 2) throw new System.IO.IOException(L.T("Ekran nie odpowiada."));
+            Log.Add("Program ekranu: Auxel " + v[0] + (v[1] != 0 ? "" : ", wyświetlacz jeszcze nieznany"));
+            cfg = new byte[CFG]; for (int i = 0; i < CFG; i += 16) Array.Copy(Ask(9, i), 0, cfg, i, 16);
+            if (v[1] == 0 && !searched) { searched = true; Learn(); v = Ask(1); }
+            Fast = v[1] != 0; ChipText = L.T("Program ekranu: Auxel ") + v[0] + (Fast ? "." : L.T(", nie rozpoznał wyświetlacza."));
+            if (!Fast) throw new System.IO.IOException(L.T("Ekran ma program Auxel, ale nie rozpoznał wyświetlacza. Otwórz Ustawienia i wybierz „Rozpoznaj wyświetlacz”."));
+            Swap(); Rate = Math.Max(Rate, 900000); RectMs = .4;
+        }
+        void Swap() { for (int v = 0; v < 256; v++) { int r = 0; for (int b = 0; b < 8; b++) if ((v >> b & 1) != 0) r |= 1 << cfg[7 + b]; swap[v] = (byte)r; } }
+
+        // ---------- rozpoznawanie płytki ----------
+
+        static void Seal(byte[] c) { c[0] = (byte)'A'; c[1] = (byte)'X'; int s = 0x5A; for (int i = 0; i < CFG - 1; i++) s += c[i]; c[CFG - 1] = (byte)s; }
+        void Upload(byte[] was, byte[] now) { for (int i = 0; i < CFG; i++) if (was == null || was[i] != now[i]) Aux(4, i, now[i]); }
+        static IEnumerable<int[]> Orders(int[] a, int k = 0)
+        { if (k == a.Length) { yield return (int[])a.Clone(); yield break; } for (int i = k; i < a.Length; i++) { int t = a[k]; a[k] = a[i]; a[i] = t; foreach (var x in Orders(a, k + 1)) yield return x; t = a[k]; a[k] = a[i]; a[i] = t; } }
+        /// Najpierw kolejność wynikająca ze ścieżek na płytce, potem coraz mniej prawdopodobne.
+        static IEnumerable<int[]> Buses()
+        {
+            var seen = new HashSet<string>(); var n = Enumerable.Range(0, 8).ToArray(); var all = new List<int[]>();
+            Func<int[], int, int, int[]> sw = (a, i, j) => { var b = (int[])a.Clone(); int t = b[i]; b[i] = b[j]; b[j] = t; return b; };
+            foreach (var root in new[] { n, n.Reverse().ToArray() }) { all.Add(root); all.Add(sw(root, 0, 1)); all.Add(sw(root, 2, 3)); all.Add(sw(sw(root, 0, 1), 2, 3)); }
+            for (int i = 0; i < 8; i++) for (int j = i + 1; j < 8; j++) all.Add(sw(n, i, j));
+            foreach (var x in all) if (seen.Add(string.Join("", x))) yield return x;
+        }
+        static string Kind(byte[] id) { if (id.Length < 4) return null; int v = id[2] << 8 | id[3]; return v == 0x9488 ? "ILI9488" : v == 0x9486 ? "ILI9486" : v == 0x9481 ? "ILI9481" : v == 0x7796 ? "ST7796" : null; }
+        /// Pyta wyświetlacz o numer na wszystkie możliwe sposoby. Linie są tylko zwierane do masy, więc zła próba niczego nie uszkadza.
+        void Learn()
+        {
+            State = LinkState.Searching; byte[] last = null, spare = null; int tries = 0; var odd = new List<string>();
+            var ctl = Orders(new[] { 0, 1, 2, 3, 5 }).OrderBy(o => o[3] == 1 ? 0 : 1).ToList(); // RD to najpewniej P3.1
+            foreach (var bus in Buses()) foreach (var o in ctl)
+            {
+                if (stop) return; tries++; if (tries % 10 == 1) Detail = ChipText = L.T("Rozpoznaję wyświetlacz, próba ") + tries + "…";
+                var c = new byte[CFG]; for (int i = 0; i < 5; i++) c[2 + i] = (byte)o[i]; for (int i = 0; i < 8; i++) c[7 + i] = (byte)bus[i];
+                c[15] = 0x48; c[16] = 0x88; c[17] = 0x28; c[18] = 0xE8; c[19] = 1; Seal(c); Upload(last, c); last = c;
+                Aux(2, 0xFF, ~(1 << o[4])); Thread.Sleep(2); Aux(2, 0xFF, 0xFF); Thread.Sleep(8);
+                var id = Ask(8, 0xD3, 4); var kind = Kind(id);
+                if (id.Any(x => x != 0 && x != 0xFF) && odd.Count < 12) odd.Add(string.Join("", o) + "/" + string.Join("", bus) + "=" + BitConverter.ToString(id));
+                if (kind == null || Kind(Ask(8, 0xD3, 4)) != kind) continue;
+                Log.Add("Wyświetlacz " + kind + " po " + tries + " próbach: WR RS CS RD RST = " + string.Join(" ", o) + ", dane = " + string.Join(" ", bus));
+                bool sure; c = Settle(c, out sure); last = c; if (!sure) { Log.Add("Układ " + string.Join("", o) + "/" + string.Join("", bus) + " odpowiada, ale nie zapisuje rejestrów"); if (spare == null) spare = c; continue; }
+                cfg = c; if (Ask(6)[0] == 0) { Log.Add("Wyświetlacz nie ruszył"); continue; }
+                if (Ask(5)[0] == 0) Log.Add("Ekran nie zapamiętał ustawień"); return;
+            }
+            if (spare != null) { Upload(last, spare); cfg = spare; Log.Add("Używam układu bez pełnego potwierdzenia"); if (Ask(6)[0] != 0) { Ask(5); return; } }
+            Log.Add("Nie rozpoznano wyświetlacza po " + tries + " próbach. Nietypowe odpowiedzi: " + (odd.Count == 0 ? "brak" : string.Join(", ", odd)));
+        }
+
+        /// Sam numer nie odróżnia wszystkich linii (np. bity 0, 1 i 6 w poleceniu D3 są takie same), więc zamieniamy je po kolei
+        /// i zapisujemy rejestry: przy złej kolejności polecenie trafia gdzie indziej i odczyt się nie zgadza.
+        byte[] Settle(byte[] c, out bool sure)
+        {
+            byte[] best = c, last = c; int top = -1, ties = 0; var res = new List<string>();
+            foreach (var g in Orders(new[] { 0, 1, 4, 6 }))
+            {
+                if (stop) break; var t = (byte[])c.Clone(); int[] at = { 0, 1, 4, 6 }; for (int i = 0; i < 4; i++) t[7 + at[i]] = c[7 + g[i]];
+                Seal(t); Upload(last, t); last = t; if (Kind(Ask(8, 0xD3, 4)) == null) continue; int s = 0;
+                foreach (var p in new[] { new[] { 0x51, 0x52, 0xA5 }, new[] { 0x51, 0x52, 0x3C }, new[] { 0x36, 0x0B, 0x48 }, new[] { 0x36, 0x0B, 0x88 }, new[] { 0x3A, 0x0C, 0x55 }, new[] { 0x3A, 0x0C, 0x66 } })
+                { Ask(12, p[0], p[2]); var r = Ask(8, p[1], 2); if (r.Length > 1 && r[1] == p[2]) s++; }
+                res.Add(string.Join("", t.Skip(7).Take(8)) + ":" + s); if (s > top) { top = s; best = t; ties = 1; } else if (s == top) ties++;
+            }
+            Upload(last, best); Log.Add("Linie danych (zgodne próby): " + string.Join(" ", res)); sure = top >= 2 && ties == 1; return best;
+        }
+
+        // ---------- ustawienia obrazu i tryb wgrywania ----------
+
+        /// Praca zlecona z okna wykonuje się w wątku ekranu, bo tylko on używa portu.
+        void Job(Action a) { chipJob = a; wake.Set(); }
+        public bool Look(int what) { var c = cfg; return c != null && (what == 0 ? c[19] != 0 : what == 1 ? (c[15] & 8) == 0 : ((c[15] & 0x40) == 0)); }
+        /// 0 odwrócone kolory, 1 zamiana czerwonego z niebieskim, 2 odbicie lustrzane
+        public void SetLook(int what)
+        {
+            Job(() =>
+            {
+                if (!Fast) return; var c = (byte[])cfg.Clone();
+                if (what == 0) c[19] ^= 1; else for (int i = 15; i < 19; i++) c[i] ^= (byte)(what == 1 ? 8 : 0x40);
+                Seal(c); Upload(cfg, c); cfg = c; Ask(6); Ask(5); shown = null; Log.Add("Obraz: odwrócone kolory " + Look(0) + ", zamiana barw " + Look(1) + ", lustro " + Look(2)); Again();
+            });
+        }
+        bool again; void Again() { again = true; }
+        public void Relearn() { searched = false; Job(() => { drop = true; }); }
+        /// Ekran znika z systemu i zgłasza się układ gotowy na nowy program. Po odłączeniu kabla wraca zwykły.
+        public void Service() { Job(() => { if (!Own) return; Log.Add("Ekran przechodzi w tryb wgrywania"); try { Aux(7, 'B', 'O', 'O'); } catch { } hush = Environment.TickCount + 60000; Close(); State = LinkState.Searching; Detail = ChipText = L.T("Ekran czeka na nowy program. Aby wrócić, odłącz go i podłącz."); }); }
+        int hush; volatile bool force;
+        /// Gdyby Windows pokazywał stary opis urządzenia. Fabryczny program nie zna tego pytania i je pomija.
+        public void Check() { force = true; searched = false; Job(() => { drop = true; }); }
+
+        // ---------- kompresja ----------
+
+        /// Paczki po 64 B, każda sama w sobie kompletna: 1..127 pikseli wprost, 128+n powtórzeń jednego, 0 kończy. Paczka od zera kończy obraz.
+        public static int Pack(ushort[] f, int w, Rectangle r, byte[] map, ref byte[] b)
+        {
+            int total = r.Width * r.Height, p = 0, used = 0, at = 0; int max = (total / 31 + 3) * 64 + 64; if (b.Length < max) b = new byte[max];
+            Func<int, ushort> px = i => f[(r.Y + i / r.Width) * w + r.X + i % r.Width];
+            while (p < total)
+            {
+                int room = 63 - used; if (room < 3) { Array.Clear(b, at + used, 64 - used); at += 64; used = 0; continue; }
+                ushort v = px(p); int n = 1; while (n < 127 && p + n < total && px(p + n) == v) n++;
+                if (n >= 2) { b[at + used++] = (byte)(128 | n); b[at + used++] = map[v >> 8]; b[at + used++] = map[v & 255]; p += n; continue; }
+                int lim = Math.Min((room - 1) / 2, 127), k = 1; // wprost, dopóki nie zacznie się seria co najmniej trzech
+                while (k < lim && p + k < total && !(p + k + 2 < total && px(p + k) == px(p + k + 1) && px(p + k) == px(p + k + 2))) k++;
+                b[at + used++] = (byte)k; for (int i = 0; i < k; i++) { v = px(p + i); b[at + used++] = map[v >> 8]; b[at + used++] = map[v & 255]; } p += k;
+            }
+            if (used > 0) { Array.Clear(b, at + used, 64 - used); at += 64; }
+            Array.Clear(b, at, 64); return at + 64;
+        }
+        void SendPacked(ushort[] f, int w, Rectangle r)
+        {
+            int n = Pack(f, w, r, swap, ref buf); Write(Head(PACKED, r.X, r.Y, r.Right - 1, r.Bottom - 1), 0, 6);
+            for (int o = 0; o < n; o += 3840) Write(buf, o, Math.Min(3840, n - o));
+        }
+    }
+}

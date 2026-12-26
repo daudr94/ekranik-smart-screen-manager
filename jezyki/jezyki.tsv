@@ -536,3 +536,18 @@ WYPINANIE	JACKING	正在退出
 Z SIECI...	OUT...	网络空间...
 Synchronizacja	Syncing	数据同步中
 Zrywanie połączenia	Closing the link	正在断开连接
+Ekran nie odpowiada.	The screen is not responding.	屏幕没有响应。
+Program ekranu: fabryczny.	Screen firmware: factory.	屏幕固件：出厂版本。
+Program ekranu: Auxel 	Screen firmware: Auxel 	屏幕固件：Auxel 
+, nie rozpoznał wyświetlacza.	, display not recognised.	，未识别显示屏。
+Ekran ma program Auxel, ale nie rozpoznał wyświetlacza. Otwórz Ustawienia i wybierz „Rozpoznaj wyświetlacz”.	The screen runs the Auxel firmware but has not recognised its display. Open Settings and choose "Recognise display".	屏幕运行的是 Auxel 固件，但未识别显示屏。请打开设置并选择“识别显示屏”。
+Rozpoznaję wyświetlacz, próba 	Recognising the display, attempt 	正在识别显示屏，尝试 
+Ekran czeka na nowy program. Aby wrócić, odłącz go i podłącz.	The screen is waiting for new firmware. To go back, unplug it and plug it in again.	屏幕正在等待新固件。要恢复，请拔下后重新插入。
+Rozpoznaj wyświetlacz	Recognise display	识别显示屏
+Nowy program ekranu…	New screen firmware…	新的屏幕固件…
+Ekran zniknie z systemu i będzie czekał na nowy program. Aby wrócić do obecnego, odłącz go i podłącz.\n\nPrzejść w tryb wgrywania?	The screen will disappear from the system and wait for new firmware. To go back to the current one, unplug it and plug it in again.\n\nEnter update mode?	屏幕将从系统中消失并等待新固件。要恢复当前固件，请拔下后重新插入。\n\n进入更新模式？
+Jeśli obraz ma złe barwy albo jest odbity, przełącz:	If the colours are wrong or the picture is mirrored, switch:	如果颜色不对或画面镜像，请切换：
+Odwrócone kolory	Inverted colours	反转颜色
+Zamiana czerwonego z niebieskim	Swap red and blue	交换红色和蓝色
+Odbicie lustrzane	Mirror image	镜像
+Sprawdź program w ekranie	Check the screen firmware	检查屏幕固件
